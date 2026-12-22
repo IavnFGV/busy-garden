@@ -56,6 +56,67 @@ public sealed class RayViewTests
         }
     });
 
+    [Theory]
+    [InlineData("iris", "Ирис")]
+    [InlineData("iris", "Iris")]
+    [InlineData("daisy", "Daisy")]
+    public Task NameTurnsIntoTheFlowerAndBack(string flower, string text) => Ui.Run(async () =>
+    {
+        var (user, system) = (Animations.User, RayMotion.Current.System);
+        var name = new NameView { Flower = Flower.Get(flower), Text = text, Width = 170, Height = 54, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var window = Ui.Hidden(new Window { Content = name });
+        try
+        {
+            Animations.User = RayMotion.Current.System = true;
+            await Ui.Settle();
+            var word = Picture(name);
+            name.Fold();
+            Assert.True(name.Folded && name.IsAnimating);
+            await Rest(name);
+            var folded = Picture(name);
+            Assert.NotEqual(word, folded);
+
+            // Another page and back: the picture stays.
+            window.Content = null;
+            await Ui.Settle();
+            window.Content = name;
+            await Ui.Settle();
+            Assert.Equal(folded, Picture(name));
+
+            name.Animate();
+            Assert.True(!name.Folded && name.IsAnimating);
+            await Rest(name);
+            Assert.Equal(word, Picture(name));
+
+            Animations.User = false;
+            name.Fold();
+            Assert.False(name.IsAnimating);
+            Assert.Equal(folded, Picture(name));
+        }
+        finally
+        {
+            window.Close();
+            (Animations.User, RayMotion.Current.System) = (user, system);
+        }
+    });
+
+    private static async Task Rest(RayView view)
+    {
+        for (var i = 0; i < 250 && view.IsAnimating; i++) await Task.Delay(20);
+        Assert.False(view.IsAnimating);
+        await Ui.Settle();
+    }
+
+    private static byte[] Picture(FrameworkElement view)
+    {
+        view.UpdateLayout();
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(170, 54, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(view);
+        var pixels = new byte[170 * 54 * 4];
+        bitmap.CopyPixels(pixels, 170 * 4, 0);
+        return pixels;
+    }
+
     [Fact]
     public Task MenuFollowsItsOwner() => Ui.Run(async () =>
     {

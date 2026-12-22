@@ -28,7 +28,7 @@ public sealed class FlowerPage : ScrollViewer
         top.Children.Add(Words(flower.Title, "PageText"));
         panel.Children.Add(top);
 
-        Add(panel, Speech.Of("В шапке и название", "In the header and as a name"), Speech.Of("Наведите мышь на цветок. Кнопка складывает из него название, русское и английское.", "Point at the flower. The button makes the name out of it, in Russian and in English."));
+        Add(panel, Speech.Of("В шапке и название", "In the header and as a name"), Speech.Of("Наведите мышь на цветок. Кнопка сворачивает название в цветок и складывает обратно.", "Point at the flower. The button turns the name into the flower and back."));
         // Both languages at once: the author approves the two names together.
         var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         row.Children.Add(new FlowerSign { BloomOnHover = true, Width = 72, Height = 72 });
@@ -38,7 +38,14 @@ public sealed class FlowerPage : ScrollViewer
             var word = new NameView { Text = name, Width = 170, Height = 54, Margin = new Thickness(8, 4, 8, 4) };
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             line.Children.Add(word);
-            line.Children.Add(Button(Speech.Of("Сложить название", "Make the name"), word.Animate));
+            Button turn = null!;
+            string Next() => word.Folded ? Speech.Of("Сложить название", "Make the name") : Speech.Of("Свернуть в цветок", "Back to the flower");
+            turn = Button(Next(), () =>
+            {
+                if (word.Folded) word.Animate(); else word.Fold();
+                turn.Content = Next();
+            });
+            line.Children.Add(turn);
             names.Children.Add(line);
         }
         row.Children.Add(names);

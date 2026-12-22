@@ -44,11 +44,31 @@ public sealed class NameView : RayView
         return null;
     }
 
+    /// <summary>The flower stands here instead of the name.</summary>
+    public bool Folded { get; private set; }
+
+    /// <summary>The flower turns into the name.</summary>
     public void Animate()
     {
         if (Flower is not { } flower || target.Length == 0) return;
         if (motion?.Moving(Now) != true) motion = new RaySignMotion(flower, Count, Policy);
         motion.Set(target, Now);
+        Folded = false;
+        Refresh();
+    }
+
+    /// <summary>The way back: the name turns into the flower. In the middle of the way both go on from where they are.</summary>
+    public void Fold()
+    {
+        if (Flower is not { } flower || target.Length == 0 || Folded) return;
+        var now = Now;
+        if (motion?.Moving(now) != true)
+        {
+            motion = new RaySignMotion(flower, Count, Policy);
+            motion.Set(target, now - Timings.Get("morph").Seconds);
+        }
+        motion.SetFlower(now);
+        Folded = true;
         Refresh();
     }
 
@@ -59,6 +79,7 @@ public sealed class NameView : RayView
         word = null;
         frame = target = Flower is { } flower && !string.IsNullOrEmpty(Text)
             ? RaySignShape.Name(flower, word = Letters.Current.Word(Text, Hero ?? (flower.HeroOf(Text) ?? FirstHero(Text))), Count) : [];
+        if (Folded && Flower is { } own) frame = RaySignShape.Of(own, Count);
         if (word != null) whole = word.Whole().Select(ray => new RayStroke(ray)).ToArray();
     }
 
@@ -103,6 +124,9 @@ public sealed class NameView : RayView
             return;
         }
         var diameter = AvailableDiameter;
-        Painter.Draw(dc, new Rect((ActualWidth - diameter) / 2, (ActualHeight - diameter * (1 + Tails)) / 2, diameter, diameter), Moving(Now) ? frame : whole, Palette, reach: Math.Max(1, word.Length / 2));
+        var rays = Folded || Moving(Now) ? frame : whole;
+        // The colors go over the whole drawing at any moment: the flower is narrower than the word.
+        var reach = Math.Clamp(rays.Max(ray => Math.Abs(ray.X) + Math.Abs(ray.Half * Math.Cos(ray.Angle))), 1, Math.Max(1, word.Length / 2));
+        Painter.Draw(dc, new Rect((ActualWidth - diameter) / 2, (ActualHeight - diameter * (1 + Tails)) / 2, diameter, diameter), rays, Palette, reach: reach);
     }
 }
