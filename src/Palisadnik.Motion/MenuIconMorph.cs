@@ -46,7 +46,7 @@ public static class MenuIconMorph
         var shape = Enumerable.Range(0, count).Select(i => template[(int)((long)i * MenuIconShape.BodyCount / count)]).Append(template[^1]).ToArray();
         // A ring goes around like the outlines of the icons do, ray after ray; a flower of lines does not.
         for (var i = 0; i < shape.Length; i++) shape[i] = shape[i] with { Fill = 0 }; // An icon at rest has the color of the text.
-        if (flower.Ring is null) return RayPairs.Order(home, shape);
+        if (flower.Ring is null) return RayPairs.Order(FlowerLife.Of(flower).Gathers(flower, count), shape);
         var hero = Array.FindIndex(home, r => r.Hero);
         (shape[hero], shape[^1]) = (shape[^1], shape[hero]);
         return shape;
@@ -56,8 +56,9 @@ public static class MenuIconMorph
     {
         var home = RaySignShape.Of(flower, count);
         var shape = Shapes.GetOrAdd((flower, icon, count), key => Shape(key.Item1, key.Item2, key.Item3));
-        var p = MotionEase.At("menu-morph", policy?.Allows(RayRole.Morph) == false ? 1 : progress);
-        return p <= 0 ? [.. shape] : p >= 1 ? home : FlowerLife.Of(flower).Turn(shape, home, p);
+        var life = FlowerLife.Of(flower);
+        var p = life.Ease(policy?.Allows(RayRole.Morph) == false ? 1 : Math.Clamp(progress, 0, 1));
+        return p <= 0 ? [.. shape] : p >= 1 ? home : life.Turn(flower, shape, home, p);
     }
 }
 
@@ -66,22 +67,48 @@ public sealed class MenuHoverMotion(Flower flower, RayIcon icon, RayMotion polic
     private bool hovered;
     private double entered;
     private RayStroke[]? previous;
+    private double turned; // How far the icon was on its way when the mouse came or went.
     private readonly FlowerLife life = FlowerLife.Of(flower);
     public void Hover(bool value, double now)
     {
         value &= icon.Blooms;
         if (hovered == value) return;
         previous = Frame(now);
+        turned = Turned(now);
+        // Nothing to fade if the drawing is just on its way.
+        if (life.SameWayBack && previous.SequenceEqual(MenuIconMorph.Frame(flower, icon, turned, policy))) previous = null;
         hovered = value;
         entered = now;
     }
-    public bool Moving(double now) => policy.Allows(RayRole.Morph) &&
-        (hovered ? life.Repeats || now - entered < Timings.Get("hover").Seconds + life.IconSeconds
+
+    // The way there and back is one way, the mouse only changes the direction.
+    private double Turned(double now) => hovered ? Math.Min(1, turned + Math.Max(0, now - entered) / life.TurnSeconds)
+        : Math.Max(0, turned - Math.Max(0, now - entered) / Timings.Get("hover").Seconds);
+
+    private RayStroke[] SameWay(double now)
+    {
+        var frame = MenuIconMorph.Frame(flower, icon, Turned(now), policy);
+        var t = Math.Max(0, now - entered);
+        if (hovered)
+        {
+            var lived = t - (1 - turned) * life.TurnSeconds;
+            if (lived > 0 && lived < life.IconSeconds && policy.Allows(RayRole.Wave)) frame = life.InIcon(flower, MenuIconShape.BodyCount, lived);
+        }
+        // It was turned back in the middle of its life or of another fade: that fades on the way.
+        var fade = RaySignShape.Smooth(2 * t / Timings.Get("hover").Seconds);
+        return previous == null || fade >= 1 ? frame : frame.Select((ray, i) => RaySignShape.Blend(previous[i], ray, fade)).ToArray();
+    }
+
+    public bool Moving(double now) => policy.Allows(RayRole.Morph) && (life.SameWayBack
+        ? hovered ? now - entered < (1 - turned) * life.TurnSeconds + life.IconSeconds : Turned(now) > 0
+        : hovered ? life.Repeats || now - entered < Timings.Get("hover").Seconds + life.IconSeconds
             : previous != null && now - entered < Timings.Get("hover").Seconds);
+
     public RayStroke[] Frame(double now)
     {
         var rest = MenuIconMorph.Frame(flower, icon, 0);
         if (!policy.Allows(RayRole.Morph)) return rest;
+        if (life.SameWayBack) return SameWay(now);
         var hover = Timings.Get("hover").Seconds;
         var living = life.IconSeconds;
         var shake = Timings.Get("shake").Seconds;

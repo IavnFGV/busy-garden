@@ -175,7 +175,7 @@ public static class WindowFlight
         bounds.Inflate(FlightMotion.SignLift, FlightMotion.SignLift);
         var layer = new SceneLayer { Look = window };
         var painter = new RayPainter();
-        var home = RaySignShape.Of(flower, 48);
+        var home = RaySignShape.Of(flower, flower.RaysFor(Math.Min(sign.Width, sign.Height) / dpi.DpiScaleX));
         var icon = origin.Icon == null ? null : Icons.Get(origin.Icon);
         var landing = window.Sign is MenuIconView { Icon: { } id } ? Icons.Get(id) : null;
         var sourceSign = origin.SignBox(source);

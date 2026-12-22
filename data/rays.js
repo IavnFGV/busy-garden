@@ -38,15 +38,72 @@
       return ray({ ...c, p: [at(c.p, s, s), at(c.p, s, t), at(c.p, t, t)] });
     })).sort((a, b) => place(a) - place(b) || a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2);
   };
-  window.flowerRays = (f, count) => {
+  // Petals of veins, the same as Petals.cs. A pose is { open, swing, lean }: open 0 is the bud, 1 the flower.
+  const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }, blend = (a, b, p) => a + (b - a) * p, REST = { open: 1 };
+  const quad = p => p.length === 2 ? t => [0, 1].map(k => blend(p[0][k], p[1][k], t)) : t => [0, 1].map(k => (1 - t) ** 2 * p[0][k] + 2 * (1 - t) * t * p[1][k] + t * t * p[2][k]);
+  const between = (keys, u) => {
+    const x = u * (keys.length - 1), i = Math.min(Math.max(Math.trunc(x), 0), keys.length - 2), t = x - i, b = keys[i], c = keys[i + 1];
+    return b.map((v, k) => {
+      const a = i > 0 ? keys[i - 1][k] : 2 * v - c[k], d = i + 2 < keys.length ? keys[i + 2][k] : 2 * c[k] - v;
+      return .5 * (2 * v + (c[k] - a) * t + (2 * a - 5 * v + 4 * c[k] - d) * t * t + (3 * v - a - 3 * c[k] + d) * t ** 3);
+    });
+  };
+  const turned = (way, box, side) => side < 0 ? way : t => { const [x, y] = way(t); return [2 * box.center[0] - x, y]; };
+  const drawn = (lines, box, width) => lines.flatMap(l => (l.mirror ? [-1, 1] : [-1]).map(side => {
+    const open = turned(quad(l.points), box, side);
+    return { open, shut: l.bud ? turned(quad(l.bud), box, side) : open, part: l.part ?? 'dome', side, hero: !!l.hero, still: !l.bud, width: width(l), folded: 1 };
+  }));
+  const veins = (f, count) => {
+    const step = f.steps.findLast(s => s.rays <= count) ?? f.steps[0], o = f.opens;
+    return [...f.petals.flatMap((petal, k) => {
+      const n = step.veins[k], first = petal.middle ? 0 : 1;
+      return Array.from({ length: n + 1 - first }, (_, i) => i + first).flatMap(j => {
+        const u = petal.middle ? j / n : n === 1 ? 0 : (j - 1) / (n - 1);
+        const p = between(petal.veins.map(v => v.flat()), u), bud = between(petal.bud, u);
+        const open = t => [0, 1].map(k => (1 - t) ** 3 * p[k] + 3 * (1 - t) ** 2 * t * p[2 + k] + 3 * (1 - t) * t * t * p[4 + k] + t ** 3 * p[6 + k]);
+        const shut = t => { const v = blend(bud[1], bud[2], t); return [o.bud[0] - bud[0] * Math.sin(Math.PI * v ** .8), o.bud[1] - o.height * v]; };
+        return (petal.middle && j === 0 ? [-1] : [-1, 1]).map(side => ({ open: turned(open, f.box, side), shut: turned(shut, f.box, side), part: petal.part, side, hero: false, still: false, width: step.width, folded: step.folded }));
+      });
+    }), ...drawn(f.lines ?? [], f.box, l => l.hero ? step.heroWidth : step.width)];
+  };
+  const posed = ({ line: l, s, t }, o, box, pose) => {
+    const p = pose.open, share = p >= 1 ? 1 : smooth(l.part === 'side' ? p / .82 : l.part === 'front' ? (p - .12) / .8 : (p - .2) / .8);
+    const spot = t => {
+      const to = l.open(t), lean = l.hero ? 0 : (pose.lean ?? 0) * t, swing = l.part === 'side' && !l.hero ? (pose.swing ?? 0) * l.side : 0;
+      if (l.still || share >= 1 && !lean && !swing) return to;
+      const from = l.shut(t), [bx, by, fx, fy] = [from[0] - o.bud[0], from[1] - o.bud[1], to[0] - o.throat[0], to[1] - o.throat[1]];
+      const [tx, ty] = [0, 1].map(k => blend(o.bud[k], o.throat[k], smooth(p)));
+      if (l.hero || l.part === 'front') return [tx + blend(bx, fx, share) - lean * .175 * box.radius, ty + blend(by, fy, share)];
+      const turn = blend(Math.atan2(bx, -by), Math.atan2(fx, -fy), share) + swing + lean, far = blend(Math.hypot(bx, by), Math.hypot(fx, fy), share);
+      return [tx + far * Math.sin(turn), ty - far * Math.cos(turn)];
+    };
+    const [a, m, b] = [s, (s + t) / 2, t].map(q => spot(q).map((v, k) => (v - box.center[k]) / box.radius)), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    return { x, y, angle, half: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, width: l.width / box.radius * blend(l.folded, 1, share),
+      bend: -(m[0] - x) * Math.sin(angle) + (m[1] - y) * Math.cos(angle), part: 'petal', hero: l.hero, side: l.part === 'side' && !l.hero ? l.side : 0 };
+  };
+  const petalRays = (f, count, pose) => {
+    const lines = veins(f, count), cuts = lines.map(() => 1);
+    const own = k => { const [a, b] = [lines[k].open(0), lines[k].open(1)]; return lines[k].hero ? 0 : Math.hypot(b[0] - a[0], b[1] - a[1]) / cuts[k]; };
+    for (let spare = count - lines.length; spare > 0; spare--) {
+      let best = 0;
+      for (let k = 1; k < cuts.length; k++) if (own(k) > own(best) + 1e-9) best = k;
+      cuts[best]++;
+    }
+    return lines.flatMap((line, k) => Array.from({ length: cuts[k] }, (_, j) => ({ line, s: j / cuts[k], t: (j + 1) / cuts[k] }))).map(piece => [piece, posed(piece, f.opens, f.box, REST)])
+      .sort(([, a], [, b]) => place(a) - place(b) || a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2).map(([piece]) => posed(piece, f.opens, f.box, pose));
+  };
+  window.flowerCount = (f, size) => f.steps ? (f.steps.find(s => size <= s.upTo) ?? f.steps.at(-1)).rays : 48;
+  window.flowerRays = (f, count, pose = REST) => {
     const g = f.ring, s = f.stem, hero = f.hero === 'stem';
     const petals = g ? Array.from({ length: count }, (_, i) => {
       const a = TAU * g.turn + TAU * ((i + .5) / count - .5 / g.slots), crest = (.5 + .5 * Math.cos(g.crests * a)) ** g.crestPower;
       return radial(a, g.outer - (g.depth + g.crestDepth * crest), g.outer, ringWidth(g.widths, count), { part: 'petal', hero: false });
-    }) : cutLines(f.lines, f.box, f.width, count);
+    }) : f.petals ? petalRays(f, count, pose) : cutLines(f.lines, f.box, f.width, count);
     return [...petals, s.points ? ray(curve(s.points, f.box, s.width ?? f.width, hero), 'stem') : radial(TAU * s.turn, s.from, s.to, s.width, { part: 'stem', hero })];
   };
-  window.flowerIcon = (f, size) => { const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1); return unfold(i.lines, i.box, i.width).map(c => ray(c)); };
+  window.flowerIcon = (f, size, pose = REST) => { const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
+    if (i.opens && pose !== REST) return drawn(i.lines, i.box, () => i.width).map(line => posed({ line, s: 0, t: 1 }, i.opens, i.box, pose));
+    return unfold(i.lines, i.box, i.width).map(c => ray(c)); };
   // The same as Letters.cs: the lines of a word, its box and length. Hero is [letter, stroke] from 0.
   window.letterWord = (L, text, hero) => {
     const by = {}, lines = []; let x = 0, before = null;

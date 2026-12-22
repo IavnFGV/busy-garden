@@ -136,7 +136,7 @@ window.PLAN = [
   "after": [
    10
   ],
-  "state": "wait"
+  "state": "work"
  },
  {
   "n": 12,

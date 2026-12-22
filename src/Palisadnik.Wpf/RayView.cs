@@ -8,7 +8,9 @@ namespace Palisadnik.Wpf;
 
 public abstract class RayView : FrameworkElement
 {
-    protected const int Count = 48;
+    /// <summary>The size of the flower itself: a big one has more rays.</summary>
+    protected virtual double Diameter => Math.Min(ActualWidth, ActualHeight);
+    protected virtual int Count => Flower?.RaysFor(Diameter) ?? RayIcon.BodyCount;
     private readonly RayTicker ticker;
     private bool subscribed;
     private static readonly DependencyProperty FirstBrush = ColorProperty("FirstBrush");

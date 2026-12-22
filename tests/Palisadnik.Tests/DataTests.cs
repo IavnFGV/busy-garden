@@ -13,6 +13,36 @@ public class DataTests
         return all;
     }
 
+    [Fact]
+    public void BigFlowersHaveMoreRays()
+    {
+        var (daisy, iris) = (Flower.Get("daisy"), Flower.Get("iris"));
+        foreach (var size in new[] { 16, 72, 180, 1000 }) Assert.Equal(48, daisy.RaysFor(size));
+        Assert.Equal([48, 48, 144, 168, 216], new[] { 32, 100, 101, 200, 5000 }.Select(size => iris.RaysFor(size)));
+        Assert.Null(daisy.NameRays);
+    }
+
+    // rays.js draws the same iris, or the pages and the programs show different flowers.
+    [Fact]
+    public void PagesDrawTheSameIris()
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Reference", "iris-poses.json")));
+        var iris = Flower.Get("iris");
+        foreach (var pose in file.RootElement.EnumerateArray())
+        {
+            double Of(string name) => pose.GetProperty(name).GetDouble();
+            var (icon, at) = (pose.TryGetProperty("icon", out var size), new FlowerPose(Of("open"), Of("swing"), Of("lean")));
+            var rays = icon ? iris.Icon(size.GetInt32(), at) : iris.Rays(pose.GetProperty("count").GetInt32(), at);
+            var expected = pose.GetProperty("rays").EnumerateArray().Select(ray => ray.EnumerateArray().Select(value => value.GetDouble()).ToArray()).ToArray();
+            Assert.Equal(expected.Length, rays.Length);
+            foreach (var (want, ray) in expected.Zip(rays))
+            {
+                double[] got = [ray.X, ray.Y, Math.Sin(ray.Angle), Math.Cos(ray.Angle), ray.Half, ray.Width, ray.Bend];
+                for (var k = 0; k < got.Length; k++) Assert.Equal(want[k], got[k], 1e-6);
+            }
+        }
+    }
+
     [Theory, MemberData(nameof(PairsInThemes))]
     public void TextIsReadable(string id, bool dark)
     {
@@ -145,7 +175,7 @@ public class DataTests
     [Theory]
     [InlineData("""{ "id": "x" }""", "name")]
     [InlineData("""{ "id": "x", "name": "x", "english": "x", "hero": "leaf", "stem": {}, "icons": [] }""", "hero")]
-    [InlineData("""{ "id": "x", "name": "x", "hero": "stem", "stem": {}, "icons": [], "petals": 5 }""", "petals")]
+    [InlineData("""{ "id": "x", "name": "x", "hero": "stem", "stem": {}, "icons": [], "leaves": 5 }""", "leaves")]
     public void MistakesInAFileAreNamed(string json, string what)
     {
         var message = Assert.Throws<InvalidDataException>(() => Flower.Parse("flowers/x.json", json)).Message;

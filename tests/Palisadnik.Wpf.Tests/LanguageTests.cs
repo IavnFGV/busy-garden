@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Palisadnik.Wpf.Tests;
 
+[Collection("Animations")] // It reads the switch that they turn.
 public sealed class LanguageTests
 {
     [Theory]
