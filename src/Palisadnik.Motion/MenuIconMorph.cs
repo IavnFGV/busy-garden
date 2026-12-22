@@ -37,9 +37,9 @@ public static class HeaderBloom
 
 public static class MenuIconMorph
 {
-    private static readonly ConcurrentDictionary<(Flower, MenuIcon, int), RayStroke[]> Shapes = new();
+    private static readonly ConcurrentDictionary<(Flower, RayIcon, int), RayStroke[]> Shapes = new();
 
-    private static RayStroke[] Shape(Flower flower, MenuIcon icon, int count)
+    private static RayStroke[] Shape(Flower flower, RayIcon icon, int count)
     {
         var home = RaySignShape.Of(flower, count);
         var template = MenuIconShape.Strokes(icon);
@@ -51,7 +51,7 @@ public static class MenuIconMorph
         return shape;
     }
 
-    public static RayStroke[] Frame(Flower flower, MenuIcon icon, double progress, RayMotion? policy = null, int count = MenuIconShape.BodyCount)
+    public static RayStroke[] Frame(Flower flower, RayIcon icon, double progress, RayMotion? policy = null, int count = MenuIconShape.BodyCount)
     {
         var home = RaySignShape.Of(flower, count);
         var shape = Shapes.GetOrAdd((flower, icon, count), key => Shape(key.Item1, key.Item2, key.Item3));
@@ -66,13 +66,14 @@ public static class MenuIconMorph
     }
 }
 
-public sealed class MenuHoverMotion(Flower flower, MenuIcon icon, RayMotion policy)
+public sealed class MenuHoverMotion(Flower flower, RayIcon icon, RayMotion policy)
 {
     private bool hovered;
     private double entered;
     private RayStroke[]? previous;
     public void Hover(bool value, double now)
     {
+        value &= icon.Blooms;
         if (hovered == value) return;
         previous = Frame(now);
         hovered = value;

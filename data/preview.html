@@ -22,6 +22,8 @@ for (const dark of [false, true]) {
       [24, 48].map(k => cell(paint(flowerRays(f, k), 180, 1.35, a, b, c.hero), k + ' и стебель')).join('') +
       [48, 24, 16].map(s => cell(paint(flowerIcon(f, s), s, 1, pair.icon.first, pair.icon.second, pair.icon.hero), s)).join('') + '</div>';
   }
+  html += `<h2 style="${type('section')}">Значки</h2><div class="row">` + D.icons.icons.map(i =>
+    `<figure style="${type('note')}">${[48, 24, 16].map(s => paint(iconRays(D.icons, i), s, 1.16, t.ink, t.ink)).join('')}${i.name}</figure>`).join('') + '</div>';
   html += `<h2 style="${type('section')}">Лестница размеров</h2>` + Object.entries(T.sizes).map(([k, s]) => `<p style="${type(k)}">${s.note}, ${s.size} на ${s.line}</p>`).join('') +
     `<p style="${type('text')};font-variant-numeric:${T.numerals}-nums">Цифры ровной ширины: 11:11, 08:48</p><p style="${type('note', 'mono')}">C:\\Программы\\Ирис</p>`;
   document.body.insertAdjacentHTML('beforeend', `<section style="background:${t.surface.slice(0, 7)};color:${t.ink}">${html}</section>`);
