@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Palisadnik.Wpf.Tests;
 
+[Collection("Animations")] // They switch the animation of the whole program.
 public sealed class RayViewTests
 {
     [Fact]

@@ -4,7 +4,7 @@
         xmlns:w="clr-namespace:Palisadnik.Wpf;assembly=Palisadnik.Wpf"
         xmlns:pages="clr-namespace:Palisadnik.Wpf.Pages;assembly=Palisadnik.Wpf"
         xmlns:local="clr-namespace:Palisadnik.Gallery"
-        Title="Витрина" Width="792" Height="592" MinWidth="672" MinHeight="492" CanHide="True">
+        Title="Палисадник" Width="792" Height="592" MinWidth="672" MinHeight="492" CanHide="True">
     <DockPanel>
         <Border DockPanel.Dock="Left" Width="200" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
             <DockPanel Margin="8,10">
