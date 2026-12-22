@@ -155,6 +155,6 @@ window.PLAN = [
   "after": [
    3
   ],
-  "state": "work"
+  "state": "done"
  }
 ];
