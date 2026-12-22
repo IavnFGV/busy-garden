@@ -17,7 +17,7 @@ public sealed record FontRoles
 {
     public required FontRole Text { get; init; }
 
-    /// <summary>The name of a program beside its flower, until it has letters of rays.</summary>
+    /// <summary>The name of a program beside its flower: letters of rays, see <see cref="Letters"/>. Not for text.</summary>
     public required FontRole Name { get; init; }
 
     public required FontRole Mono { get; init; }
@@ -49,6 +49,10 @@ public sealed record Wordmark
     public required string Weight { get; init; }
     public required double Size { get; init; }
     public required double Sign { get; init; }
+
+    /// <summary>In a smaller size the gaps between the rays close, and the name takes the family Below.</summary>
+    public required double Smallest { get; init; }
+    public required string Below { get; init; }
 }
 
 public sealed record TypeScale
