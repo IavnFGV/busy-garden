@@ -28,9 +28,9 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel HorizontalAlignment="Left" MinWidth="240" Margin="0,0,8,0">
                     <TextBlock Text="{w:Say 'Тема', 'Theme'}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
-                    <StackPanel x:Name="Themes"/>
+                    <StackPanel x:Name="Themes" Width="240" HorizontalAlignment="Left"/>
                     <TextBlock Text="{w:Say 'Язык', 'Language'}" Style="{DynamicResource PageText}" Margin="0,18,0,10"/>
-                    <StackPanel x:Name="Languages"/>
+                    <StackPanel x:Name="Languages" Width="240" HorizontalAlignment="Left"/>
                     <TextBlock Text="{w:Say 'Цвета', 'Colors'}" Style="{DynamicResource PageText}" Margin="0,18,0,10"/>
                     <StackPanel x:Name="Palettes"/>
                 </StackPanel>

@@ -36,9 +36,9 @@
     },
     {
       "id": "iris", "name": "Ирис", "english": "Iris", "proposal": true, "startsWith": "others",
-      "light": { "accent": "#6A35C9", "onAccent": "#FFFFFF", "tint": "#6A35C914", "others": "#2B46C4", "accentText": "#6A35C9", "hero": "#E39A00" },
-      "dark": { "accent": "#B18CFF", "onAccent": "#1A0C36", "tint": "#B18CFF24", "others": "#7F9BFF", "accentText": "#B18CFF", "hero": "#FFC93D" },
-      "icon": { "first": "#4C5CE0", "second": "#8E52DE", "hero": "#F0A800" }
+      "light": { "accent": "#6A35C9", "onAccent": "#FFFFFF", "tint": "#6A35C914", "others": "#2B46C4", "accentText": "#6A35C9" },
+      "dark": { "accent": "#B18CFF", "onAccent": "#1A0C36", "tint": "#B18CFF24", "others": "#7F9BFF", "accentText": "#B18CFF" },
+      "icon": { "first": "#4C5CE0", "second": "#8E52DE" }
     }
   ]
 }

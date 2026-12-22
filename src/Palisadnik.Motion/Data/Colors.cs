@@ -54,14 +54,12 @@ public sealed record PairColors
     public required Rgba Tint { get; init; }
     public required Rgba Others { get; init; }
     public required Rgba AccentText { get; init; }
-    public Rgba? Hero { get; init; }
 }
 
 public sealed record IconColors
 {
     public required Rgba First { get; init; }
     public required Rgba Second { get; init; }
-    public Rgba? Hero { get; init; }
 }
 
 public enum PairEnd { Accent, Others }

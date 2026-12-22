@@ -14,7 +14,9 @@ public sealed class FlowerPage : ScrollViewer
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         Focusable = false;
         RayView.SetFlower(this, flower);
-        Paint(this, flower);
+        var colors = new PairPicker(flower.Pair ?? (Colors.Current.Pairs.Any(pair => pair.Id == flower.Id) ? flower.Id : null)) { ChangesTheme = false };
+        var fill = Paint(this, flower, () => colors.Selected);
+        colors.Chosen += _ => fill();
         var panel = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         Content = panel;
 
@@ -51,6 +53,9 @@ public sealed class FlowerPage : ScrollViewer
         row.Children.Add(names);
         panel.Children.Add(row);
 
+        Add(panel, Speech.Of("Цвета", "Colors"), Speech.Of("Первая пара – от цветка, человек вправе взять любую. Герой свой цвет не меняет.", "The first pair comes from the flower, the user may take any. The hero keeps its color."));
+        panel.Children.Add(colors);
+
         Add(panel, Speech.Of("Полёт окна", "Flight of a window"), Speech.Of("Значок летит в шапку, при закрытии – обратно.", "The icon flies to the header, and back when the window closes."));
         PalisadnikWindow? demo = null;
         Button open = null!;
@@ -65,7 +70,7 @@ public sealed class FlowerPage : ScrollViewer
                     Content = new TextBlock { Text = Speech.Of("Закройте окно, чтобы увидеть обратный полёт.", "Close the window to see the flight back."), Margin = new Thickness(22), TextWrapping = TextWrapping.Wrap },
                 };
                 RayView.SetFlower(demo, flower);
-                Paint(demo, flower);
+                Paint(demo, flower, () => colors.Selected);
                 demo.Closed += (_, _) => demo = null;
             }
             demo.OpenFrom(open);
@@ -94,17 +99,19 @@ public sealed class FlowerPage : ScrollViewer
     }
 
     // A program has one pair of colors, only the gallery shows several flowers at once.
-    private static void Paint(FrameworkElement at, Flower flower)
+    // Returns what to call when the pair has changed.
+    private static Action Paint(FrameworkElement at, Flower flower, Func<string> pair)
     {
-        if (Theme.Current is not { } theme) return;
+        if (Theme.Current is not { } theme) return () => { };
         void Fill()
         {
             at.Resources.MergedDictionaries.Clear();
-            if (!theme.Contrast) at.Resources.MergedDictionaries.Add(Theme.Colors(Colors.Current.Pair(flower.Pair ?? flower.Id), theme.Dark));
+            if (!theme.Contrast) at.Resources.MergedDictionaries.Add(Theme.Colors(Colors.Current.Pair(pair()), theme.Dark, flower));
         }
         at.Loaded += (_, _) => { theme.Changed -= Fill; theme.Changed += Fill; Fill(); };
         at.Unloaded += (_, _) => theme.Changed -= Fill;
         Fill();
+        return Fill;
     }
 
     internal static void Add(Panel panel, string title, string note)

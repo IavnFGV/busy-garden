@@ -5,6 +5,7 @@
   "nameHero": [2, 1],
   "englishHero": [2, 1],
   "hero": "lines",
+  "heroColor": { "light": "#E39A00", "dark": "#FFC93D", "icon": "#F0A800" },
   "box": { "center": [100, 106], "radius": 80 },
   "width": 6,
   "lines": [

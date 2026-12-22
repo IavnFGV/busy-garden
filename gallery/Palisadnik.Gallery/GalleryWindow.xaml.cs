@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Shapes;
 using Palisadnik.Motion.Data;
 using Palisadnik.Wpf;
 using Palisadnik.Wpf.Pages;
@@ -17,23 +16,7 @@ public partial class GalleryWindow : PalisadnikWindow
         VersionText.Text = Speech.Of($"Версия {UpdatePage.Title(Invented.App.Version)}", $"Version {UpdatePage.Title(Invented.App.Version)}");
         foreach (var (choice, name) in new[] { (ThemeChoice.System, Speech.Of("Как в Windows", "As in Windows")), (ThemeChoice.Light, Speech.Of("Светлая", "Light")), (ThemeChoice.Dark, Speech.Of("Тёмная", "Dark")) })
             Add(Themes, "Themes", name, new TextBlock { Text = name }, choice == theme.Choice, () => theme.Choose(choice));
-        foreach (var pair in Colors.Current.Pairs)
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var dots = new[] { Dot(3), Dot(10) };
-            void Paint()
-            {
-                var colors = Theme.Colors(pair, theme.Dark);
-                (dots[0].Fill, dots[1].Fill) = ((System.Windows.Media.Brush)colors["Accent"], (System.Windows.Media.Brush)colors["Others"]);
-            }
-            theme.Changed += Paint;
-            Closed += (_, _) => theme.Changed -= Paint;
-            Paint();
-            foreach (var dot in dots) row.Children.Add(dot);
-            row.Children.Add(new TextBlock { Text = pair.Title });
-            Add(Palettes, "Palettes", pair.Title, row, pair == theme.Pair, () => theme.ChoosePair(pair.Id));
-        }
-
+        Palettes.Children.Add(new PairPicker());
         foreach (var (choice, own) in new[] { (LanguageChoice.System, Speech.Of("Как в Windows", "As in Windows")), (LanguageChoice.Russian, "Русский"), (LanguageChoice.English, "English") })
             Add(Languages, "Languages", own, new TextBlock { Text = own }, choice == Speech.Choice, () => { Speech.Choose(choice); Dispatcher.BeginInvoke(() => Retold?.Invoke()); });
 
@@ -69,8 +52,6 @@ public partial class GalleryWindow : PalisadnikWindow
         for (var i = 0; i < Pages.Children.Count; i++) Pages.Children[i].Visibility = i == Section ? Visibility.Visible : Visibility.Collapsed;
         if (Pages.Children[Section] == UpdateScreen) UpdateScreen.Begin();
     }
-
-    private static Ellipse Dot(double gap) => new() { Width = 14, Height = 14, Margin = new Thickness(0, 0, gap, 0) };
 
     private static void Add(Panel panel, string group, string name, object content, bool chosen, Action choose)
     {

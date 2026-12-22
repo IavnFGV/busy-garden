@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Xunit;
+using Palisadnik.Motion.Data;
 using Palette = Palisadnik.Motion.Data.Colors;
 
 namespace Palisadnik.Wpf.Tests;
@@ -26,6 +27,52 @@ public class ThemeTests
     });
 
     [Fact]
+    public void HeroKeepsItsColorWithAnyPair() => Ui.Run(() =>
+    {
+        if (SystemParameters.HighContrast) return;
+        var iris = Flower.Get("iris");
+        foreach (var pair in Palette.Current.Pairs)
+        {
+            var theme = new Theme(new ResourceDictionary(), iris, pair.Id, ThemeChoice.Dark);
+            Assert.Equal(Theme.Color(Theme.TaskbarDark ? iris.HeroColor!.Icon : iris.HeroColor!.Light), theme.IconColors.Hero);
+            Assert.Equal(Theme.Color(iris.HeroColor!.Light), ((SolidColorBrush)Theme.Colors(pair, false, iris)["Hero"]).Color);
+        }
+        Assert.Equal("iris", new Theme(new ResourceDictionary(), iris, null, ThemeChoice.Dark).Pair.Id);
+    });
+
+    [Fact]
+    public void PickerChangesTheThemeAndFollowsIt() => Ui.Run(() =>
+    {
+        var theme = Theme.Current!;
+        var picker = new PairPicker();
+        var window = Ui.Hidden(new Window { Content = picker });
+        string? told = null;
+        picker.Chosen += id => told = id;
+        RadioButton Choice(string id) => ((WrapPanel)picker.Content).Children.Cast<RadioButton>().Single(button => ((ColorPair)button.Tag).Id == id);
+        try
+        {
+            Assert.True(Choice("ink").IsChecked);
+            Choice("berry").IsChecked = true;
+            Assert.Equal(("berry", "berry"), (theme.Pair.Id, told));
+            theme.ChoosePair("sea");
+            Assert.True(Choice("sea").IsChecked);
+            Assert.Equal(("sea", "berry"), (picker.Selected, told)); // Only the user's choice is told.
+
+            picker = new PairPicker("iris") { ChangesTheme = false };
+            window.Content = picker;
+            window.UpdateLayout();
+            Assert.True(Choice("iris").IsChecked);
+            Choice("old").IsChecked = true;
+            Assert.Equal(("old", "sea"), (picker.Selected, theme.Pair.Id));
+        }
+        finally
+        {
+            window.Close();
+            theme.ChoosePair("ink");
+        }
+    });
+
+    [Fact]
     public void ColorsChangeInAnOpenWindow() => Ui.Run(() =>
     {
         if (SystemParameters.HighContrast) return; // Then Windows chooses.
@@ -39,7 +86,6 @@ public class ThemeTests
             Assert.Equal(Theme.Color(Palette.Current.Themes.Dark.Ink), ((SolidColorBrush)window.Foreground).Color);
             theme.ChoosePair("iris");
             Assert.Equal(Theme.Color(Palette.Current.Pair("iris").Dark.Accent), Now("Accent"));
-            Assert.Equal(Theme.Color(Palette.Current.Pair("iris").Dark.Hero!.Value), Now("Hero"));
         }
         finally
         {

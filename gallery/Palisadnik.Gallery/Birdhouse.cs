@@ -55,8 +55,7 @@ internal static class Birdhouse
         Brush Of(string pair, bool hero = false)
         {
             if (contrast) return house;
-            var colors = Colors.Current.Pair(pair).In(dark);
-            return new SolidColorBrush(Theme.Color(hero ? colors.Hero ?? colors.Accent : colors.Accent));
+            return new SolidColorBrush(Theme.Color(hero ? Palisadnik.Motion.Data.Flower.Get(pair).HeroColor!.In(dark) : Colors.Current.Pair(pair).In(dark).Accent));
         }
         return new() { [Paint.House] = house, [Paint.Bird] = Of("iris"), [Paint.Beetle] = Of("old"), [Paint.Petal] = Of("berry"), [Paint.Hero] = Of("iris", hero: true) };
     }
