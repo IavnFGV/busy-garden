@@ -62,6 +62,27 @@ public sealed class MotionTests
     }
 
     [Fact]
+    public void PairsKeepEveryRayAndGoTheShortWay()
+    {
+        var iris = Flower.Get("iris");
+        var home = RaySignShape.Of(iris, 48);
+        var name = Letters.Current.Word("Ирис", (2, 1)).Rays(49).Select(ray => new RayStroke(ray)).ToArray();
+        double Way(RayStroke[] to) => home.Zip(to).Where(p => !p.First.Hero)
+            .Sum(p => Math.Pow(p.First.X - p.Second.X, 2) + Math.Pow(p.First.Y - p.Second.Y, 2));
+        var ordered = RayPairs.Order(home, name);
+        Assert.Equal(name.OrderBy(r => r.X).ThenBy(r => r.Y).ThenBy(r => r.Angle), ordered.OrderBy(r => r.X).ThenBy(r => r.Y).ThenBy(r => r.Angle));
+        Assert.Equal(Array.FindIndex(home, r => r.Hero), Array.FindIndex(ordered, r => r.Hero));
+        var rays = Enumerable.Range(0, 49).Where(i => !home[i].Hero).ToArray();
+        for (var i = 0; i < rays.Length; i++)
+            for (var k = i + 1; k < rays.Length; k++)
+            {
+                var swapped = ordered.ToArray();
+                (swapped[rays[i]], swapped[rays[k]]) = (swapped[rays[k]], swapped[rays[i]]);
+                Assert.True(Way(swapped) >= Way(ordered) - 1e-9);
+            }
+    }
+
+    [Fact]
     public void BendReversesWithDirection()
     {
         RayStroke a = new(0, 0, 0, 1, 1, .2);
