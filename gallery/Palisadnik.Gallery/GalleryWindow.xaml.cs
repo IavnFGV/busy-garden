@@ -13,7 +13,7 @@ public partial class GalleryWindow : PalisadnikWindow
     public GalleryWindow(Theme theme, bool newer = true)
     {
         InitializeComponent();
-        Sign = new FlowerSign();
+        Sign = new FlowerSign { Flower = Flower.Get("iris"), BloomOnHover = true };
         VersionText.Text = $"Версия {UpdatePage.Title(Invented.App.Version)}";
         foreach (var (choice, name) in new[] { (ThemeChoice.System, "Как в Windows"), (ThemeChoice.Light, "Светлая"), (ThemeChoice.Dark, "Тёмная") })
             Add(Themes, "Themes", name, new TextBlock { Text = name }, choice == theme.Choice, () => theme.Choose(choice));
@@ -41,7 +41,7 @@ public partial class GalleryWindow : PalisadnikWindow
         {
             Links = [("Исходный код", new Uri("https://example.com/code")), ("Сообщить о проблеме", new Uri("https://example.com/issues"))],
             Licenses = "Программа открытая, лицензия AGPL-3.0.",
-        }, new FlowerSign());
+        }, new FlowerSign { Flower = Flower.Get("iris") }, new NameView { Flower = Flower.Get("iris"), Text = "Витрина" });
         Section = 0;
     }
 

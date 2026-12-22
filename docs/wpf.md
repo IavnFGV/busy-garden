@@ -64,3 +64,16 @@ icon.MenuAsked += () => menu.Toggle(icon.Bounds());
 - `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Вместо полосы можно поставить свой рисунок: `ProgressView` и событие `Progressed`.
 - `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`.
 - `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок, имя из лучей)`. Без третьего имя пишется шрифтом.
+
+## Живой цветок
+
+`FlowerSign` берёт цветок из данных и цвета из темы. В шапке можно включить движение под мышью. `TransformToIcon(size)` и `TransformToFlower()` превращают знак с текущего кадра.
+
+```xml
+<w:FlowerSign Flower="{Binding Flower}" Width="34" Height="34"
+              BloomOnHover="True"/>
+```
+
+`MenuIconView` принимает `Flower` и `MenuIcon`: в покое рисует контур, под мышью или в фокусе владельца оживает. `NameView` принимает `Flower`, `Text` и `Hero` (индексы буквы и штриха с нуля). Метод `Animate()` складывает имя из цветка.
+
+`Animations.User` — общий выключатель движения. Настройка Windows тоже действует сразу. Скрытые и выгруженные элементы кадров не запрашивают.

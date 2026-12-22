@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Palisadnik.Motion.Data;
+using Palisadnik.Motion;
 
 namespace Palisadnik.Wpf;
 
@@ -9,9 +10,21 @@ namespace Palisadnik.Wpf;
 public static class Animations
 {
     /// <summary>The choice of the user in the program; animation switched off in Windows wins.</summary>
-    public static bool User { get; set; } = true;
+    public static bool User { get => RayMotion.Current.User; set => RayMotion.Current.User = value; }
 
-    public static bool Allowed => User && SystemParameters.ClientAreaAnimation;
+    static Animations()
+    {
+        RayMotion.Current.System = SystemParameters.ClientAreaAnimation;
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+                RayMotion.Current.System = SystemParameters.ClientAreaAnimation;
+        };
+    }
+
+    internal static void EnsureInitialized() { }
+
+    public static bool Allowed => RayMotion.Current.Allows(RayRole.Morph);
 
     /// <summary>The window shows up with a light growth.</summary>
     internal static void Appear(FrameworkElement root)

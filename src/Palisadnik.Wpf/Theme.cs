@@ -36,6 +36,7 @@ public sealed class Theme
     /// <summary>Call once in Application.OnStartup, before the first window. Resources of the program itself win.</summary>
     public static Theme Attach(Application app, string pair, ThemeChoice choice = ThemeChoice.System)
     {
+        Animations.EnsureInitialized();
         if (Current != null) throw new InvalidOperationException("The theme is already attached.");
         var theme = Current = new Theme(app.Resources, pair, choice);
         // SystemEvents is static and tells it on its own thread.
