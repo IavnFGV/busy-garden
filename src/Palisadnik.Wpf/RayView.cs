@@ -20,7 +20,8 @@ public abstract class RayView : FrameworkElement
     public static readonly DependencyProperty FlowerProperty = DependencyProperty.Register(nameof(Flower), typeof(Flower),
         typeof(RayView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
 
-    public Flower? Flower { get => (Flower?)GetValue(FlowerProperty); set => SetValue(FlowerProperty, value); }
+    /// <summary>Without a value it is the flower of the program from Theme.Attach.</summary>
+    public Flower? Flower { get => (Flower?)GetValue(FlowerProperty) ?? Theme.Current?.Flower; set => SetValue(FlowerProperty, value); }
 
     protected static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
     public bool IsAnimating => ticker.Running;

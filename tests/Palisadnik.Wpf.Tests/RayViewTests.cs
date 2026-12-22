@@ -60,7 +60,7 @@ public sealed class RayViewTests
     {
         var user = Animations.User;
         var system = RayMotion.Current.System;
-        var icon = new MenuIconView { Flower = Flower.Get("iris"), MenuIcon = MenuIcon.Settings, Width = 24, Height = 24 };
+        var icon = new MenuIconView { Icon = "settings", Width = 24, Height = 24 };
         var button = new System.Windows.Controls.Button { Content = icon };
         var window = Ui.Hidden(new Window { Content = button });
         try
@@ -107,4 +107,36 @@ public sealed class RayViewTests
         finally { window.Close(); theme.Choose(choice); }
     });
 
+    [Fact]
+    public Task ButtonNeedsOnlyTheNameOfItsIcon() => Ui.Run(async () =>
+    {
+        var words = new System.Windows.Controls.Button { Content = "Настройки" };
+        var bare = new System.Windows.Controls.Button();
+        Sign.SetIcon(words, "settings");
+        Sign.SetIcon(bare, "delete");
+        var window = Ui.Hidden(new Window { Content = new System.Windows.Controls.StackPanel { Children = { words, bare } } });
+        var (user, system) = (Animations.User, RayMotion.Current.System);
+        try
+        {
+            (Animations.User, RayMotion.Current.System) = (true, true);
+            await Ui.Settle();
+            var icon = Find(words)!;
+            Assert.Equal(Theme.Current!.Flower, icon.Flower);
+            Assert.Null(words.ToolTip);
+            Assert.Equal("Удалить", bare.ToolTip);
+            Assert.Equal("Удалить", System.Windows.Automation.AutomationProperties.GetName(bare));
+            words.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.MouseEnterEvent });
+            Assert.True(icon.IsAnimating);
+            Assert.False(Find(bare)!.IsAnimating);
+            Assert.Throws<KeyNotFoundException>(() => Sign.SetIcon(words, "нет-такого"));
+        }
+        finally
+        {
+            window.Close();
+            (Animations.User, RayMotion.Current.System) = (user, system);
+        }
+
+        static MenuIconView? Find(DependencyObject at) => at as MenuIconView
+            ?? Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => Find(VisualTreeHelper.GetChild(at, i))).FirstOrDefault(x => x != null);
+    });
 }

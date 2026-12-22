@@ -13,11 +13,12 @@ public sealed class MenuIconView : RayView
     private MenuHoverMotion? motion;
     private RayStroke[] frame = [];
     private bool moving, hovered;
-    private RayStroke[] rest = [];
 
-    public static readonly DependencyProperty MenuIconProperty = DependencyProperty.Register(nameof(MenuIcon), typeof(MenuIcon),
-        typeof(MenuIconView), new PropertyMetadata(MenuIcon.Settings, (d, _) => { var view = (MenuIconView)d; view.Reset(); view.Refresh(); }));
-    public MenuIcon MenuIcon { get => (MenuIcon)GetValue(MenuIconProperty); set => SetValue(MenuIconProperty, value); }
+    public static readonly DependencyProperty IconProperty = DependencyProperty.Register(nameof(Icon), typeof(string),
+        typeof(MenuIconView), new PropertyMetadata(null, (d, _) => { var view = (MenuIconView)d; view.Reset(); view.Refresh(); }));
+
+    /// <summary>The name from data/icons.json or from the icons of the program. A button needs only Sign.Icon.</summary>
+    public string? Icon { get => (string?)GetValue(IconProperty); set => SetValue(IconProperty, value); }
 
     protected override void OnConnected()
     {
@@ -49,8 +50,9 @@ public sealed class MenuIconView : RayView
 
     protected override void Reset()
     {
-        motion = Flower is { } flower ? new MenuHoverMotion(flower, MenuIcon, Policy) : null;
-        frame = rest = Flower is { } own ? MenuIconMorph.Frame(own, MenuIcon, 0) : MenuIconShape.Strokes(MenuIcon);
+        var icon = Icon is { } name ? Icons.Get(name) : null;
+        motion = icon != null && Flower is { } flower ? new MenuHoverMotion(flower, icon, Policy) : null;
+        frame = icon == null ? [] : Flower is { } own ? MenuIconMorph.Frame(own, icon, 0) : MenuIconShape.Strokes(icon);
         moving = false;
     }
 
@@ -67,6 +69,9 @@ public sealed class MenuIconView : RayView
     {
         base.OnRender(dc);
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        Painter.Draw(dc, new Rect(RenderSize), frame, Palette, moving && !frame.SequenceEqual(rest) ? null : ColorOf(InkBrush));
+        var ink = (owner as Control)?.Foreground is SolidColorBrush text ? text.Color : ColorOf(InkBrush);
+        // On a filled button the flower would be lost in its own color.
+        var filled = (owner as Control)?.Background is SolidColorBrush { Opacity: > 0 } back && back.Color == Palette.Item2;
+        Painter.Draw(dc, new Rect(RenderSize), frame, filled ? (ink, ink, ink) : Palette, ink, thinnest: 1.5);
     }
 }

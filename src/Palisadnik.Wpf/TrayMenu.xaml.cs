@@ -10,8 +10,8 @@ namespace Palisadnik.Wpf;
 /// <summary>One line of the menu near the clock.</summary>
 public sealed record TrayMenuItem(string Text, Action Chosen)
 {
-    /// <summary>A sign of 24 by 24, a new one for every item.</summary>
-    public FrameworkElement? Icon { get; init; }
+    /// <summary>The name of an icon, as in Sign.Icon.</summary>
+    public string? Icon { get; init; }
     public bool Enabled { get; init; } = true;
 
     /// <summary>Not null puts a dot beside the text; the words are for the screen reader, like «есть новая версия».</summary>
@@ -151,10 +151,9 @@ public partial class TrayMenu : Window
             DockPanel.SetDock(dot, Dock.Right);
             row.Children.Add(dot);
         }
-        if (item.Icon is { } icon)
+        if (item.Icon is { } name)
         {
-            (icon.Width, icon.Height, icon.Margin) = (24, 24, new Thickness(0, 0, 8, 0));
-            row.Children.Add(icon);
+            row.Children.Add(new MenuIconView { Icon = name, Width = Wpf.Sign.Size, Height = Wpf.Sign.Size, Margin = new Thickness(0, 0, 8, 0) });
         }
         row.Children.Add(new TextBlock { Text = item.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         var button = new Button { Content = row, IsEnabled = item.Enabled, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 2) };

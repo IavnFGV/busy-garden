@@ -31,7 +31,7 @@ internal static class Ui
             try
             {
                 Animations.User = false;
-                Theme.Attach(new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }, "ink", ThemeChoice.Light);
+                Theme.Attach(new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }, "daisy", "ink", ThemeChoice.Light);
                 ready.SetResult(Dispatcher.CurrentDispatcher);
             }
             catch (Exception error) { ready.SetException(error); return; }

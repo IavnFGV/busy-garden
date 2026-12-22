@@ -62,11 +62,11 @@ public class MenuTests
     public void TrayMenuShowsWhatTheProgramGives() => Ui.Run(() =>
     {
         var chosen = 0;
-        var icon = new Border();
+        const string icon = "start";
         var menu = new TrayMenu("Образец") { Unwatched = true };
         TrayMenuItem[] Items() => [new("Начать", () => chosen++) { Icon = icon }, new("Настройки", () => { }) { Dot = "есть новая версия", Enabled = false }, new("Выйти", () => { }) { Separated = true }];
         menu.Items = Items();
-        menu.Items = Items(); // The same icon moves to a new button.
+        menu.Items = Items();
         Ui.Hidden(menu);
         Assert.Equal(System.Windows.Visibility.Collapsed, menu.StateBox.Visibility);
         menu.SetState("Идёт работа");

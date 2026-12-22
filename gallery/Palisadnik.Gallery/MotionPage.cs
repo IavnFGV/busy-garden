@@ -46,13 +46,11 @@ public sealed class MotionPage : ScrollViewer
         }
         var icons = new WrapPanel();
         panel.Children.Add(icons);
-        string[] labels = ["Настройки", "Обновление", "Написать", "Открыть файл", "Переименовать", "Удалить", "Закрыть", "Ещё", "Вид", "Назад"];
-        foreach (var icon in Enum.GetValues<MenuIcon>())
+        foreach (var icon in Icons.All)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(App.MenuSign(icon));
-            row.Children.Add(new TextBlock { Text = labels[(int)icon], VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
-            icons.Children.Add(new Button { Content = row, Margin = new Thickness(0, 0, 6, 6) });
+            var button = new Button { Content = icon.Name, Margin = new Thickness(0, 0, 6, 6) };
+            Sign.SetIcon(button, icon.Id);
+            icons.Children.Add(button);
         }
     }
 }

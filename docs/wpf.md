@@ -14,7 +14,7 @@ dotnet run --project gallery/Palisadnik.Gallery -- --shot <папка>     сн�
 protected override void OnStartup(StartupEventArgs e)
 {
     base.OnStartup(e);
-    var theme = Theme.Attach(this, "iris", ThemeChoice.System); // id пары из data/colors.json, один раз до первого окна
+    var theme = Theme.Attach(this, "iris"); // цветок программы, один раз до первого окна; его пара цветов берётся сама
 }
 ```
 
@@ -49,8 +49,8 @@ Onest лежит внутри библиотеки. Его лицензия са
 ## Значок у часов и меню
 ```csharp
 var icon = new TrayIcon((canvas, size) => Draw(canvas, size, theme.IconColors), "Ирис: готов");
-var menu = new TrayMenu("Ирис") { Sign = flower };
-menu.Items = [new("Начать", Start) { Icon = sign }, new("Выйти", Shutdown) { Separated = true }];
+var menu = new TrayMenu("Ирис") { Sign = new FlowerSign() };
+menu.Items = [new("Начать", Start) { Icon = "start" }, new("Выйти", Shutdown) { Separated = true }];
 icon.MenuAsked += () => menu.Toggle(icon.Bounds());
 ```
 
@@ -65,15 +65,25 @@ icon.MenuAsked += () => menu.Toggle(icon.Bounds());
 - `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`.
 - `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок, имя из лучей)`. Без третьего имя пишется шрифтом.
 
-## Живой цветок
-
-`FlowerSign` берёт цветок из данных и цвета из темы. В шапке можно включить движение под мышью. `TransformToIcon(size)` и `TransformToFlower()` превращают знак с текущего кадра.
+## Значок кнопки
+Кнопке и пункту меню нужно только имя значка. Рисунок, превращение в цветок программы под мышью, возврат, подсказка и имя для диктора у кнопки без текста приходят сами.
 
 ```xml
-<w:FlowerSign Flower="{Binding Flower}" Width="34" Height="34"
-              BloomOnHover="True"/>
+<Button w:Sign.Icon="settings" Content="Настройки"/>
+<MenuItem w:Sign.Icon="copy" Header="Копировать"/>
+<Button w:Sign.Icon="delete"/>
 ```
 
-`MenuIconView` принимает `Flower` и `MenuIcon`: в покое рисует контур, под мышью или в фокусе владельца оживает. `NameView` принимает `Flower`, `Text` и `Hero` (индексы буквы и штриха с нуля). Метод `Animate()` складывает имя из цветка.
+Общие значки – в `data/icons.json`, все видны в витрине на странице «Движение». Свои программа добавляет до первого окна: `Icons.Register(json)`, заменить общий – `Icons.Register(json, "settings")`. Имени нет в словаре – ошибка сразу при создании окна. Правила – в `style/icons.md`.
+
+## Живой цветок
+
+`FlowerSign` сам берёт цветок программы и цвета темы. В шапке можно включить движение под мышью. `TransformToIcon(size)` и `TransformToFlower()` превращают знак с текущего кадра.
+
+```xml
+<w:FlowerSign Width="34" Height="34" BloomOnHover="True"/>
+```
+
+`NameView` принимает `Text` и `Hero` (индексы буквы и штриха с нуля). Метод `Animate()` складывает имя из цветка.
 
 `Animations.User` — общий выключатель движения. Настройка Windows тоже действует сразу. Скрытые и выгруженные элементы кадров не запрашивают.

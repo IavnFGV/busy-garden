@@ -45,6 +45,7 @@ public static class MenuIconMorph
         var template = MenuIconShape.Strokes(icon);
         var shape = Enumerable.Range(0, count).Select(i => template[(int)((long)i * MenuIconShape.BodyCount / count)]).Append(template[^1]).ToArray();
         // A ring goes around like the outlines of the icons do, ray after ray; a flower of lines does not.
+        for (var i = 0; i < shape.Length; i++) shape[i] = shape[i] with { Fill = 0 }; // An icon at rest has the color of the text.
         if (flower.Ring is null) return RayPairs.Order(home, shape);
         var hero = Array.FindIndex(home, r => r.Hero);
         (shape[hero], shape[^1]) = (shape[^1], shape[hero]);
