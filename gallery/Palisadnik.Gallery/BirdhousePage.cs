@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using Palisadnik.Motion;
-using Palisadnik.Motion.Data;
 using Palisadnik.Wpf;
 
 namespace Palisadnik.Gallery;
@@ -22,12 +22,12 @@ public sealed class BirdhousePage : ScrollViewer
         FlowerPage.Add(panel, Speech.Of("Скворечник", "Birdhouse"), Speech.Of("Наведите мышь: жильцы оживут.", "Point at it: everybody at home comes to life."));
         panel.Children.Add(new BirdhouseSign { Width = 130, Height = 130, HorizontalAlignment = HorizontalAlignment.Left });
 
-        FlowerPage.Add(panel, Speech.Of("Названия", "Names"), Speech.Of("Кнопка сворачивает название в домик и складывает обратно.", "The button turns the name into the house and back."));
-        foreach (var (text, hero) in BirdhouseName.Names)
+        FlowerPage.Add(panel, Speech.Of("Названия", "Names"), Speech.Of("Обычный Onest. Кнопка прячет название в домик и выпускает обратно.", "Plain Onest. The button hides the name in the house and lets it out."));
+        foreach (var text in BirdhouseName.Names)
         {
-            var name = new BirdhouseName(text, hero) { Width = 330, Height = 84, Margin = new Thickness(0, 4, 8, 4) };
+            var name = new BirdhouseName(text) { Width = 380, Height = 72, Margin = new Thickness(0, 4, 8, 4) };
             Button turn = null!;
-            string Next() => name.Folded ? Speech.Of("Сложить название", "Make the name") : Speech.Of("Свернуть в домик", "Back to the house");
+            string Next() => name.Folded ? Speech.Of("Показать название", "Show the name") : Speech.Of("Спрятать в домик", "Hide in the house");
             turn = FlowerPage.Button(Next(), () =>
             {
                 name.Turn();
@@ -41,21 +41,18 @@ public sealed class BirdhousePage : ScrollViewer
     }
 }
 
-/// <summary>A name of the family that turns into the birdhouse. The beak of the bird is a bar in a letter.</summary>
+/// <summary>The birdhouse and a name of the family in the common font. The name slides out of the house and back.</summary>
 internal sealed class BirdhouseName : RayView
 {
-    internal static readonly (string Text, (int, int) Hero)[] Names = [("Палисадник", (7, 2)), ("Pocket Garden", (4, 1))];
+    internal static readonly string[] Names = ["Палисадник", "Pocket Garden"];
 
-    private static readonly (RayStroke Ray, Birdhouse.Paint Paint)[] House = Birdhouse.Rays();
-    private readonly RayWord word;
-    private RayStroke[] name = [];
+    private readonly string text;
     private double progress = 1, last;
 
-    public BirdhouseName(string text, (int, int) hero)
+    public BirdhouseName(string text)
     {
-        word = Letters.Current.Word(text, hero);
+        this.text = text;
         AutomationProperties.SetName(this, text);
-        SizeChanged += (_, _) => { Arrange(); Refresh(); };
     }
 
     public bool Folded { get; private set; }
@@ -68,24 +65,13 @@ internal sealed class BirdhouseName : RayView
         Refresh();
     }
 
-    // The house takes the whole height and a long name the whole width: the rays grow on the way.
-    private void Arrange()
-    {
-        if (ActualWidth <= 0 || ActualHeight <= 0) return;
-        var letters = Letters.Current;
-        var tail = 2 * (letters.Below - letters.Base) / (letters.Base - letters.Cap + letters.Stroke);
-        var size = Math.Min(2 / (2 + tail), ActualWidth * 2 / word.Length / ActualHeight);
-        name = RayPairs.Order(House.Select(part => part.Ray).ToArray(), word.Rays(House.Length)
-            .Select(ray => new RayStroke(ray) with { X = ray.X * size, Y = ray.Y * size, Half = ray.Half * size, Width = ray.Width * size, Bend = ray.Bend * size }).ToArray());
-    }
-
     protected override void OnConnected() => last = Now;
     protected override void Reset() => progress = Folded ? 0 : 1;
 
     protected override void UpdateFrame(double now)
     {
         if (!Animations.Allowed) { Reset(); return; }
-        var step = Math.Clamp(now - last, 0, .05) / Timings.Get("morph").Seconds;
+        var step = Math.Clamp(now - last, 0, .05) / Palisadnik.Motion.Data.Timings.Get("hover").Seconds;
         last = now;
         progress = Math.Clamp(progress + (Folded ? -step : step), 0, 1);
     }
@@ -95,38 +81,18 @@ internal sealed class BirdhouseName : RayView
     protected override void OnRender(DrawingContext canvas)
     {
         base.OnRender(canvas);
-        if (name.Length == 0 || Theme.Current is not { } theme) return;
-        var frame = progress <= 0 ? House.Select(part => part.Ray).ToArray() : SignMorph.Frame(House.Select(part => part.Ray).ToArray(), name, progress);
-        var (first, second, _) = SceneLayer.PaletteOf(this);
-        var reach = Math.Max(.7, frame.Max(ray => Math.Abs(ray.X)));
-        var gradient = new LinearGradientBrush(first, second, new Point(-reach, 0), new Point(reach, 0)) { MappingMode = BrushMappingMode.Absolute };
-        var brushes = Birdhouse.Brushes(gradient, theme.Dark, theme.Contrast);
-        canvas.PushTransform(new TranslateTransform(ActualWidth / 2, ActualHeight / 2));
-        canvas.PushTransform(new ScaleTransform(ActualHeight / 2, ActualHeight / 2));
-        for (var i = 0; i < frame.Length; i++)
-        {
-            var ray = frame[i];
-            var along = new Vector(Math.Cos(ray.Angle), Math.Sin(ray.Angle));
-            var middle = new Point(ray.X, ray.Y);
-            var line = new StreamGeometry();
-            using (var path = line.Open())
-            {
-                path.BeginFigure(middle - along * ray.Half, false, false);
-                path.QuadraticBezierTo(middle + new Vector(-along.Y, along.X) * (2 * ray.Bend), middle + along * ray.Half, true, false);
-            }
-            canvas.PushOpacity(ray.Opacity);
-            Stroke(brushes[House[i].Paint]);
-            // The guests take the color of the name on the way, only the hero keeps its own.
-            if (!ray.Hero && House[i].Paint != Birdhouse.Paint.House && progress > 0)
-            {
-                canvas.PushOpacity(progress);
-                Stroke(gradient);
-                canvas.Pop();
-            }
-            canvas.Pop();
-
-            void Stroke(Brush brush) => canvas.DrawGeometry(null, new Pen(brush, ray.Width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, line);
-        }
+        if (Theme.Current is not { } theme || ActualHeight <= 0) return;
+        var house = ActualHeight;
+        Birdhouse.Draw(canvas, new Rect(0, 0, house, house), house, SceneLayer.PaletteOf(this), theme.Dark, theme.Contrast);
+        if (progress <= 0) return;
+        var left = house * 1.12;
+        var words = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+            house * .55, (Brush)GetValue(InkBrush), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var way = progress * progress * (3 - 2 * progress);
+        canvas.PushClip(new RectangleGeometry(new Rect(left, 0, Math.Max(0, ActualWidth - left), ActualHeight)));
+        canvas.PushOpacity(way);
+        canvas.DrawText(words, new Point(left - words.Width * (1 - way), (ActualHeight - words.Height) / 2));
         canvas.Pop();
         canvas.Pop();
     }

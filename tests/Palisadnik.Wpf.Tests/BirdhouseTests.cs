@@ -48,15 +48,15 @@ public sealed class BirdhouseTests
     });
 
     [Fact]
-    public Task NamesTurnIntoTheHouseAndBack() => Ui.Run(async () =>
+    public Task NamesHideInTheHouseAndComeBack() => Ui.Run(async () =>
     {
         var (user, system) = (Animations.User, RayMotion.Current.System);
         try
         {
             Animations.User = RayMotion.Current.System = true;
-            foreach (var (text, hero) in BirdhouseName.Names)
+            foreach (var text in BirdhouseName.Names)
             {
-                var name = new BirdhouseName(text, hero) { Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+                var name = new BirdhouseName(text) { Width = 72, Height = 24, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
                 var window = Ui.Hidden(new Window { Content = name });
                 await Ui.Settle();
                 var word = Picture(name);
