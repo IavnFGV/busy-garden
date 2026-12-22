@@ -1,0 +1,17 @@
+{
+  "families": {
+    "text": { "fonts": ["Onest", "Segoe UI Variable Text", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
+    "name": { "fonts": ["Onest", "Segoe UI Variable Display", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
+    "mono": { "fonts": ["Consolas", "ui-monospace", "Courier New", "monospace"], "state": "proposed" }
+  },
+  "files": { "Onest": "fonts/Onest.ttf" },
+  "weights": { "regular": 400, "semibold": 600 },
+  "sizes": {
+    "page": { "size": 20, "line": 27, "weight": "semibold", "note": "Заголовок страницы" },
+    "section": { "size": 17, "line": 23, "weight": "semibold", "note": "Раздел" },
+    "text": { "size": 15, "line": 22, "weight": "regular", "note": "Текст" },
+    "note": { "size": 13, "line": 17, "weight": "regular", "note": "Пояснение" }
+  },
+  "numerals": "tabular",
+  "wordmark": { "family": "name", "weight": "semibold", "size": 72, "sign": 112 }
+}

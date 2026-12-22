@@ -1,0 +1,133 @@
+namespace Palisadnik.Motion.Data;
+
+/// <summary>A ring of rays with crests, as many rays as asked.</summary>
+public sealed record FlowerRing
+{
+    public required int Slots { get; init; }
+    public required double Turn { get; init; }
+    public required double Outer { get; init; }
+    public required double Depth { get; init; }
+    public required int Crests { get; init; }
+    public required double CrestDepth { get; init; }
+    public required double CrestPower { get; init; }
+
+    /// <summary>Pairs of a number of rays and their width; between them the width goes evenly.</summary>
+    public required double[][] Widths { get; init; }
+
+    internal double Width(int count)
+    {
+        if (count <= Widths[0][0]) return Widths[0][1];
+        for (var i = 1; i < Widths.Length; i++)
+        {
+            var (low, high) = (Widths[i - 1], Widths[i]);
+            if (count <= high[0]) return low[1] + (high[1] - low[1]) * ((count - low[0]) / (high[0] - low[0]));
+        }
+        return Widths[^1][1] * Widths[^1][0] / count;
+    }
+}
+
+/// <summary>Either along a radius (turn, from, to, width) or by points in the box of the flower.</summary>
+public sealed record FlowerStem
+{
+    public double? Turn { get; init; }
+    public double? From { get; init; }
+    public double? To { get; init; }
+    public double? Width { get; init; }
+    public double[][]? Points { get; init; }
+}
+
+public sealed record FlowerIcon
+{
+    public required int UpTo { get; init; }
+    public required RayBox Box { get; init; }
+    public required double Width { get; init; }
+    public required RayLine[] Lines { get; init; }
+}
+
+/// <summary>A flower from data/flowers. The same count gives any flower the same number of rays, the stem last.</summary>
+public sealed record Flower
+{
+    public static IReadOnlyList<Flower> All { get; } = DataFiles.Names("flowers").Select(name => Check(name, DataFiles.Read<Flower>(name))).ToArray();
+
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>"stem", or "lines" when a line says it itself.</summary>
+    public required string Hero { get; init; }
+
+    public FlowerRing? Ring { get; init; }
+    public RayBox? Box { get; init; }
+    public double? Width { get; init; }
+    public RayLine[]? Lines { get; init; }
+    public required FlowerStem Stem { get; init; }
+    public required FlowerIcon[] Icons { get; init; }
+
+    public static Flower Get(string id) => All.FirstOrDefault(flower => flower.Id == id)
+        ?? throw new KeyNotFoundException($"data/flowers: нет цветка «{id}»");
+
+    public static Flower Parse(string name, string json) => Check(name, DataFiles.Parse<Flower>(name, json));
+
+    /// <summary>As many petal rays as asked and the stem after them.</summary>
+    public DataRay[] Rays(int count)
+    {
+        var petals = Ring is { } ring ? Around(ring, count) : RayLines.Cut(Lines!, Box!, Width!.Value, count);
+        return [.. petals, StemRay()];
+    }
+
+    /// <summary>The drawing for a small size, in halves of the icon: its edges are at -1 and 1.</summary>
+    public DataRay[] Icon(int size)
+    {
+        var icon = Icons.FirstOrDefault(item => size <= item.UpTo) ?? Icons[^1];
+        return RayLines.Whole(icon.Lines, icon.Box, icon.Width);
+    }
+
+    private static Flower Check(string name, Flower flower)
+    {
+        void Need(bool right, string what) { if (!right) throw new InvalidDataException($"data/{name}: {what}"); }
+        bool IsBox(RayBox? box) => box is { Center.Length: 2, Radius: > 0 };
+        void Points(double[][] points) =>
+            Need(points.Length is 2 or 3 && points.All(point => point.Length == 2), "у линии две или три точки [x, y]");
+
+        Need(flower.Hero is "stem" or "lines", "hero: «stem» или «lines»");
+        Need(flower.Ring is null != flower.Lines is null, "нужно либо ring, либо lines");
+        Need(flower.Ring is null || flower.Ring is { Slots: > 0, Widths.Length: > 0 } && flower.Ring.Widths.All(pair => pair.Length == 2), "ring: неверные slots или widths");
+        Need(flower.Box is null || IsBox(flower.Box), "box: нужны center [x, y] и radius больше нуля");
+        Need(flower.Lines is null || flower.Box is not null && flower.Width > 0, "к lines нужны box и width");
+        Need(flower.Stem.Points is null
+            ? flower.Stem is { Turn: not null, From: not null, To: not null, Width: > 0 }
+            : flower.Box is not null && (flower.Stem.Width ?? flower.Width) > 0, "stem: нужны turn, from, to, width или points вместе с box и width");
+        if (flower.Stem.Points is { } stem) Points(stem);
+        foreach (var line in flower.Lines ?? []) Points(line.Points);
+        Need((flower.Lines ?? []).Count(line => line.Hero) == (flower.Hero == "lines" ? 1 : 0), "hero не сходится с линиями: герой один");
+
+        Need(flower.Icons.Length > 0 && flower.Icons.Zip(flower.Icons.Skip(1)).All(pair => pair.First.UpTo < pair.Second.UpTo), "icons: нужен хотя бы один рисунок, upTo растёт");
+        foreach (var icon in flower.Icons)
+        {
+            Need(IsBox(icon.Box) && icon.Width > 0, "icons: нужны box и width");
+            foreach (var line in icon.Lines) Points(line.Points);
+            Need(icon.Lines.Count(line => line.Hero) == 1, "icons: в каждом рисунке один герой");
+        }
+        return flower;
+    }
+
+    private static DataRay Radial(double a, double inner, double outer, double width, RayPart part, bool hero)
+    {
+        var middle = (inner + outer) / 2;
+        return new(Math.Sin(a) * middle, -Math.Cos(a) * middle, a - Math.PI / 2, (outer - inner) / 2, width, 0, part, hero);
+    }
+
+    private static IEnumerable<DataRay> Around(FlowerRing ring, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        for (var i = 0; i < count; i++)
+        {
+            var a = Math.Tau * ring.Turn + Math.Tau * ((i + .5) / count - .5 / ring.Slots);
+            var crest = Math.Pow(.5 + .5 * Math.Cos(ring.Crests * a), ring.CrestPower);
+            yield return Radial(a, ring.Outer - (ring.Depth + ring.CrestDepth * crest), ring.Outer, ring.Width(count), RayPart.Petal, false);
+        }
+    }
+
+    private DataRay StemRay() => Stem.Points is { } points
+        ? RayLines.Whole([new() { Points = points, Hero = Hero == "stem" }], Box!, Stem.Width ?? Width!.Value)[0] with { Part = RayPart.Stem }
+        : Radial(Math.Tau * Stem.Turn!.Value, Stem.From!.Value, Stem.To!.Value, Stem.Width!.Value, RayPart.Stem, Hero == "stem");
+}

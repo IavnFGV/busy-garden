@@ -1,0 +1,169 @@
+using System.Text.Json;
+using Palisadnik.Motion.Data;
+using Xunit;
+
+namespace Palisadnik.Tests;
+
+public class DataTests
+{
+    public static TheoryData<string, bool> PairsInThemes()
+    {
+        var all = new TheoryData<string, bool>();
+        foreach (var pair in Colors.Current.Pairs) { all.Add(pair.Id, false); all.Add(pair.Id, true); }
+        return all;
+    }
+
+    [Theory, MemberData(nameof(PairsInThemes))]
+    public void TextIsReadable(string id, bool dark)
+    {
+        var theme = dark ? Colors.Current.Themes.Dark : Colors.Current.Themes.Light;
+        var pair = Colors.Current.Pair(id).In(dark);
+        foreach (var ground in new[] { theme.Surface with { A = 255 }, theme.Raised })
+        {
+            Readable(theme.Ink, ground);
+            Readable(theme.Muted, ground);
+            Readable(theme.Warning, ground);
+            Readable(theme.Warning, Over(theme.WarningTint, ground));
+            Readable(pair.AccentText, ground);
+            Readable(theme.Ink, Over(pair.Tint, ground));
+        }
+        Readable(pair.OnAccent, pair.Accent);
+
+        void Readable(Rgba text, Rgba ground) =>
+            Assert.True(Contrast(text, ground) >= 4.5, $"{id}, {(dark ? "dark" : "light")}: {text} on {ground} is {Contrast(text, ground):0.00}");
+    }
+
+    [Fact]
+    public void AlphaIsLastInTheFileAndFirstForWindows()
+    {
+        Assert.Equal(0x22171513u, Colors.Current.Themes.Light.Line.Argb);
+        Assert.Equal(0xFAFBFAF8u, Colors.Current.Themes.Light.Surface.Argb);
+        Assert.Equal(0xF81D1C1Bu, Colors.Current.Themes.Dark.Surface.Argb);
+    }
+
+    [Fact]
+    public void TimingsAreFoundByName()
+    {
+        Assert.Equal(.42, Timings.Get("flight").Seconds);
+        Assert.Equal(Ease.OutCubic, Timings.Get("tray-open").Ease);
+        Assert.All(Timings.All.Values, timing => Assert.True(timing.Seconds > 0 && timing.Note != ""));
+        Assert.Contains("polet", Assert.Throws<KeyNotFoundException>(() => Timings.Get("polet")).Message);
+    }
+
+    [Fact]
+    public void TypeHasItsLadderAndSpareFonts()
+    {
+        var type = TypeScale.Current;
+        Assert.Equal([20, 17, 15, 13], type.Sizes.All.Select(size => size.Size));
+        Assert.All(type.Sizes.All, size => Assert.True(size.Size >= 13 && size.Line >= size.Size * 1.2 && type.Weights.ContainsKey(size.Weight)));
+        Assert.All(new[] { type.Families.Text, type.Families.Name, type.Families.Mono }, role =>
+        {
+            Assert.True(role.Fonts.Count >= 2);
+            Assert.Contains(role.Fonts[^1], new[] { "sans-serif", "monospace" }); // Something every system has.
+        });
+        Assert.Equal(["Onest"], type.Files.Keys);
+        Assert.Equal("Onest", type.Families.Text.Fonts[0]);
+        Assert.True(type.Weights.ContainsKey(type.Wordmark.Weight));
+        Assert.Equal("name", type.Wordmark.Family);
+        Assert.Equal("tabular", type.Numerals);
+    }
+
+    [Theory]
+    [InlineData(24)]
+    [InlineData(36)]
+    [InlineData(48)]
+    [InlineData(72)]
+    [InlineData(96)]
+    public void DaisyIsTheRingItCameFrom(int count)
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Reference", "daisy-rings.json")));
+        var expected = file.RootElement.GetProperty("rings").GetProperty(count.ToString()).EnumerateArray()
+            .Select(ray => ray.EnumerateArray().Select(value => value.GetDouble()).ToArray()).ToArray();
+        var rays = Flower.Get("daisy").Rays(count);
+        Assert.Equal(expected.Length, rays.Length);
+        foreach (var (want, ray) in expected.Zip(rays))
+        {
+            double[] got = [ray.X, ray.Y, ray.Angle, ray.Half, ray.Width];
+            for (var k = 0; k < got.Length; k++) Assert.Equal(want[k], got[k], 1e-12);
+            Assert.Equal(0, ray.Bend);
+        }
+    }
+
+    [Theory]
+    [InlineData(24)]
+    [InlineData(48)]
+    [InlineData(72)]
+    public void EveryFlowerHasTheSameRays(int count)
+    {
+        Assert.True(Flower.All.Count >= 2);
+        foreach (var flower in Flower.All)
+        {
+            var rays = flower.Rays(count);
+            Assert.Equal(count + 1, rays.Length);
+            Assert.Equal(RayPart.Stem, rays[^1].Part);
+            Assert.All(rays[..^1], ray => Assert.Equal(RayPart.Petal, ray.Part));
+            Assert.Single(rays, ray => ray.Hero);
+            Assert.All(rays, ray => Assert.True(ray.Half > 0 && Math.Sqrt(ray.X * ray.X + ray.Y * ray.Y) + ray.Half + ray.Width / 2 < 1.35));
+        }
+    }
+
+    [Fact]
+    public void HeroesAreWhereTheyBelong()
+    {
+        Assert.True(Flower.Get("daisy").Rays(24)[^1].Hero);
+        var beard = Flower.Get("iris").Rays(48).Single(ray => ray.Hero);
+        Assert.Equal(RayPart.Petal, beard.Part);
+        Assert.Equal(0, beard.X, 1e-12);
+        Assert.Equal(.15, beard.Half, 1e-12);
+    }
+
+    [Fact]
+    public void LettersCanBeCutIntoRaysToo()
+    {
+        // An invented «П» with a bent leg: no hero, no stem, and pieces of a line go one after another.
+        RayLine[] lines = [new() { Points = [[0, 100], [0, 0]] }, new() { Points = [[0, 0], [60, 0]] }, new() { Points = [[60, 0], [70, 50], [60, 100]] }];
+        var box = new RayBox { Center = [30, 50], Radius = 50 };
+        Assert.Equal(3, RayLines.Whole(lines, box, 8).Length);
+        var rays = RayLines.Cut(lines, box, 8, 24);
+        Assert.Equal(24, rays.Length);
+        Assert.DoesNotContain(rays, ray => ray.Hero);
+        Assert.Equal(2 + 1.2, rays.Where(ray => Math.Abs(ray.Bend) < 1e-12).Sum(ray => 2 * ray.Half), 1e-9);
+        Assert.Throws<ArgumentOutOfRangeException>(() => RayLines.Cut(lines, box, 8, 2));
+    }
+
+    [Fact]
+    public void SmallSizesHaveTheirOwnDrawing()
+    {
+        var iris = Flower.Get("iris");
+        Assert.Equal(6, iris.Icon(16).Length);
+        Assert.Equal(7, iris.Icon(24).Length);
+        Assert.All(Flower.All, flower => Assert.All(flower.Icon(16), ray => Assert.InRange(Math.Abs(ray.X) + ray.Width / 2, 0, 1)));
+    }
+
+    [Theory]
+    [InlineData("""{ "id": "x" }""", "name")]
+    [InlineData("""{ "id": "x", "name": "x", "hero": "leaf", "stem": {}, "icons": [] }""", "hero")]
+    [InlineData("""{ "id": "x", "name": "x", "hero": "stem", "stem": {}, "icons": [], "petals": 5 }""", "petals")]
+    public void MistakesInAFileAreNamed(string json, string what)
+    {
+        var message = Assert.Throws<InvalidDataException>(() => Flower.Parse("flowers/x.json", json)).Message;
+        Assert.Contains("flowers/x.json", message);
+        Assert.Contains(what, message);
+    }
+
+    private static Rgba Over(Rgba top, Rgba ground)
+    {
+        byte Mix(byte a, byte b) => (byte)Math.Round(b + (a - b) * top.A / 255.0);
+        return new(Mix(top.R, ground.R), Mix(top.G, ground.G), Mix(top.B, ground.B));
+    }
+
+    // WCAG 2.
+    private static double Contrast(Rgba a, Rgba b)
+    {
+        var (x, y) = (Light(a), Light(b));
+        return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05);
+
+        static double Light(Rgba c) => .2126 * Line(c.R) + .7152 * Line(c.G) + .0722 * Line(c.B);
+        static double Line(byte v) => v / 255.0 is var s && s <= .04045 ? s / 12.92 : Math.Pow((s + .055) / 1.055, 2.4);
+    }
+}
