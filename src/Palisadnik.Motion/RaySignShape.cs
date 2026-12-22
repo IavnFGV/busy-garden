@@ -2,8 +2,10 @@ using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Motion;
 
+/// <param name="Rainbow">How much of the color comes from the rainbow of the family instead of the colors of the program.</param>
+/// <param name="Hue">The place in the rainbow, it goes round.</param>
 public readonly record struct RayStroke(double X, double Y, double Angle, double Half, double Width,
-    double Bend = 0, RayPart Part = RayPart.Petal, bool Hero = false, double Opacity = 1, double Fill = 1)
+    double Bend = 0, RayPart Part = RayPart.Petal, bool Hero = false, double Opacity = 1, double Fill = 1, double Rainbow = 0, double Hue = 0)
 {
     public RayStroke(DataRay ray) : this(ray.X, ray.Y, ray.Angle, ray.Half, ray.Width, ray.Bend, ray.Part, ray.Hero) { }
     public DataRay Ray => new(X, Y, Angle, Half, Width, Bend, Part, Hero);
@@ -29,7 +31,8 @@ public static class MotionEase
 
 public static class RaySignShape
 {
-    public static RayStroke[] Of(Flower flower, int count) => flower.Rays(count).Select(ray => new RayStroke(ray)).ToArray();
+    public static RayStroke[] Of(Flower flower, int count) => Of(flower, count, FlowerPose.Rest);
+    public static RayStroke[] Of(Flower flower, int count, FlowerPose pose) => flower.Rays(count, pose).Select(ray => new RayStroke(ray)).ToArray();
     public static RayStroke[] Icon(Flower flower, int size, int count)
     {
         var icon = flower.Icons.FirstOrDefault(item => size <= item.UpTo) ?? flower.Icons[^1];
@@ -47,6 +50,7 @@ public static class RaySignShape
         RayPairs.Order(Of(flower, count), word.Rays(count + 1).Select(ray => new RayStroke(ray)).ToArray());
 
     public static double Mix(double a, double b, double p) => a + (b - a) * p;
+    public static double Smooth(double p) => Math.Clamp(p, 0, 1) is var t ? t * t * (3 - 2 * t) : 0;
     public static double Turn(double source, double to)
     {
         var turn = (to - source + Math.PI / 2) % Math.PI;
@@ -64,7 +68,8 @@ public static class RaySignShape
         {
             X = Mix(source.X, to.X, p), Y = Mix(source.Y, to.Y, p), Angle = source.Angle + turn * p,
             Half = Mix(source.Half, to.Half, p), Width = Mix(source.Width, to.Width, p),
-            Bend = Mix(source.Bend, bend, p), Opacity = Mix(source.Opacity, to.Opacity, p), Fill = Mix(source.Fill, to.Fill, p)
+            Bend = Mix(source.Bend, bend, p), Opacity = Mix(source.Opacity, to.Opacity, p), Fill = Mix(source.Fill, to.Fill, p),
+            Rainbow = Mix(source.Rainbow, to.Rainbow, p), Hue = to.Rainbow > 0 ? to.Hue : source.Hue
         };
     }
 

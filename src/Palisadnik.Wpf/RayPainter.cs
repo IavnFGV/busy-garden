@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using Palisadnik.Motion;
 using Palisadnik.Motion.Data;
+using PairColors = Palisadnik.Motion.Data.Colors;
 
 namespace Palisadnik.Wpf;
 
@@ -38,9 +39,21 @@ public sealed class RayPainter
         if (scale <= 0) return;
         canvas.PushTransform(new TranslateTransform(box.X + box.Width / 2, box.Y + box.Height / 2));
         canvas.PushTransform(new ScaleTransform(scale, scale));
-        foreach (var ray in rays)
+        // Rays that fade are drawn first and as one picture: each by itself would show dots where they touch.
+        var all = rays as IReadOnlyList<RayStroke> ?? [.. rays];
+        foreach (var opacity in all.Where(ray => ray.Opacity is > 0 and < 1).Select(ray => ray.Opacity).Distinct().ToArray())
         {
-            if (ray.Opacity <= 0 || ray.Width <= 0) continue;
+            canvas.PushOpacity(opacity);
+            foreach (var ray in all) if (ray.Opacity == opacity) One(ray);
+            canvas.Pop();
+        }
+        foreach (var ray in all) if (ray.Opacity >= 1) One(ray);
+        canvas.Pop();
+        canvas.Pop();
+
+        void One(RayStroke ray)
+        {
+            if (ray.Width <= 0) return;
             var along = new Vector(Math.Cos(ray.Angle), Math.Sin(ray.Angle));
             var across = new Vector(-along.Y, along.X);
             Point At(double a, double b) => new Point(ray.X, ray.Y) + along * a + across * b;
@@ -55,7 +68,10 @@ public sealed class RayPainter
             var width = Math.Max((thinnest + (1 - thinnest) * fill) / scale, Math.Round(ray.Width, 3));
             // The colored ray grows over the still one: two half-transparent ones would let the window through.
             if (fill < 1) Stroke(still!, 1);
-            if (fill > 0) Stroke((ray.Hero ? hero : gradient)!, fill);
+            if (fill <= 0) return;
+            // One color for everything, as in high contrast or on a filled button, leaves no place for a rainbow.
+            if (ray.Rainbow > 0 && !ray.Hero && colors.First != colors.Second) Line(RainbowPen(ray, width), fill);
+            else Stroke((ray.Hero ? hero : gradient)!, fill);
 
             void Stroke(Brush brush, double share)
             {
@@ -66,13 +82,27 @@ public sealed class RayPainter
                     pen.Freeze();
                     pens[key] = pen;
                 }
-                var opacity = Math.Clamp(ray.Opacity, 0, 1) * share;
-                if (opacity < 1) canvas.PushOpacity(opacity);
+                Line(pen, share);
+            }
+
+            void Line(Pen pen, double share)
+            {
+                if (share < 1) canvas.PushOpacity(share);
                 canvas.DrawGeometry(null, pen, line);
-                if (opacity < 1) canvas.Pop();
+                if (share < 1) canvas.Pop();
             }
         }
-        canvas.Pop();
-        canvas.Pop();
+    }
+
+    private Pen RainbowPen(RayStroke ray, double width)
+    {
+        static Color Mix(Color a, Color b, double p) => Color.FromRgb((byte)Math.Round(a.R + (b.R - a.R) * p), (byte)Math.Round(a.G + (b.G - a.G) * p), (byte)Math.Round(a.B + (b.B - a.B) * p));
+        var own = Mix(colors.First, colors.Second, Math.Clamp((ray.X / spread + 1) / 2, 0, 1));
+        var rainbow = PairColors.Current.RainbowAt(ray.Hue);
+        var brush = new SolidColorBrush(Mix(own, Color.FromRgb(rainbow.R, rainbow.G, rainbow.B), Math.Clamp(ray.Rainbow, 0, 1)));
+        brush.Freeze();
+        var pen = new Pen(brush, width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        pen.Freeze();
+        return pen;
     }
 }

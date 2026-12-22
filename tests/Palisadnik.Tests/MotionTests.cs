@@ -114,12 +114,12 @@ public sealed class MotionTests
             foreach (var icon in Icons.All)
             {
                 var shape = MenuIconMorph.Frame(flower, icon, 0);
-                Near(shape, life.Turn(shape, home, 0));
-                Near(home, life.Turn(shape, home, 1));
-                for (var p = 0.0; p <= 1; p += .1) Whole(life.Turn(shape, home, p));
+                Near(shape, life.Turn(flower, shape, home, 0));
+                Near(home, life.Turn(flower, shape, home, 1));
+                for (var p = 0.0; p <= 1; p += .1) Whole(life.Turn(flower, shape, home, p));
             }
             Lives(life.IconSeconds, t => life.InIcon(flower, 48, t));
-            Lives(life.SignSeconds, t => life.InSign(flower, 48, t));
+            foreach (var turn in life.SignTurns) Lives(turn.Seconds, t => turn.Frame(flower, 48, t));
 
             // What does not repeat comes to rest and asks for no more frames.
             var motion = new MenuHoverMotion(flower, MenuIcon.Settings, new RayMotion());
@@ -149,6 +149,50 @@ public sealed class MotionTests
             Assert.All(expected.Zip(actual), pair => Assert.True(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y) +
                 Math.Abs(Math.Sin(pair.First.Angle - pair.Second.Angle)) + Math.Abs(pair.First.Half - pair.Second.Half) < 1e-6));
         }
+    }
+
+    [Fact]
+    public void NextVisitStartsWithTheNextTurn()
+    {
+        foreach (var flower in Flower.All)
+        {
+            var turns = FlowerLife.Of(flower).SignTurns;
+            var motion = new HeaderBloomMotion(flower, 48, new RayMotion());
+            var now = 0.0;
+            for (var visit = 0; visit <= turns.Count; visit++, now += 100)
+            {
+                motion.Hover(true, now);
+                Assert.Equal(turns[visit % turns.Count].Frame(flower, 48, 1.5), motion.Frame(now + 1.5));
+                motion.Hover(false, now + 1.6);
+                Assert.Equal(RaySignShape.Of(flower, 48), motion.Frame(now + 50));
+                Assert.False(motion.Moving(now + 50));
+            }
+        }
+    }
+
+    // The mouse comes and goes at any moment; the drawing never jumps.
+    [Theory]
+    [InlineData(.15, .1)]
+    [InlineData(.7, .2)]
+    [InlineData(1.1, .4)]
+    [InlineData(2.6, .3)]
+    public void IrisTurnsBackFromAnyMoment(double stay, double away)
+    {
+        var iris = Flower.Get("iris");
+        var menu = new MenuHoverMotion(iris, MenuIcon.Settings, new RayMotion());
+        var name = new NameMotion(iris, 144, RaySignShape.Name(iris, Letters.Current.Word("Ирис", (2, 1)), 144), true, new RayMotion());
+        void Turn(bool on, double now) { menu.Hover(on, now); name.Turn(!on, now); }
+        double[] moments = [0, stay, stay + away, stay + away + stay];
+        for (var i = 0; i < moments.Length; i++)
+        {
+            RayStroke[][] before = [menu.Frame(moments[i]), name.Frame(moments[i])];
+            Turn(i % 2 == 0, moments[i]);
+            foreach (var (was, now) in before.Zip(new[] { menu.Frame(moments[i]), name.Frame(moments[i]) }))
+                Assert.All(was.Zip(now), pair => Assert.True(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y) + Math.Abs(pair.First.Half - pair.Second.Half) < 1e-6));
+        }
+        Assert.Equal(MenuIconMorph.Frame(iris, MenuIcon.Settings, 0), menu.Frame(100));
+        Assert.False(menu.Moving(100) || name.Moving(100));
+        Assert.Equal(RaySignShape.Of(iris, 144), name.Frame(100));
     }
 
     [Fact]

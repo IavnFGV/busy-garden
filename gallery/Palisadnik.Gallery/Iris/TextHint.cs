@@ -42,7 +42,6 @@ public static class TextHint
     {
         private readonly FormattedText before = Text(oldWord, scale), after = Text(newWord, scale);
         private readonly RayPainter painter = new();
-        private readonly RayStroke[] rays = RaySignShape.Of(flower, 48);
         internal Size Size => new(Math.Max(before.WidthIncludingTrailingWhitespace, after.WidthIncludingTrailingWhitespace) + 52 * scale,
             Math.Max(34 * scale, Math.Max(before.Height, after.Height) + 12 * scale));
         internal HeroPoint Home(Rect box) => new(box.X + 20 * scale, box.Y + box.Height / 2);
@@ -55,7 +54,8 @@ public static class TextHint
             canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Raised"), new Pen(SceneLayer.BrushFor("Line"), scale), box, 8 * scale, 8 * scale);
             var home = Home(box);
             var flowerBox = new Rect(home.X - 14 * scale, home.Y - 14 * scale, 28 * scale, 28 * scale);
-            painter.Draw(canvas, flowerBox, rays.Where(r => !r.Hero).Select(r => r with { Opacity = .3 + .7 * frame.PetalOpenness }), SceneLayer.PaletteOf());
+            var rays = RaySignShape.Of(flower, flower.RaysFor(28), new(frame.PetalOpenness));
+            painter.Draw(canvas, flowerBox, rays.Where(r => !r.Hero), SceneLayer.PaletteOf());
             var start = Start(box);
             var width = Math.Max(0, End(box).X - start.X);
             var split = width * frame.WordFraction;

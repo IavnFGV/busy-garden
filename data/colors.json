@@ -9,6 +9,7 @@
       "record": "#FF6B6B", "warning": "#FF9B9B", "warningTint": "#FF6B6B24"
     }
   },
+  "rainbow": ["ink", "iris", "berry", "old", "sea"],
   "pairs": [
     {
       "id": "ink", "name": "Чернила", "english": "Ink",
@@ -35,10 +36,10 @@
       "icon": { "first": "#FF6A1A", "second": "#FF6FB8" }
     },
     {
-      "id": "iris", "name": "Ирис", "english": "Iris", "proposal": true, "startsWith": "others",
+      "id": "iris", "name": "Ирис", "english": "Iris", "startsWith": "others",
       "light": { "accent": "#6A35C9", "onAccent": "#FFFFFF", "tint": "#6A35C914", "others": "#2B46C4", "accentText": "#6A35C9" },
       "dark": { "accent": "#B18CFF", "onAccent": "#1A0C36", "tint": "#B18CFF24", "others": "#7F9BFF", "accentText": "#B18CFF" },
-      "icon": { "first": "#4C5CE0", "second": "#8E52DE" }
+      "icon": { "first": "#7F8FFF", "second": "#B47CFF" }
     }
   ]
 }

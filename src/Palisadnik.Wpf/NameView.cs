@@ -10,7 +10,7 @@ namespace Palisadnik.Wpf;
 
 public sealed class NameView : RayView
 {
-    private RaySignMotion? motion;
+    private NameMotion? motion;
     private RayStroke[] frame = [];
     private RayStroke[] target = [];
     private RayStroke[] whole = [];
@@ -51,8 +51,8 @@ public sealed class NameView : RayView
     public void Animate()
     {
         if (Flower is not { } flower || target.Length == 0) return;
-        if (motion?.Moving(Now) != true) motion = new RaySignMotion(flower, Count, Policy);
-        motion.Set(target, Now);
+        motion ??= new NameMotion(flower, Count, target, Folded, Policy);
+        motion.Turn(false, Now);
         Folded = false;
         Refresh();
     }
@@ -61,13 +61,8 @@ public sealed class NameView : RayView
     public void Fold()
     {
         if (Flower is not { } flower || target.Length == 0 || Folded) return;
-        var now = Now;
-        if (motion?.Moving(now) != true)
-        {
-            motion = new RaySignMotion(flower, Count, Policy);
-            motion.Set(target, now - Timings.Get("morph").Seconds);
-        }
-        motion.SetFlower(now);
+        motion ??= new NameMotion(flower, Count, target, Folded, Policy);
+        motion.Turn(true, Now);
         Folded = true;
         Refresh();
     }
@@ -108,6 +103,7 @@ public sealed class NameView : RayView
     // How far the tails go below the line, in heights of a capital.
     private static double Tails => (Letters.Current.Below - Letters.Current.Base) / (Letters.Current.Base - Letters.Current.Cap + Letters.Current.Stroke);
 
+    protected override int Count => Flower?.NameRays ?? RayIcon.BodyCount;
     private double AvailableDiameter => word == null ? 0 : Math.Min(ActualHeight / (1 + Tails), ActualWidth * 2 / Math.Max(2, word.Length));
 
     protected override void OnRender(DrawingContext dc)

@@ -94,6 +94,18 @@ public sealed record Colors
     public required Themes Themes { get; init; }
     public required IReadOnlyList<ColorPair> Pairs { get; init; }
 
+    /// <summary>The pairs whose first icon colors make the rainbow, one after another and round again.</summary>
+    public required IReadOnlyList<string> Rainbow { get; init; }
+
+    /// <summary>A color of the rainbow. The place goes round: 0 and 1 are the same.</summary>
+    public Rgba RainbowAt(double place)
+    {
+        var at = (place - Math.Floor(place)) * Rainbow.Count;
+        var (from, to) = (Pair(Rainbow[(int)at % Rainbow.Count]).Icon.First, Pair(Rainbow[((int)at + 1) % Rainbow.Count]).Icon.First);
+        byte Mix(byte a, byte b) => (byte)Math.Round(a + (b - a) * (at - Math.Floor(at)));
+        return new(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B));
+    }
+
     public ColorPair Pair(string id) => Pairs.FirstOrDefault(pair => pair.Id == id)
         ?? throw new KeyNotFoundException($"data/colors.json: нет пары «{id}»");
 }

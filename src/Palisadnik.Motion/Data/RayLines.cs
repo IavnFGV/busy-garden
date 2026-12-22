@@ -24,6 +24,12 @@ public sealed record RayLine
     public bool Mirror { get; init; }
 
     public bool Hero { get; init; }
+
+    /// <summary>The same line in the bud, if the drawing opens.</summary>
+    public double[][]? Bud { get; init; }
+
+    /// <summary>How the line goes from the bud.</summary>
+    public PetalPart Part { get; init; }
 }
 
 /// <summary>Any drawing of lines, a flower or a letter, as the number of rays asked for.</summary>
@@ -73,7 +79,7 @@ public static class RayLines
         return curves;
     }
 
-    private static double Place(DataRay ray)
+    internal static double Place(DataRay ray)
     {
         var turn = Math.Atan2(ray.X, -ray.Y) / Math.Tau - FirstTurn;
         return turn - Math.Floor(turn);

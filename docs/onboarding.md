@@ -30,11 +30,14 @@
 public sealed class PoppyLife : FlowerLife
 {
     // От значка к цветку, progress от 0 до 1. Обратно – тем же путём.
-    public override RayStroke[] Turn(RayStroke[] shape, RayStroke[] flower, double progress) => …;
+    public override RayStroke[] Turn(Flower flower, RayStroke[] shape, RayStroke[] home, double progress) => …;
 
-    // Что делает раскрытый цветок в значке и в шапке. 0 – стоит спокойно.
+    // Что делает раскрытый цветок в значке. 0 – стоит спокойно.
     public override double IconSeconds => Timings.Get("hover-rest").Seconds;
     public override RayStroke[] InIcon(Flower flower, int count, double seconds) => …;
+
+    // Что он делает в шапке, по очереди.
+    public override IReadOnlyList<SignTurn> SignTurns { get; } = [new(Timings.Get("header-life").Seconds, Wind)];
 }
 ```
 По умолчанию цветок оживает один раз и стоит, пока мышь на нём. `Repeats` – начинать снова. Времена – только по имени из `data/timings.json`.
