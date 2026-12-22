@@ -51,7 +51,7 @@ window.PLAN = [
   "after": [
    1
   ],
-  "state": "work"
+  "state": "done"
  },
  {
   "n": 5,
