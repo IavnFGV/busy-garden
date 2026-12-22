@@ -25,5 +25,9 @@ jobs:
         run: python -X utf8 -B scripts/plan.py --check
       - name: The data for pages is fresh
         run: python -X utf8 -B scripts/data.py --check
+      - name: The font is made of the present letters
+        run: |
+          python -m pip install -q -r scripts/font-requirements.txt
+          python -X utf8 -B scripts/font.py --check
       - run: dotnet build Palisadnik.sln -c Release
       - run: dotnet test Palisadnik.sln -c Release --no-build
