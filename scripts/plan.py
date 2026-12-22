@@ -4,14 +4,17 @@ import json, pathlib, sys
 docs = pathlib.Path(__file__).resolve().parent.parent / 'docs'
 steps = json.loads((docs / 'plan.json').read_text('utf-8'))
 names = {'done': 'готово', 'work': 'в работе', 'review': 'на проверке', 'wait': 'ждёт'}
-seen = set()
+assert [s['n'] for s in steps] == list(range(len(steps))), 'steps are numbered from 0 without gaps'
 for step in steps:
     assert step['state'] in names, f"step {step['n']}: unknown state {step['state']}"
-    assert set(step['after']) <= seen, f"step {step['n']} depends on a later step"
     if step['state'] != 'wait':
         late = [n for n in step['after'] if steps[n]['state'] != 'done']
         assert not late, f"step {step['n']} has begun before {late}"
-    seen.add(step['n'])
+done = set()
+while len(done) < len(steps):
+    ready = {s['n'] for s in steps if set(s['after']) <= done} - done
+    assert ready, 'the steps wait for each other in a circle'
+    done |= ready
 rows = ['| № | Шаг | Что | Кто | После | Состояние |', '| --- | --- | --- | --- | --- | --- |']
 rows += [f"| {s['n']} | {s['title']} | {s['what']} | {s['who']} | {', '.join(map(str, s['after'])) or '—'} | {names[s['state']]} |" for s in steps]
 text = (docs / 'plan.md').read_text('utf-8')
