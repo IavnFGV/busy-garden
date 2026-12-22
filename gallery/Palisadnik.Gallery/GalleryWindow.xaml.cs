@@ -22,7 +22,7 @@ public partial class GalleryWindow : PalisadnikWindow
 
         UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)));
         FeedbackScreen.Connect(Invented.Feedback(), Speech.Of("В журнале только время и названия действий. Файлов и текстов в нём нет.", "The journal has only times and names of actions, no files and no texts."));
-        var title = Speech.Of("Палисадник", "Garden");
+        var title = Speech.Of("Палисадник", "Pocket Garden");
         AboutScreen.Connect(new AboutInfo(title, Speech.Of("Показывает все общие окна, кнопки и меню на выдуманных данных.", "Shows all the shared windows, buttons and menus with invented data."), Invented.App.Version,
             Speech.Of(
                 "Так бабушка автора называла свой садик, где росли и цветы, и огурцы. На знаке скворечник: в нём уживаются цветы, жуки и птицы, поэтому программы семьи не обязаны быть цветами.",
@@ -30,7 +30,7 @@ public partial class GalleryWindow : PalisadnikWindow
         {
             Links = [(Speech.Of("Исходный код", "Source code"), new Uri("https://example.com/code")), (Speech.Of("Сообщить о проблеме", "Report a problem"), new Uri("https://example.com/issues"))],
             Licenses = Speech.Of("Программа открытая, лицензия AGPL-3.0.", "Open source, AGPL-3.0 licence."),
-        }, new BirdhouseSign(), new NameView { Text = title });
+        }, new BirdhouseSign());
         Sections.Items.Add(new ListBoxItem { Content = Speech.Of("Палисадник", "Pocket Garden") });
         Pages.Children.Add(new BirdhousePage { Visibility = Visibility.Collapsed });
         foreach (var flower in Flower.All)

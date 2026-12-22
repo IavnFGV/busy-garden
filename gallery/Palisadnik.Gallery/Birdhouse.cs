@@ -60,21 +60,6 @@ internal static class Birdhouse
         return new() { [Paint.House] = house, [Paint.Bird] = Of("iris"), [Paint.Beetle] = Of("old"), [Paint.Petal] = Of("berry"), [Paint.Hero] = Of("iris", hero: true) };
     }
 
-    /// <summary>The house at rest as rays around the middle, 1 is half its height. The hero is the beak.</summary>
-    internal static (RayStroke Ray, Paint Paint)[] Rays()
-    {
-        var lines = Whole(0, 0).ToArray();
-        var beak = Array.FindIndex(lines, line => line.Paint == Paint.Hero);
-        return lines.Select((line, i) =>
-        {
-            var (way, middle) = (line.To - line.From, line.From + (line.To - line.From) / 2);
-            var angle = Atan2(way.Y, way.X);
-            var over = line.Over - middle;
-            return (new RayStroke((middle.X - 50) / 50, (middle.Y - 50) / 50, angle, way.Length / 100, line.Width / 50,
-                (over.Y * Cos(angle) - over.X * Sin(angle)) / 100, Hero: i == beak, Opacity: line.Opacity), line.Paint);
-        }).ToArray();
-    }
-
     private static IEnumerable<Line> Whole(double open, double s)
     {
         var along = .32 + .45 * Sin(s * .9) * open;
