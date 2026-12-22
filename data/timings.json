@@ -2,6 +2,7 @@
   "fold": { "seconds": 0.3, "ease": "smooth", "note": "Лучи складываются в знак перед вылетом" },
   "flight": { "seconds": 0.42, "ease": "smooth", "note": "Знак летит между кнопкой и окном, по дуге вверх" },
   "gather": { "seconds": 0.45, "ease": "smooth", "note": "Несколько знаков слетаются в один" },
+  "morph-stagger": { "seconds": 0.3, "ease": "linear", "note": "Очередь лучей от стебля" },
   "morph": { "seconds": 0.9, "ease": "smooth", "note": "Лучи перестраиваются из одной фигуры в другую" },
   "unroll": { "seconds": 0.84, "ease": "linear", "note": "Знак разворачивается в содержание окна; у каждого луча своя плавность" },
   "hero-run": { "seconds": 1.2, "ease": "smooth", "proposal": true, "note": "Герой проходит по своей работе, например серединка Ириса по слову" },
@@ -21,5 +22,14 @@
   "tray-open": { "seconds": 0.2, "ease": "out-cubic", "note": "Меню у часов выезжает" },
   "tray-close": { "seconds": 0.12, "ease": "in-cubic", "note": "Меню у часов прячется" },
   "load-hold": { "seconds": 1.6, "ease": "linear", "note": "Знак загрузки виден хотя бы столько, чтобы не мелькнул" },
-  "load-fade": { "seconds": 0.35, "ease": "linear", "note": "Знак загрузки гаснет" }
+  "load-fade": { "seconds": 0.35, "ease": "linear", "note": "Знак загрузки гаснет" },
+  "breeze": { "seconds": 1, "ease": "linear", "note": "Затухание ветра" },
+  "breeze-min-step": { "seconds": 0.008, "ease": "linear", "note": "Минимальный шаг указателя" },
+  "breeze-max-step": { "seconds": 0.1, "ease": "linear", "note": "Максимальный шаг указателя" },
+  "breeze-frame": { "seconds": 0.05, "ease": "linear", "note": "Шаг кадра ветра" },
+  "breeze-level": { "seconds": 0.07, "ease": "linear", "note": "Инерция силы ветра" },
+  "breeze-lean": { "seconds": 0.15, "ease": "linear", "note": "Инерция направления ветра" },
+  "menu-morph": { "seconds": 0.6, "ease": "in-out-cubic", "note": "Превращение значка меню" },
+  "flight-preparation": { "seconds": 5, "ease": "linear", "note": "Срок подготовки полёта" },
+  "header-life": { "seconds": 4.8, "ease": "linear", "note": "Жизнь цветка в шапке" }
 }
