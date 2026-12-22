@@ -48,6 +48,8 @@ public partial class GalleryWindow : PalisadnikWindow
             Links = [(Speech.Of("Исходный код", "Source code"), new Uri("https://example.com/code")), (Speech.Of("Сообщить о проблеме", "Report a problem"), new Uri("https://example.com/issues"))],
             Licenses = Speech.Of("Программа открытая, лицензия AGPL-3.0.", "Open source, AGPL-3.0 licence."),
         }, new BirdhouseSign(), new NameView { Text = title });
+        Sections.Items.Add(new ListBoxItem { Content = Speech.Of("Палисадник", "Pocket Garden") });
+        Pages.Children.Add(new BirdhousePage { Visibility = Visibility.Collapsed });
         foreach (var flower in Flower.All)
         {
             Sections.Items.Add(new ListBoxItem { Content = flower.Title });

@@ -43,7 +43,7 @@ internal sealed class Shots(Theme theme, string folder)
         var window = new GalleryWindow(theme) { Left = Outside, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
         if (small) (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
         window.Show();
-        var names = new[] { "elements", "look", "update", "feedback", "about" }.Concat(Flower.All.Select(flower => flower.Id)).ToArray();
+        var names = new[] { "elements", "look", "update", "feedback", "about", "birdhouse" }.Concat(Flower.All.Select(flower => flower.Id)).ToArray();
         for (var i = 0; i < names.Length; i++)
         {
             window.Section = i;

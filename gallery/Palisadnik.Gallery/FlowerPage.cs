@@ -107,7 +107,7 @@ public sealed class FlowerPage : ScrollViewer
         Fill();
     }
 
-    private static void Add(Panel panel, string title, string note)
+    internal static void Add(Panel panel, string title, string note)
     {
         var head = Words(title, "SectionText");
         head.Margin = new Thickness(0, 12, 0, 2);
@@ -117,14 +117,14 @@ public sealed class FlowerPage : ScrollViewer
         panel.Children.Add(line);
     }
 
-    private static TextBlock Words(string text, string style)
+    internal static TextBlock Words(string text, string style)
     {
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
         block.SetResourceReference(StyleProperty, style);
         return block;
     }
 
-    private static Button Button(string text, Action click)
+    internal static Button Button(string text, Action click)
     {
         var button = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => click();

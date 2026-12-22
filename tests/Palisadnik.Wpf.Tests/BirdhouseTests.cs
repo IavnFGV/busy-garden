@@ -47,6 +47,34 @@ public sealed class BirdhouseTests
         }
     });
 
+    [Fact]
+    public Task NamesTurnIntoTheHouseAndBack() => Ui.Run(async () =>
+    {
+        var (user, system) = (Animations.User, RayMotion.Current.System);
+        try
+        {
+            Animations.User = RayMotion.Current.System = true;
+            foreach (var (text, hero) in BirdhouseName.Names)
+            {
+                var name = new BirdhouseName(text, hero) { Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+                var window = Ui.Hidden(new Window { Content = name });
+                await Ui.Settle();
+                var word = Picture(name);
+                name.Turn();
+                Assert.True(name.Folded && name.IsAnimating);
+                await Until(() => !name.IsAnimating);
+                await Ui.Settle();
+                Assert.NotEqual(word, Picture(name));
+                name.Turn();
+                await Until(() => !name.IsAnimating);
+                await Ui.Settle();
+                Assert.Equal(word, Picture(name));
+                window.Close();
+            }
+        }
+        finally { (Animations.User, RayMotion.Current.System) = (user, system); }
+    });
+
     private static async Task Until(Func<bool> done)
     {
         for (var i = 0; i < 500 && !done(); i++) await Task.Delay(20);
