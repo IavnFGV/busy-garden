@@ -48,12 +48,13 @@ public partial class TrayMenu : Window
     /// <summary>For pictures of the menu: a click anywhere else on the computer does not close it.</summary>
     public bool Unwatched { get; init; }
 
-    /// <summary>The flower of the program, 22 by 22.</summary>
+    /// <summary>The flower of the program, as large as in the header of a window. It comes to life under the mouse by itself.</summary>
     public object? Sign
     {
         get => SignPlace.Content;
         set
         {
+            if (value is FlowerSign flower) flower.BloomOnHover = true;
             SignPlace.Content = value;
             SignPlace.Visibility = Visible(value != null);
         }

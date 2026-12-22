@@ -16,6 +16,33 @@ public sealed class TrayClicksTests
     }
 
     [Fact]
+    public Task FlowerInTheMenuLivesUnderTheMouse() => Ui.Run(async () =>
+    {
+        var (user, system) = (Animations.User, Palisadnik.Motion.RayMotion.Current.System);
+        var sign = new FlowerSign { Flower = Palisadnik.Motion.Data.Flower.Get("iris") };
+        var menu = new TrayMenu("Ирис") { Unwatched = true, Sign = sign };
+        try
+        {
+            Animations.User = Palisadnik.Motion.RayMotion.Current.System = true;
+            Ui.Hidden(menu);
+            await Ui.Settle();
+            Assert.Same(sign, sign.InputHitTest(new Point(17, 17)));
+            Assert.Same(sign, menu.InputHitTest(sign.TranslatePoint(new Point(17, 17), menu))); // The mouse gets to it.
+            Assert.False(sign.IsAnimating);
+            sign.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.MouseEnterEvent });
+            Assert.True(sign.IsAnimating);
+            Animations.User = false;
+            await Ui.Settle();
+            Assert.False(sign.IsAnimating);
+        }
+        finally
+        {
+            menu.CloseForGood();
+            (Animations.User, Palisadnik.Motion.RayMotion.Current.System) = (user, system);
+        }
+    });
+
+    [Fact]
     public Task MenuOnItsWayClosesForTheWindow() => Ui.Run(async () =>
     {
         var (user, system) = (Animations.User, Palisadnik.Motion.RayMotion.Current.System);
