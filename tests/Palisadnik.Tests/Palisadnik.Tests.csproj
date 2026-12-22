@@ -11,4 +11,7 @@
     <ProjectReference Include="..\..\src\Palisadnik.Motion\Palisadnik.Motion.csproj" />
     <ProjectReference Include="..\..\src\Palisadnik.Support\Palisadnik.Support.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Reference\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

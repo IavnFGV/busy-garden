@@ -17,6 +17,7 @@
 ```
 dotnet test Palisadnik.sln
 python scripts/plan.py           обновить таблицу и карту плана после правки docs/plan.json
+python scripts/data.py           обновить data/data.js после правки data/, формат в docs/data.md
 ```
 
 ## Нельзя
