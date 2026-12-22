@@ -18,9 +18,9 @@ for (const dark of [false, true]) {
   for (const f of Object.values(D.flowers)) {
     const pair = D.colors.pairs.find(p => p.id === (f.pair || f.id)), c = pair[dark ? 'dark' : 'light'];
     const [a, b] = pair.startsWith === 'others' ? [c.others, c.accent] : [c.accent, c.others], w = T.wordmark, sign = 64;
-    html += `<div class="row" style="margin-top:20px">${paint(flowerRays(f, 24), sign, 1.35, a, b, c.hero)}<span style="font:${T.weights[w.weight]} ${sign * w.size / w.sign}px/1.2 ${fonts(w.family)}">${f.name}</span></div><div class="row">` +
-      [24, 48].map(k => cell(paint(flowerRays(f, k), 180, 1.35, a, b, c.hero), k + ' и стебель')).join('') +
-      [48, 24, 16].map(s => cell(paint(flowerIcon(f, s), s, 1, pair.icon.first, pair.icon.second, pair.icon.hero), s)).join('') + '</div>';
+    html += `<div class="row" style="margin-top:20px">${paint(flowerRays(f, 24), sign, 1.35, a, b, f.heroColor && f.heroColor[dark ? 'dark' : 'light'])}<span style="font:${T.weights[w.weight]} ${sign * w.size / w.sign}px/1.2 ${fonts(w.family)}">${f.name}</span></div><div class="row">` +
+      [24, 48].map(k => cell(paint(flowerRays(f, k), 180, 1.35, a, b, f.heroColor && f.heroColor[dark ? 'dark' : 'light']), k + ' и стебель')).join('') +
+      [48, 24, 16].map(s => cell(paint(flowerIcon(f, s), s, 1, pair.icon.first, pair.icon.second, f.heroColor && f.heroColor.icon), s)).join('') + '</div>';
   }
   html += `<h2 style="${type('section')}">Значки</h2><div class="row">` + D.icons.icons.map(i =>
     `<figure style="${type('note')}">${[48, 24, 16].map(s => paint(iconRays(D.icons, i), s, 1.16, t.ink, t.ink)).join('')}${i.name}</figure>`).join('') + '</div>';

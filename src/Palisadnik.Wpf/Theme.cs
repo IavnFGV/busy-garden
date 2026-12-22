@@ -26,7 +26,7 @@ public sealed class Theme
     public ThemeChoice Choice { get; private set; }
 
     /// <summary>The flower of the program: every icon turns into it.</summary>
-    public Flower Flower { get; private set; } = null!;
+    public Flower Flower { get; }
     public bool Dark { get; private set; }
     public bool Contrast { get; private set; }
 
@@ -38,21 +38,21 @@ public sealed class Theme
 
     /// <summary>Call once in Application.OnStartup, before the first window. Resources of the program itself win.</summary>
     /// <param name="flower">Id from data/flowers.</param>
-    /// <param name="pair">Id of the colors; without it the flower has its own.</param>
+    /// <param name="pair">Id of the colors the user has chosen, see PairPicker; without it those of the flower.</param>
     public static Theme Attach(Application app, string flower, string? pair = null, ThemeChoice choice = ThemeChoice.System)
     {
         Speech.EnsureChosen();
         Animations.EnsureInitialized();
         if (Current != null) throw new InvalidOperationException("The theme is already attached.");
-        var theme = Current = new Theme(app.Resources, pair ?? Flower.Get(flower).Pair ?? flower, choice) { Flower = Flower.Get(flower) };
+        var theme = Current = new Theme(app.Resources, Flower.Get(flower), pair, choice);
         // SystemEvents is static and tells it on its own thread.
         SystemEvents.UserPreferenceChanged += (_, _) => app.Dispatcher.BeginInvoke(theme.Refresh);
         return theme;
     }
 
-    internal Theme(ResourceDictionary target, string pair, ThemeChoice choice)
+    internal Theme(ResourceDictionary target, Flower flower, string? pair, ThemeChoice choice)
     {
-        (this.target, Pair, Choice) = (target, Palette.Current.Pair(pair), choice);
+        (this.target, Flower, Pair, Choice) = (target, flower, Palette.Current.Pair(pair ?? flower.Pair ?? flower.Id), choice);
         target.MergedDictionaries.Insert(0, Fonts.Resources());
         target.MergedDictionaries.Insert(1, new ResourceDictionary { Source = Fonts.Library("Themes/Styles.xaml") });
         Refresh();
@@ -79,21 +79,22 @@ public sealed class Theme
         {
             if (SystemParameters.HighContrast) return (SystemColors.WindowTextColor, SystemColors.WindowTextColor, SystemColors.WindowTextColor);
             var (first, second) = TaskbarDark ? (Pair.Icon.First, Pair.Icon.Second) : Pair.Sign(dark: false);
-            return (Color(first), Color(second), Color((TaskbarDark ? Pair.Icon.Hero : Pair.Light.Hero) ?? second));
+            return (Color(first), Color(second), Color((TaskbarDark ? Flower.HeroColor?.Icon : Flower.HeroColor?.Light) ?? second));
         }
     }
 
     public static Color Color(Rgba color) => System.Windows.Media.Color.FromArgb(color.A, color.R, color.G, color.B);
 
     /// <summary>Brushes of a pair in one theme by their names, for a preview that differs from the theme of the program.</summary>
-    public static ResourceDictionary Colors(ColorPair pair, bool dark)
+    /// <param name="flower">Whose hero to color; without it the hero has the color of the rays.</param>
+    public static ResourceDictionary Colors(ColorPair pair, bool dark, Flower? flower = null)
     {
         var (common, own) = (dark ? Palette.Current.Themes.Dark : Palette.Current.Themes.Light, pair.In(dark));
         return Brushes(
             ("Surface", common.Surface), ("Raised", common.Raised), ("Ink", common.Ink), ("Muted", common.Muted), ("Line", common.Line),
             ("Record", common.Record), ("Warning", common.Warning), ("WarningTint", common.WarningTint),
             ("Accent", own.Accent), ("OnAccent", own.OnAccent), ("Tint", own.Tint), ("Others", own.Others),
-            ("AccentText", own.AccentText), ("Hero", own.Hero ?? own.Accent),
+            ("AccentText", own.AccentText), ("Hero", flower?.HeroColor?.In(dark) ?? own.Accent),
             ("SignFirst", pair.Sign(dark).First), ("SignSecond", pair.Sign(dark).Second));
     }
 
@@ -121,7 +122,7 @@ public sealed class Theme
         if (Contrast || shown != now) // The colors of high contrast may change by themselves.
         {
             shown = now;
-            var fresh = Contrast ? ContrastColors() : Colors(Pair, Dark);
+            var fresh = Contrast ? ContrastColors() : Colors(Pair, Dark, Flower);
             var at = colors == null ? -1 : target.MergedDictionaries.IndexOf(colors);
             if (at < 0) target.MergedDictionaries.Insert(0, fresh);
             else target.MergedDictionaries[at] = fresh;

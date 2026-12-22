@@ -44,6 +44,15 @@ public sealed record FlowerIcon
     public required RayLine[] Lines { get; init; }
 }
 
+/// <summary>The hero keeps its color with any colors of the program: icon is for the dark taskbar.</summary>
+public sealed record HeroColor
+{
+    public required Rgba Light { get; init; }
+    public required Rgba Dark { get; init; }
+    public required Rgba Icon { get; init; }
+    public Rgba In(bool dark) => dark ? Dark : Light;
+}
+
 /// <summary>A flower from data/flowers. The same count gives any flower the same number of rays, the stem last.</summary>
 public sealed record Flower
 {
@@ -58,7 +67,7 @@ public sealed record Flower
     /// <summary>The name in the language of the program: this word is made of rays.</summary>
     public string Title => Tongue.Of(Name, English);
 
-    /// <summary>The colors of the program from data/colors.json, if their name is not the name of the flower.</summary>
+    /// <summary>The first colors of the program from data/colors.json, if their name is not the name of the flower. The user may take any others.</summary>
     public string? Pair { get; init; }
 
     /// <summary>The hero in the name of the flower: the number of a letter and of a stroke in it, both from 0.</summary>
@@ -72,6 +81,9 @@ public sealed record Flower
 
     /// <summary>"stem", or "lines" when a line says it itself.</summary>
     public required string Hero { get; init; }
+
+    /// <summary>Without it the hero has the color of the rays.</summary>
+    public HeroColor? HeroColor { get; init; }
 
     public FlowerRing? Ring { get; init; }
     public RayBox? Box { get; init; }

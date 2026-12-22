@@ -153,6 +153,47 @@ public class DataTests
         Assert.Contains(what, message);
     }
 
+    // The user may put any colors on any flower, and its hero must not get lost among the rays.
+    [Fact]
+    public void HeroDiffersFromTheRaysInEveryPair()
+    {
+        foreach (var flower in Flower.All)
+            foreach (var pair in Colors.Current.Pairs)
+            {
+                if (flower.HeroColor is not { } hero) continue;
+                Differs(hero.Light, pair.Light.Accent, pair.Light.Others);
+                Differs(hero.Dark, pair.Dark.Accent, pair.Dark.Others);
+                Differs(hero.Icon, pair.Icon.First, pair.Icon.Second);
+
+                void Differs(Rgba color, Rgba first, Rgba second)
+                {
+                    for (var i = 0; i <= 20; i++)
+                    {
+                        byte Mix(byte a, byte b) => (byte)Math.Round(a + (b - a) * i / 20.0);
+                        var ray = new Rgba(Mix(first.R, second.R), Mix(first.G, second.G), Mix(first.B, second.B));
+                        Assert.True(Distance(color, ray) >= .1, $"{flower.Id}, {pair.Id}: {color} и {ray} похожи, {Distance(color, ray):0.000}");
+                    }
+                }
+            }
+    }
+
+    // OKLab: 0.02 is hardly seen, 0.1 is another color.
+    private static double Distance(Rgba a, Rgba b)
+    {
+        var (x, y) = (Lab(a), Lab(b));
+        return Math.Sqrt(Math.Pow(x.L - y.L, 2) + Math.Pow(x.A - y.A, 2) + Math.Pow(x.B - y.B, 2));
+
+        static (double L, double A, double B) Lab(Rgba c)
+        {
+            var (r, g, b) = (Line(c.R), Line(c.G), Line(c.B));
+            var l = Math.Cbrt(.4122214708 * r + .5363325363 * g + .0514459945 * b);
+            var m = Math.Cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+            var s = Math.Cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+            return (.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s);
+        }
+        static double Line(byte v) => v / 255.0 is var s && s <= .04045 ? s / 12.92 : Math.Pow((s + .055) / 1.055, 2.4);
+    }
+
     private static Rgba Over(Rgba top, Rgba ground)
     {
         byte Mix(byte a, byte b) => (byte)Math.Round(b + (a - b) * top.A / 255.0);
