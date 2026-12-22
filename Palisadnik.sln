@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{5ABF9A46-EFE7-47FE-A3C2-EBF9E2613C78}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Palisadnik.Motion", "src\Palisadnik.Motion\Palisadnik.Motion.csproj", "{A0681495-29BF-4318-B512-09845671FBC5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Palisadnik.Support", "src\Palisadnik.Support\Palisadnik.Support.csproj", "{367C9637-EFB1-4725-BFFD-06CC21C78F4F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Palisadnik.Wpf", "src\Palisadnik.Wpf\Palisadnik.Wpf.csproj", "{DEA6A6BA-2BE1-4BDB-B0CA-BD078BD5B4FD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{EC5F17B1-EAF9-4CF5-8C81-CD97F2741D1E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Palisadnik.Tests", "tests\Palisadnik.Tests\Palisadnik.Tests.csproj", "{73F3CAFC-3BDB-46C7-B15E-615991C4D247}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A0681495-29BF-4318-B512-09845671FBC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0681495-29BF-4318-B512-09845671FBC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A0681495-29BF-4318-B512-09845671FBC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A0681495-29BF-4318-B512-09845671FBC5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{367C9637-EFB1-4725-BFFD-06CC21C78F4F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{367C9637-EFB1-4725-BFFD-06CC21C78F4F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{367C9637-EFB1-4725-BFFD-06CC21C78F4F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{367C9637-EFB1-4725-BFFD-06CC21C78F4F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DEA6A6BA-2BE1-4BDB-B0CA-BD078BD5B4FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DEA6A6BA-2BE1-4BDB-B0CA-BD078BD5B4FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DEA6A6BA-2BE1-4BDB-B0CA-BD078BD5B4FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DEA6A6BA-2BE1-4BDB-B0CA-BD078BD5B4FD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73F3CAFC-3BDB-46C7-B15E-615991C4D247}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73F3CAFC-3BDB-46C7-B15E-615991C4D247}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73F3CAFC-3BDB-46C7-B15E-615991C4D247}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73F3CAFC-3BDB-46C7-B15E-615991C4D247}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A0681495-29BF-4318-B512-09845671FBC5} = {5ABF9A46-EFE7-47FE-A3C2-EBF9E2613C78}
+		{367C9637-EFB1-4725-BFFD-06CC21C78F4F} = {5ABF9A46-EFE7-47FE-A3C2-EBF9E2613C78}
+		{DEA6A6BA-2BE1-4BDB-B0CA-BD078BD5B4FD} = {5ABF9A46-EFE7-47FE-A3C2-EBF9E2613C78}
+		{73F3CAFC-3BDB-46C7-B15E-615991C4D247} = {EC5F17B1-EAF9-4CF5-8C81-CD97F2741D1E}
+	EndGlobalSection
+EndGlobal

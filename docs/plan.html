@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>План Палисадника</title>
+<meta name="claude:search" content="План общего проекта стиля и анимаций для семейства программ: что из какого модуля берётся, схема зависимостей, шаги для помощников и условия готовности. Две схемы и список шагов. Roadmap, dependency map, design system plan.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a14);--ink:light-dark(#14251b,#e8f3ea);--soft:light-dark(#e6f2e4,#18291f);--g:light-dark(#1f6b3f,#7fd69b);--on:light-dark(#fff,#0c1a11);--y:light-dark(#ffd447,#ffd447);--mute:light-dark(#4b6153,#a5bcab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(28px,4vw,52px) max(4vw,16px)}section>*{max-width:1180px;margin-inline:auto}.soft{background:var(--soft)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin-block:0 12px}h2{font-size:26px;line-height:1.2;margin-block:0 10px}p{margin-block:0 12px}p>span{display:block;max-width:70ch}
+.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:900px;height:auto}figure{margin-block:18px 0}figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+ol{list-style:none;padding:0;margin-block:16px 0;display:grid;gap:0}li{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,.8fr);gap:6px 20px;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+li>b:first-child{font-size:24px;line-height:1.1;color:var(--g)}li small{font-size:14px;color:var(--mute)}
+.gate{background:var(--y);color:#14251b;padding:14px;border:0;border-radius:8px}.gate>b:first-child,.gate small{color:#14251b}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px 40px}.cols ul{margin:0;padding-left:20px}h3{font-size:18px;margin:0 0 6px}
+@media(max-width:700px){li{grid-template-columns:36px minmax(0,1fr)}li>*{grid-column:2}li>b:first-child{grid-column:1;grid-row:1}}
+</style></head><body>
+<section><h1>План Палисадника</h1><p><span>Отдельный проект со стилем и движением. Программы подключают его и поэтому двигаются и выглядят одинаково. Движок берём из Стенографа, заново не пишем.</span></p>
+<figure><div class="scroll"><svg id="map" viewBox="0 0 1180 560" role="img" aria-label="Что откуда берётся и кто это подключает"></svg></div><figcaption>Стрелка значит «берём отсюда» слева и «подключает» справа. Внутри Палисадника верхние слои опираются на нижние.</figcaption></figure></section>
+<section class="soft"><h2>Что показала проверка кода</h2><div class="cols">
+<div><h3>Берём почти как есть</h3><ul id="take"></ul></div><div><h3>Сначала отвязать</h3><ul id="untie"></ul></div><div><h3>Остаётся в Стенографе</h3><ul id="stay"></ul></div></div></section>
+<section><h2>Порядок и что идёт одновременно</h2><figure><div class="scroll"><svg id="flow" viewBox="0 0 1180 330" role="img" aria-label="Зависимости шагов"></svg></div><figcaption>Шаги в одном столбце не ждут друг друга, их можно раздать разным помощникам. Зелёные готовы, жёлтые в работе.</figcaption></figure><ol id="steps"></ol></section>
+<section class="soft"><h2>Правила, чтобы ничего не сломать</h2><div class="cols" id="rules"></div></section>
+<script src="plan.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>s;
+const box=(x,y,w,h,t,sub=[],k='')=>{const f=k=='main'?'var(--g)':k=='gate'?'var(--y)':'var(--bg)',c=k=='main'?'var(--on)':k=='gate'?'#14251b':'currentColor';
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${f}" stroke="${k=='gate'?'var(--y)':'var(--g)'}" stroke-width="1.5"/><text x="${x+12}" y="${y+22}" font-size="15" font-weight="600" fill="${c}">${t}</text>`+sub.map((s,i)=>`<text x="${x+12}" y="${y+41+i*17}" font-size="13" fill="${c}">${s}</text>`).join('')};
+const defs='<defs><marker id="ID" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8Z" fill="currentColor"/></marker></defs>';
+const arrow=(x1,y1,x2,y2,id)=>`<path d="M${x1} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2-2} ${y2}" fill="none" stroke="currentColor" stroke-opacity=".65" stroke-width="1.5" marker-end="url(#${id})"/>`;
+const head=(x,t)=>`<text x="${x}" y="20" font-size="16" font-weight="700" fill="currentColor">${t}</text>`;
+const src=[['Правила и таблица времён',['design/guide.md, MotionTimings.cs']],['Рисунок из лучей',['RaySignShape, SignMorph,','MenuIconShape, RayUnroll']],['Герои и переходы',['HeroMotion, FlightMotion']],['Рисование в окне',['RaySign, RayHover, RayFlight,','MenuIconView, DesktopFlight']],['Стили окон',['Themes, Palettes, меню у часов']],['AppSupport: две копии',['Стенограф и Limits Meter']]];
+const lay=[['Витрина',['все цветы, кнопки и полёты сразу']],['Окна Windows (WPF)',['кнопки, поля, шапка, меню, полёты']],['Опора',['обновление, отзывы, журнал']],['Движение, без Windows',['лучи, превращения, герои, полёты']],['Данные, для любой системы',['цвета, времена, рисунки цветов']]];
+const ly=[40,140,240,340,440],sy=[40,126,226,308,408,476],sh=[62,80,62,80,56,62];
+let m=defs.replace('ID','a1')+head(10,'Откуда')+head(440,'Палисадник')+head(880,'Кто подключает');
+m+=`<rect x="424" y="30" width="352" height="506" rx="12" fill="var(--soft)"/>`;
+const link=[[0,4],[1,3],[2,3],[3,1],[4,1],[5,2]];m+=link.map(([s,l])=>arrow(320,sy[s]+sh[s]/2,440,ly[l]+38+(s==2?12:s==4?12:0),'a1')).join('');
+m+=src.map((b,i)=>box(10,sy[i],310,sh[i],...b)).join('')+lay.map((b,i)=>box(440,ly[i],320,72,b[0],b[1],i==3||i==4?'main':'')).join('');
+const app=[['Ирис',['LayoutFixer: первый'],40],['Подсолнух, Амарант',['DirStat, LockBlock'],128],['Пассифлора',['Limits Meter'],216],['Стенограф',['последним'],304],['Не Windows, позже',['сайт, Android: своё рисование,','те же данные'],432]];
+m+=app.map((b,i)=>arrow(776,i==4?476:[90,150,250,330][i],880,b[2]+(i==4?40:31),'a1')+box(880,b[2],290,i==4?80:62,b[0],b[1])).join('');$('map').innerHTML=m;
+const li=(id,a)=>$(id).innerHTML=a.map(s=>`<li style="display:list-item;border:0;padding:3px 0">${s}</li>`).join('');
+li('take',['Лучи и превращения уже собираются и проверяются без окна, от звонков не зависят.','Рисование в окне: знак, значки меню, полёты между окнами.','Цвета светлой и тёмной темы, кнопки и поля.','AppSupport: свести две разошедшиеся копии.']);
+li('untie',['Лучи знают только ромашку: её кольцо и хвост записаны в коде. Форму цветка надо сделать данными.','В модуле HandySteno.Motion общее лишь ядро: часы героя, переходы, времена, ветерок. Кадр героя связан со знаками собеседников.','Времена есть в таблице, но часть чисел стоит прямо в коде. Источник должен быть один.','В AppSupport имя программы местами вписано в код.']);
+li('stay',['Грядка: тракторист, садовник, агроном.','Кольца звука, микрофон, плеер, протокол.','Цвета собеседников.','Телефон, камера и динамик из лучей.']);
+const at=[[0,130],[1,130],[2,30],[2,130],[2,230],[3,130],[3,30],[4,80],[4,180],[5,130],[6,130],[7,130]],says={done:'готово',work:'в работе',review:'на проверке',wait:'ждёт'};
+const all=window.PLAN,st=all.filter(p=>at[p.n]).map(p=>[p.n,p.title,p.what,p.who,p.state=='done'?'main':p.state!='wait'?'gate':'',...at[p.n]]),lines=n=>[all[n].who,says[all[n].state]];
+const pos=n=>[8+n[5]*148,n[6]],W=128,H=66,dep=all.flatMap(p=>p.after.map(a=>[a,p.n])).filter(([a,b])=>at[b]&&!(a==4&&b==9));
+$('flow').innerHTML=defs.replace('ID','a2')+dep.map(([a,b])=>{const[p,q]=[pos(st[a]),pos(st[b])];return arrow(p[0]+W,p[1]+H/2,q[0],q[1]+H/2,'a2')}).join('')+`<path d="M432 270H812V198" fill="none" stroke="currentColor" stroke-opacity=".65" stroke-width="1.5" marker-end="url(#a2)"/>`+st.map((n,i)=>box(...pos(n),W,H,`${n[0]}. ${all[i].short}`,lines(i),n[4])).join('');
+$('steps').innerHTML=all.map(p=>`<li class="${p.state=='work'||p.state=='review'?'gate':''}"><b>${p.n}</b><b>${p.title}</b><span>${p.what}</span><small>${says[p.state]} · ${p.who}</small></li>`).join('');
+$('rules').innerHTML=[['Стенограф не трогаем','До шага 12 его код только читаем. Правки в вынесенных файлах переносим в Палисадник, расхождение ловит тест.'],['Сначала описание, потом код','Новая анимация – строка в модели: кто, откуда, куда, почему, за какое время. Так уже заведено в Стенографе.'],['Числа в одном месте','Цвета и времена берутся по имени. Своё число в программе проверка не пропускает.'],['Программа подключает точный выпуск','Обновление стиля приходит отдельной правкой с проверкой, а не само.'],['Без анимации всё понятно','Выключена анимация Windows – сразу виден итог.'],['Один шаг – один помощник','Узкая задача, отдельная ветка, проверка результата, только потом следующий.']].map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p></div>`).join('');
+}</script></body></html>
