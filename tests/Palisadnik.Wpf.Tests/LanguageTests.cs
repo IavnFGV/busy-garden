@@ -30,25 +30,12 @@ public sealed class LanguageTests
             Assert.Equal("Pocket Iris. Version 1.2.0, build 3", about.VersionText.Text);
             Assert.Equal("Why Pocket Iris", about.StoryTitle.Text);
             Assert.StartsWith("Pocket Garden", about.FamilyText.Text);
-            Assert.Equal(Visibility.Visible, about.FamilyWord.Visibility);
+            Assert.Equal("Pocket Iris", about.NameText.Text);
             Assert.Equal("1.5 GB", UpdatePage.Size(1_500_000_000));
             Assert.Equal("Settings", Icons.Get("settings").Title);
             Assert.Equal("Animation is off in settings.", Palisadnik.Motion.RayMotion.Current.Reason);
         }
         finally { Speech.Choose(LanguageChoice.Russian); }
-    });
-
-    [Fact]
-    public void EveryFlowerHasBothNamesOfRays() => Ui.Run(() =>
-    {
-        foreach (var flower in Flower.All)
-            foreach (var name in new[] { flower.Name, flower.English })
-            {
-                Assert.NotNull(flower.HeroOf(name) ?? (flower.NameHero == null ? (0, 0) : null));
-                var word = Letters.Current.Word(name, flower.HeroOf(name));
-                Assert.Equal(49, word.Rays(49).Count(ray => ray.Width > 0));
-                if (flower.HeroOf(name) != null) Assert.Single(word.Whole(), ray => ray.Hero);
-            }
     });
 
     private static AboutPage About(string name)

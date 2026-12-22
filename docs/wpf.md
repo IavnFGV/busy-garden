@@ -82,7 +82,7 @@ icon.MenuAsked += () => menu.Toggle(icon.Bounds());
 
 - `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Вместо полосы можно поставить свой рисунок: `ProgressView` и событие `Progressed`.
 - `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`.
-- `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок, имя из лучей)`. Без третьего имя пишется шрифтом.
+- `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок)`. Имя страница пишет сама, по-английски вместе с Pocket.
 
 ## Значок кнопки
 Кнопке и пункту меню нужно только имя значка. Рисунок, превращение в цветок программы под мышью, возврат, подсказка и имя для диктора у кнопки без текста приходят сами.
@@ -103,6 +103,6 @@ icon.MenuAsked += () => menu.Toggle(icon.Bounds());
 <w:FlowerSign Width="34" Height="34" BloomOnHover="True"/>
 ```
 
-`NameView` принимает `Text` и `Hero` (индексы буквы и штриха с нуля). Метод `Animate()` складывает имя из цветка, `Fold()` сворачивает имя обратно в цветок.
+`NameView` – цветок и рядом имя обычным Onest. `Text` – имя, `Fold()` прячет его в цветок, `Animate()` выпускает обратно.
 
 `Animations.User` — общий выключатель движения. Настройка Windows тоже действует сразу. Скрытые и выгруженные элементы кадров не запрашивают.

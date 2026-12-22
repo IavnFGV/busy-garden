@@ -66,7 +66,7 @@ public sealed class MotionTests
     {
         var iris = Flower.Get("iris");
         var home = RaySignShape.Of(iris, 48);
-        var name = Letters.Current.Word("Ирис", (2, 1)).Rays(49).Select(ray => new RayStroke(ray)).ToArray();
+        var name = RaySignShape.Of(Flower.Get("daisy"), 48);
         double Way(RayStroke[] to) => home.Zip(to).Where(p => !p.First.Hero)
             .Sum(p => Math.Pow(p.First.X - p.Second.X, 2) + Math.Pow(p.First.Y - p.Second.Y, 2));
         var ordered = RayPairs.Order(home, name);
@@ -180,19 +180,16 @@ public sealed class MotionTests
     {
         var iris = Flower.Get("iris");
         var menu = new MenuHoverMotion(iris, MenuIcon.Settings, new RayMotion());
-        var name = new NameMotion(iris, 144, RaySignShape.Name(iris, Letters.Current.Word("Ирис", (2, 1)), 144), true, new RayMotion());
-        void Turn(bool on, double now) { menu.Hover(on, now); name.Turn(!on, now); }
+        void Turn(bool on, double now) => menu.Hover(on, now);
         double[] moments = [0, stay, stay + away, stay + away + stay];
         for (var i = 0; i < moments.Length; i++)
         {
-            RayStroke[][] before = [menu.Frame(moments[i]), name.Frame(moments[i])];
+            var was = menu.Frame(moments[i]);
             Turn(i % 2 == 0, moments[i]);
-            foreach (var (was, now) in before.Zip(new[] { menu.Frame(moments[i]), name.Frame(moments[i]) }))
-                Assert.All(was.Zip(now), pair => Assert.True(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y) + Math.Abs(pair.First.Half - pair.Second.Half) < 1e-6));
+            Assert.All(was.Zip(menu.Frame(moments[i])), pair => Assert.True(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y) + Math.Abs(pair.First.Half - pair.Second.Half) < 1e-6));
         }
         Assert.Equal(MenuIconMorph.Frame(iris, MenuIcon.Settings, 0), menu.Frame(100));
-        Assert.False(menu.Moving(100) || name.Moving(100));
-        Assert.Equal(RaySignShape.Of(iris, 144), name.Frame(100));
+        Assert.False(menu.Moving(100));
     }
 
     [Fact]

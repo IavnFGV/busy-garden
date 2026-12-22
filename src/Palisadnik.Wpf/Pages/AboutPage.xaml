@@ -8,10 +8,7 @@
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">
                     <ContentPresenter x:Name="SignPlace" Margin="0,0,16,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="FamilyWord" Text="Pocket" Style="{DynamicResource SectionText}" Visibility="Collapsed"/>
-                        <ContentControl x:Name="NamePlace" Focusable="False" HorizontalAlignment="Left"/>
-                    </StackPanel>
+                    <TextBlock x:Name="NameText" VerticalAlignment="Center"/>
                 </StackPanel>
             </Viewbox>
             <TextBlock x:Name="PurposeText" Style="{DynamicResource BodyText}" Margin="0,14,0,0"/>

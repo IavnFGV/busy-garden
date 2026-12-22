@@ -60,7 +60,7 @@ public sealed class RayViewTests
     [InlineData("iris", "Ирис")]
     [InlineData("iris", "Iris")]
     [InlineData("daisy", "Daisy")]
-    public Task NameTurnsIntoTheFlowerAndBack(string flower, string text) => Ui.Run(async () =>
+    public Task NameHidesInTheFlowerAndComesBack(string flower, string text) => Ui.Run(async () =>
     {
         var (user, system) = (Animations.User, RayMotion.Current.System);
         var name = new NameView { Flower = Flower.Get(flower), Text = text, Width = 170, Height = 54, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };

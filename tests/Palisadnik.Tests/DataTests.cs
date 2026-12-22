@@ -19,7 +19,6 @@ public class DataTests
         var (daisy, iris) = (Flower.Get("daisy"), Flower.Get("iris"));
         foreach (var size in new[] { 16, 72, 180, 1000 }) Assert.Equal(48, daisy.RaysFor(size));
         Assert.Equal([48, 48, 144, 168, 216], new[] { 32, 100, 101, 200, 5000 }.Select(size => iris.RaysFor(size)));
-        Assert.Null(daisy.NameRays);
     }
 
     // rays.js draws the same iris, or the pages and the programs show different flowers.
@@ -91,9 +90,8 @@ public class DataTests
             Assert.True(role.Fonts.Count >= 2);
             Assert.Contains(role.Fonts[^1], new[] { "sans-serif", "monospace" }); // Something every system has.
         });
-        Assert.Equal(["Onest", "Palisadnik Rays"], type.Files.Keys);
-        Assert.Equal("Palisadnik Rays", type.Families.Name.Fonts[0]);
-        Assert.Equal("Onest", type.Families.Name.Fonts[1]);
+        Assert.Equal(["Onest"], type.Files.Keys);
+        Assert.Equal("Onest", type.Families.Name.Fonts[0]);
         Assert.Equal("Onest", type.Families.Text.Fonts[0]);
         Assert.True(type.Weights.ContainsKey(type.Wordmark.Weight));
         Assert.Equal("name", type.Wordmark.Family);
@@ -150,9 +148,9 @@ public class DataTests
     }
 
     [Fact]
-    public void LettersCanBeCutIntoRaysToo()
+    public void AnyDrawingCanBeCutIntoRays()
     {
-        // An invented «П» with a bent leg: no hero, no stem, and pieces of a line go one after another.
+        // An invented gate with a bent leg: no hero, no stem, and pieces of a line go one after another.
         RayLine[] lines = [new() { Points = [[0, 100], [0, 0]] }, new() { Points = [[0, 0], [60, 0]] }, new() { Points = [[60, 0], [70, 50], [60, 100]] }];
         var box = new RayBox { Center = [30, 50], Radius = 50 };
         Assert.Equal(3, RayLines.Whole(lines, box, 8).Length);

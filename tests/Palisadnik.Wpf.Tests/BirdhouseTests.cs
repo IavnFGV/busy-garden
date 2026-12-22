@@ -56,16 +56,16 @@ public sealed class BirdhouseTests
             Animations.User = RayMotion.Current.System = true;
             foreach (var text in BirdhouseName.Names)
             {
-                var name = new BirdhouseName(text) { Width = 72, Height = 24, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+                var name = new BirdhouseName { Text = text, Width = 72, Height = 24, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
                 var window = Ui.Hidden(new Window { Content = name });
                 await Ui.Settle();
                 var word = Picture(name);
-                name.Turn();
+                name.Fold();
                 Assert.True(name.Folded && name.IsAnimating);
                 await Until(() => !name.IsAnimating);
                 await Ui.Settle();
                 Assert.NotEqual(word, Picture(name));
-                name.Turn();
+                name.Animate();
                 await Until(() => !name.IsAnimating);
                 await Ui.Settle();
                 Assert.Equal(word, Picture(name));

@@ -54,12 +54,6 @@ public class FlowerLife
 
     /// <summary>What it does in the header under the mouse, one after another and round again. The next visit of the mouse starts with the next one.</summary>
     public virtual IReadOnlyList<SignTurn> SignTurns => [];
-
-    /// <summary>How long the flower takes to turn into its name. 0: the rays simply go to their places.</summary>
-    public virtual double NameSeconds => 0;
-
-    /// <summary>From the flower to its name; the way back is the same. The name has its rays in the order of the flower.</summary>
-    public virtual RayStroke[] Write(RayStroke[] home, RayStroke[] name, double progress) => throw new NotSupportedException();
 }
 
 /// <summary>The daisy goes round: its tail runs along the ring, in the header the wind follows.</summary>
