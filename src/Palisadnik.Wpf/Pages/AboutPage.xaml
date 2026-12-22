@@ -1,0 +1,25 @@
+<UserControl x:Class="Palisadnik.Wpf.Pages.AboutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="0,0,8,0">
+            <!-- A long name gets smaller and is never cut. -->
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <ContentPresenter x:Name="SignPlace" Margin="0,0,16,0"/>
+                    <ContentControl x:Name="NamePlace" Focusable="False" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Viewbox>
+            <TextBlock x:Name="PurposeText" Style="{DynamicResource BodyText}" Margin="0,14,0,0"/>
+            <TextBlock x:Name="VersionText" Style="{DynamicResource NoteText}" Margin="0,4,0,0"/>
+
+            <TextBlock x:Name="StoryTitle" Style="{DynamicResource SectionText}" Margin="0,18,0,6"/>
+            <TextBlock x:Name="StoryText" Style="{DynamicResource BodyText}"/>
+            <TextBlock x:Name="FamilyText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"
+                       Text="«Палисадник» – семья небольших программ одного автора. У каждой свой цветок, а вид и движение общие."/>
+
+            <WrapPanel x:Name="LinkList" Margin="-10,14,0,0"/>
+            <TextBlock x:Name="LicenseText" Style="{DynamicResource NoteText}" Margin="0,4,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

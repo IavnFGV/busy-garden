@@ -1,0 +1,66 @@
+# Окна для Windows
+
+`Palisadnik.Wpf` даёт программе тему, шрифты, стили, окно, меню и три готовые страницы. Всё это видно в витрине:
+
+```
+dotnet run --project gallery/Palisadnik.Gallery                       окно и значок у часов
+dotnet run --project gallery/Palisadnik.Gallery -- --shot <папка>     снимки в обеих темах, без окон на экране
+```
+
+Данные в витрине выдуманные, в сеть она не ходит.
+
+## Подключить
+```csharp
+protected override void OnStartup(StartupEventArgs e)
+{
+    base.OnStartup(e);
+    var theme = Theme.Attach(this, "iris", ThemeChoice.System); // id пары из data/colors.json, один раз до первого окна
+}
+```
+
+`theme.Choose(...)` и `theme.ChoosePair(...)` меняют вид сразу во всех окнах. Выбор пользователя программа хранит сама. Высокая контрастность Windows важнее выбора.
+
+В XAML всё берётся по имени через `DynamicResource`. Ресурсы самой программы сильнее общих.
+
+| Что | Имена |
+| --- | --- |
+| Цвета | `Surface`, `Raised`, `Ink`, `Muted`, `Line`, `Accent`, `OnAccent`, `AccentText`, `Tint`, `Others`, `Hero`, `Record`, `Warning`, `WarningTint` |
+| Шрифты | `TextFont`, `NameFont`, `MonoFont`; размеры `PageSize`, `SectionSize`, `TextSize`, `NoteSize` |
+| Тексты | `PageText`, `SectionText`, `BodyText`, `NoteText`; `NumberText` – цифры ровной ширины |
+| Кнопки | Обычная без имени, `Primary`, `Quiet`, `Bare`, `Plain` |
+| Остальное | `Field`, `Choice` на подложке `ChoicePlate`, `PaletteChoice`, `SectionList`, `MessageBar`, `WarningBar`, `Icon`, `Focus` |
+
+Флажок, список, полоса хода, меню, прокрутка и подсказка получают вид сами.
+
+Onest лежит внутри библиотеки. Его лицензия сама копируется в `licenses/Onest-OFL.txt` рядом с программой: в установщик её тоже надо взять.
+
+## Окно
+```xml
+<w:PalisadnikWindow ... Title="Настройки" Width="792" Height="592" MinWidth="672" MinHeight="492">
+```
+
+- `Sign` – место цветка или значка, 34 × 34. `HeaderContent` – свои кнопки в шапке.
+- Тень лежит внутри окна: к размерам из `style/look.md` прибавляют по 32.
+- Esc и крестик закрывают окно. `HideOnClose` – только прячут; совсем закрывает `CloseForGood()`. Для окна, где Esc не нужен, – `CloseOnEscape = false`.
+- `AppearOnShow = false` – если в окно влетает цветок и своё появление лишнее.
+- На весь экран такое окно не раскрывается. Большому рабочему окну нужна обычная рамка Windows: `WindowFrame.Follow(window)` до показа. Она красит рамку в цвета темы и убирает вспышку.
+- `Animations.User = false` выключает движение окон и меню.
+
+## Значок у часов и меню
+```csharp
+var icon = new TrayIcon((canvas, size) => Draw(canvas, size, theme.IconColors), "Ирис: готов");
+var menu = new TrayMenu("Ирис") { Sign = flower };
+menu.Items = [new("Начать", Start) { Icon = sign }, new("Выйти", Shutdown) { Separated = true }];
+icon.MenuAsked += () => menu.Toggle(icon.Bounds());
+```
+
+- Картинку рисует программа, цвета `IconColors` уже подобраны под панель задач. Та же функция годится для `Window.Icon`: `IconPicture.ForWindow(draw)`; обновлять её по `theme.IconChanged`.
+- Состояние меняет `icon.Update(...)` и `menu.SetState(...)`. При выходе нужен `icon.Dispose()`, иначе значок повиснет.
+- Контекстное меню: `ContextMenus.Create(element)`, добавить `MenuItem` и открыть. Для кнопки – `ContextMenus.ForButton(button)`.
+
+## Готовые страницы
+Службы описаны в [support.md](support.md).
+
+- `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Вместо полосы можно поставить свой рисунок: `ProgressView` и событие `Progressed`.
+- `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`.
+- `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок, имя из лучей)`. Без третьего имя пишется шрифтом.

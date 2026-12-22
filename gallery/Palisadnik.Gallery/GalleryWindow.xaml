@@ -1,0 +1,41 @@
+<w:PalisadnikWindow x:Class="Palisadnik.Gallery.GalleryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:w="clr-namespace:Palisadnik.Wpf;assembly=Palisadnik.Wpf"
+        xmlns:pages="clr-namespace:Palisadnik.Wpf.Pages;assembly=Palisadnik.Wpf"
+        xmlns:local="clr-namespace:Palisadnik.Gallery"
+        Title="Витрина" Width="792" Height="592" MinWidth="672" MinHeight="492" CanHide="True">
+    <DockPanel>
+        <Border DockPanel.Dock="Left" Width="200" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="8,10">
+                <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{DynamicResource NoteText}" Margin="10,4,10,8"/>
+                <ListBox x:Name="Sections" Style="{DynamicResource SectionList}" AutomationProperties.Name="Разделы" SelectionChanged="Select">
+                    <ListBoxItem Content="Элементы"/>
+                    <ListBoxItem Content="Вид"/>
+                    <ListBoxItem AutomationProperties.Name="Обновление, есть новая версия">
+                        <DockPanel>
+                            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Fill="{DynamicResource Accent}"/>
+                            <TextBlock Text="Обновление"/>
+                        </DockPanel>
+                    </ListBoxItem>
+                    <ListBoxItem AutomationProperties.Name="Написать разработчику"><TextBlock Text="Написать разработчику" TextWrapping="Wrap"/></ListBoxItem>
+                    <ListBoxItem Content="О программе"/>
+                </ListBox>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="Pages" Margin="22,18,14,18">
+            <local:ElementsPage/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel HorizontalAlignment="Left" MinWidth="240" Margin="0,0,8,0">
+                    <TextBlock Text="Тема" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
+                    <StackPanel x:Name="Themes"/>
+                    <TextBlock Text="Цвета" Style="{DynamicResource PageText}" Margin="0,18,0,10"/>
+                    <StackPanel x:Name="Palettes"/>
+                </StackPanel>
+            </ScrollViewer>
+            <pages:UpdatePage x:Name="UpdateScreen" Margin="0,0,8,0"/>
+            <pages:FeedbackPage x:Name="FeedbackScreen" Margin="0,0,8,0"/>
+            <pages:AboutPage x:Name="AboutScreen"/>
+        </Grid>
+    </DockPanel>
+</w:PalisadnikWindow>

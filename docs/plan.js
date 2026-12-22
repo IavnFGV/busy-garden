@@ -74,7 +74,7 @@ window.PLAN = [
    2,
    3
   ],
-  "state": "work"
+  "state": "done"
  },
  {
   "n": 7,
@@ -86,7 +86,7 @@ window.PLAN = [
    5,
    6
   ],
-  "state": "wait"
+  "state": "work"
  },
  {
   "n": 8,

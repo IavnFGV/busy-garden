@@ -5,5 +5,12 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Palisadnik.Motion\Palisadnik.Motion.csproj" />
+    <ProjectReference Include="..\Palisadnik.Support\Palisadnik.Support.csproj" />
+    <!-- The licence goes with the font: inside the library and beside the program. -->
+    <Resource Include="..\..\data\fonts\Onest.ttf" Link="fonts\Onest.ttf" />
+    <Resource Include="..\..\data\fonts\OFL.txt" Link="fonts\OFL.txt" />
+    <Content Include="..\..\data\fonts\OFL.txt" Link="licenses\Onest-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="Palisadnik.Wpf.Tests" />
+    <InternalsVisibleTo Include="Palisadnik.Gallery" />
   </ItemGroup>
 </Project>

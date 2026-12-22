@@ -1,0 +1,107 @@
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Xunit;
+using Palette = Palisadnik.Motion.Data.Colors;
+
+namespace Palisadnik.Wpf.Tests;
+
+public class ThemeTests
+{
+    private static readonly string[] Names =
+        ["Surface", "Raised", "Ink", "Muted", "Line", "Record", "Warning", "WarningTint", "Accent", "OnAccent", "Tint", "Others", "AccentText", "Hero"];
+
+    [Fact]
+    public void EveryPairHasAllColorsInBothThemesAndInHighContrast() => Ui.Run(() =>
+    {
+        var all = Palette.Current.Pairs.SelectMany(pair => new[] { Theme.Colors(pair, false), Theme.Colors(pair, true) }).Append(Theme.ContrastColors());
+        foreach (var colors in all)
+        {
+            Assert.Equal(Names.Order(), colors.Keys.Cast<string>().Order());
+            Assert.All(colors.Values.Cast<SolidColorBrush>(), brush => Assert.True(brush.IsFrozen));
+        }
+    });
+
+    [Fact]
+    public void ColorsChangeInAnOpenWindow() => Ui.Run(() =>
+    {
+        if (SystemParameters.HighContrast) return; // Then Windows chooses.
+        var theme = Theme.Current!;
+        var window = Ui.Hidden(new PalisadnikWindow());
+        Color Now(string name) => ((SolidColorBrush)window.FindResource(name)).Color;
+        try
+        {
+            Assert.Equal(Theme.Color(Palette.Current.Themes.Light.Ink), ((SolidColorBrush)window.Foreground).Color);
+            theme.Choose(ThemeChoice.Dark);
+            Assert.Equal(Theme.Color(Palette.Current.Themes.Dark.Ink), ((SolidColorBrush)window.Foreground).Color);
+            theme.ChoosePair("iris");
+            Assert.Equal(Theme.Color(Palette.Current.Pair("iris").Dark.Accent), Now("Accent"));
+            Assert.Equal(Theme.Color(Palette.Current.Pair("iris").Dark.Hero!.Value), Now("Hero"));
+        }
+        finally
+        {
+            theme.ChoosePair("ink");
+            theme.Choose(ThemeChoice.Light);
+            window.Close();
+        }
+        Assert.Equal(Now("Accent"), Now("Hero")); // A pair without a color of the hero gives it the color of the rays.
+    });
+
+    [Fact]
+    public void StylesFindEverythingTheyAskFor() => Ui.Run(() =>
+    {
+        var asked = Xaml().SelectMany(file => Regex.Matches(file.Text, @"\{(?:Dynamic|Static)Resource (\w+)\}").Select(match => match.Groups[1].Value)).Distinct();
+        Assert.All(asked, name => Assert.True(Application.Current.TryFindResource(name) != null, $"нет ресурса {name}"));
+    });
+
+    [Fact]
+    public void ColorsAndSizesAreTakenByName()
+    {
+        foreach (var (name, text) in Xaml())
+        {
+            Assert.False(Regex.IsMatch(text, "\"#[0-9A-Fa-f]{6}"), $"{name}: цвет числом");
+            Assert.False(Regex.IsMatch(text, "FontSize=\"\\d|Property=\"FontSize\" Value=\"\\d|Segoe|Consolas"), $"{name}: шрифт или размер мимо data/type.json");
+        }
+    }
+
+    [Fact]
+    public void NoTextIsSmallerThanThirteen() => Ui.Run(() =>
+    {
+        foreach (var name in new[] { "PageSize", "SectionSize", "TextSize", "NoteSize" })
+            Assert.True((double)Application.Current.FindResource(name) >= 13, name);
+    });
+
+    [Theory]
+    [InlineData("regular")]
+    [InlineData("semibold")]
+    public void OnestComesFromTheLibrary(string weight) => Ui.Run(() =>
+    {
+        var face = new Typeface(Fonts.Text, FontStyles.Normal, Fonts.Weight(weight), FontStretches.Normal);
+        Assert.True(face.TryGetGlyphTypeface(out var glyphs));
+        Assert.Contains("Onest", glyphs.FamilyNames.Values);
+        Assert.Equal(Fonts.Weight(weight), glyphs.Weight);
+        Assert.All("Яё«»–", letter => Assert.True(glyphs.CharacterToGlyphMap.ContainsKey(letter)));
+    });
+
+    [Fact]
+    public void NumbersKeepTheirWidth() => Ui.Run(() =>
+    {
+        double Width(string text)
+        {
+            var block = new TextBlock { Text = text, FontFamily = Fonts.Text, FontSize = 15, Style = (Style)Application.Current.FindResource("NumberText") };
+            block.Measure(new Size(1000, 1000));
+            return block.DesiredSize.Width;
+        }
+        Assert.Equal(Width("00:00:00"), Width("11:11:11"), 3);
+    });
+
+    [Fact]
+    public void LicenceComesWithTheFont() => Ui.Run(() => Assert.Contains("SIL OPEN FONT LICENSE", Fonts.License(), StringComparison.OrdinalIgnoreCase));
+
+    private static IEnumerable<(string Name, string Text)> Xaml([CallerFilePath] string here = "") =>
+        Directory.EnumerateFiles(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "Palisadnik.Wpf"), "*.xaml", SearchOption.AllDirectories)
+            .Where(file => !file.Contains(@"\obj\")).Select(file => (Path.GetFileName(file), File.ReadAllText(file)));
+}
