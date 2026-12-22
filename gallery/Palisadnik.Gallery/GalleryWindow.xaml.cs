@@ -40,7 +40,7 @@ public partial class GalleryWindow : PalisadnikWindow
             "На витрину ставят лучшее, чтобы рассмотреть его до покупки. Здесь так же: каждый элемент виден в обеих темах и в узком окне раньше, чем он попадёт в программу.")
         {
             Links = [("Исходный код", new Uri("https://example.com/code")), ("Сообщить о проблеме", new Uri("https://example.com/issues"))],
-            Licenses = "Программа открытая, лицензия MIT.",
+            Licenses = "Программа открытая, лицензия AGPL-3.0.",
         }, new FlowerSign());
         Section = 0;
     }
