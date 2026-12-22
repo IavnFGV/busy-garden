@@ -44,6 +44,12 @@ public partial class App : Application
         Open(null);
         tray = new TrayIcon((canvas, size) => DrawIcon(canvas, size, theme.IconColors), "Палисадник · Pocket Garden");
         tray.MenuAsked += () => menu.Toggle(tray.Bounds());
+        tray.OpenAsked += () =>
+        {
+            menu.Dismiss();
+            window.Show();
+            window.Activate();
+        };
         theme.IconChanged += Dress;
     }
 
