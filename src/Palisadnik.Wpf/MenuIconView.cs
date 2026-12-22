@@ -12,7 +12,12 @@ public sealed class MenuIconView : RayView
     private FrameworkElement? owner;
     private MenuHoverMotion? motion;
     private RayStroke[] frame = [];
+    private static readonly DependencyProperty AccentBrush = DependencyProperty.Register(nameof(AccentBrush), typeof(Brush), typeof(MenuIconView),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     private bool moving, hovered;
+
+    public MenuIconView() => SetResourceReference(AccentBrush, "Accent");
+
 
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(nameof(Icon), typeof(string),
         typeof(MenuIconView), new PropertyMetadata(null, (d, _) => { var view = (MenuIconView)d; view.Reset(); view.Refresh(); }));
@@ -71,7 +76,7 @@ public sealed class MenuIconView : RayView
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         var ink = (owner as Control)?.Foreground is SolidColorBrush text ? text.Color : ColorOf(InkBrush);
         // On a filled button the flower would be lost in its own color.
-        var filled = (owner as Control)?.Background is SolidColorBrush { Opacity: > 0 } back && back.Color == Palette.Item2;
+        var filled = (owner as Control)?.Background is SolidColorBrush { Opacity: > 0 } back && back.Color == ColorOf(AccentBrush);
         Painter.Draw(dc, new Rect(RenderSize), frame, filled ? (ink, ink, ink) : Palette, ink, thinnest: 1.5);
     }
 }

@@ -92,7 +92,8 @@ public sealed class Theme
             ("Surface", common.Surface), ("Raised", common.Raised), ("Ink", common.Ink), ("Muted", common.Muted), ("Line", common.Line),
             ("Record", common.Record), ("Warning", common.Warning), ("WarningTint", common.WarningTint),
             ("Accent", own.Accent), ("OnAccent", own.OnAccent), ("Tint", own.Tint), ("Others", own.Others),
-            ("AccentText", own.AccentText), ("Hero", own.Hero ?? own.Accent));
+            ("AccentText", own.AccentText), ("Hero", own.Hero ?? own.Accent),
+            ("SignFirst", pair.Sign(dark).First), ("SignSecond", pair.Sign(dark).Second));
     }
 
     /// <summary>Colors the user has chosen in Windows.</summary>
@@ -103,6 +104,7 @@ public sealed class Theme
         foreach (var name in new[] { "Surface", "Raised", "Tint", "WarningTint" }) brushes[name] = Solid(back);
         foreach (var name in new[] { "Ink", "Muted", "Warning", "Hero" }) brushes[name] = Solid(text);
         foreach (var name in new[] { "Record", "Others", "AccentText" }) brushes[name] = Solid(link);
+        foreach (var name in new[] { "SignFirst", "SignSecond" }) brushes[name] = Solid(text);
         brushes["Accent"] = Solid(SystemColors.HighlightColor);
         brushes["OnAccent"] = Solid(SystemColors.HighlightTextColor);
         brushes["Line"] = Solid(System.Windows.Media.Color.FromArgb(0x70, text.R, text.G, text.B)); // Also lies under the text of a chosen line.

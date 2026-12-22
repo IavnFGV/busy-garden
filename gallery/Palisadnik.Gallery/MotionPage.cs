@@ -20,6 +20,24 @@ public sealed class MotionPage : ScrollViewer
         enabled.Checked += (_, _) => Animations.User = true;
         enabled.Unchecked += (_, _) => Animations.User = false;
         panel.Children.Add(enabled);
+        var open = new Button { Content = "Открыть окно", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+        Sign.SetIcon(open, "settings");
+        PalisadnikWindow? demo = null;
+        open.Click += (_, _) =>
+        {
+            if (demo == null)
+            {
+                demo = new PalisadnikWindow { Title = "Полёт окна", Width = 400, Height = 240,
+                    Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Sign = new FlowerSign(), Content = new TextBlock { Text = "Закройте окно, чтобы увидеть обратный полёт." } };
+                demo.Closed += (_, _) => demo = null;
+            }
+            demo.OpenFrom(open);
+        };
+        panel.Children.Add(open);
+        var fix = new Button { Content = "Исправить слово", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+        fix.Click += (_, _) => TextHint.Show(new Rect(fix.PointToScreen(new Point()), fix.PointToScreen(new Point(fix.ActualWidth, fix.ActualHeight))), "ghbdtn", "привет");
+        panel.Children.Add(fix);
         foreach (var (id, name, hero) in new[] { ("iris", "Ирис", (2, 1)), ("daisy", "Ромашка", (0, 0)) })
         {
             var flower = Flower.Get(id);

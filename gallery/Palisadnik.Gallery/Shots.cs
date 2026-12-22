@@ -25,6 +25,9 @@ internal sealed class Shots(Theme theme, string folder)
             var name = choice == ThemeChoice.Dark ? "dark" : "light";
             foreach (var small in new[] { false, true }) await Windows(name + (small ? "-small" : ""), small);
             await Menus(name);
+            Card(TextHint.Preview("ghbdtn", "привет", 0), $"hint-start-{name}");
+            Card(TextHint.Preview("ghbdtn", "привет", .5), $"hint-middle-{name}");
+            Card(TextHint.Preview("ghbdtn", "привет", 1), $"hint-end-{name}");
         }
     }
 
