@@ -71,6 +71,7 @@ var icon = new TrayIcon((canvas, size) => Draw(canvas, size, theme.IconColors), 
 var menu = new TrayMenu("Ирис") { Sign = new FlowerSign() };
 menu.Items = [new("Начать", Start) { Icon = "start" }, new("Выйти", Shutdown) { Separated = true }];
 icon.MenuAsked += () => menu.Toggle(icon.Bounds());
+icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; // двойной щелчок
 ```
 
 - Картинку рисует программа, цвета `IconColors` уже подобраны под панель задач. Та же функция годится для `Window.Icon`: `IconPicture.ForWindow(draw)`; обновлять её по `theme.IconChanged`.

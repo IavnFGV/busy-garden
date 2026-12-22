@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace Palisadnik.Wpf;
 
-/// <summary>The icon near the clock. The program gives the picture and the words, a click asks for the menu.</summary>
+/// <summary>The icon near the clock. The program gives the picture and the words. A click asks for the menu, a double click for the main window.</summary>
 public sealed class TrayIcon : IDisposable
 {
     private const int Callback = 0x8001, ContextMenu = 0x7B, Selected = 0x400, KeySelected = 0x401;
@@ -16,11 +16,14 @@ public sealed class TrayIcon : IDisposable
     private DrawIcon draw;
     private string tip;
     private IntPtr icon;
-    private long clicked;
+    private readonly TrayClicks clicks = new(GetDoubleClickTime());
     private bool disposed;
 
     /// <summary>A left or a right click, or a key. Both open the same menu.</summary>
     public event Action? MenuAsked;
+
+    /// <summary>A double click: the main window. The menu of the first click is already open or on its way, so close it with TrayMenu.Dismiss().</summary>
+    public event Action? OpenAsked;
 
     /// <param name="tip">Shown under the mouse: the name of the program and what it is doing.</param>
     public TrayIcon(DrawIcon draw, string tip)
@@ -106,11 +109,12 @@ public sealed class TrayIcon : IDisposable
             handled = true;
             switch ((int)data & 0xFFFF)
             {
-                case Selected or KeySelected:
-                    // A double click is one wish, not two.
-                    var now = Environment.TickCount64;
-                    if (now - clicked > GetDoubleClickTime()) MenuAsked?.Invoke();
-                    clicked = now;
+                case Selected:
+                    if (clicks.Mouse(Environment.TickCount64)) OpenAsked?.Invoke();
+                    else MenuAsked?.Invoke();
+                    break;
+                case KeySelected:
+                    if (clicks.Key(Environment.TickCount64)) MenuAsked?.Invoke();
                     break;
                 case ContextMenu:
                     MenuAsked?.Invoke();
