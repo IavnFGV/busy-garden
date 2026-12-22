@@ -4,6 +4,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\Tongue.cs" />
     <ProjectReference Include="..\Palisadnik.Motion\Palisadnik.Motion.csproj" />
     <ProjectReference Include="..\Palisadnik.Support\Palisadnik.Support.csproj" />
     <!-- The licence goes with the font: inside the library and beside the program. -->

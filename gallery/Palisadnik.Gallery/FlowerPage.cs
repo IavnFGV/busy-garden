@@ -19,35 +19,43 @@ public sealed class FlowerPage : ScrollViewer
         Content = panel;
 
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var enabled = new CheckBox { Content = "Анимация", VerticalAlignment = VerticalAlignment.Center };
+        var enabled = new CheckBox { Content = Speech.Of("Анимация", "Animation"), VerticalAlignment = VerticalAlignment.Center };
         enabled.Checked += (_, _) => Animations.User = true;
         enabled.Unchecked += (_, _) => Animations.User = false;
         IsVisibleChanged += (_, _) => enabled.IsChecked = Animations.User;
         DockPanel.SetDock(enabled, Dock.Right);
         top.Children.Add(enabled);
-        top.Children.Add(Words(flower.Name, "PageText"));
+        top.Children.Add(Words(flower.Title, "PageText"));
         panel.Children.Add(top);
 
-        Add(panel, "В шапке и название", "Наведите мышь на цветок. Кнопка складывает из него название.");
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        var word = new NameView { Text = flower.Name, Width = 170, Height = 54, Margin = new Thickness(8, 0, 8, 0) };
+        Add(panel, Speech.Of("В шапке и название", "In the header and as a name"), Speech.Of("Наведите мышь на цветок. Кнопка складывает из него название, русское и английское.", "Point at the flower. The button makes the name out of it, in Russian and in English."));
+        // Both languages at once: the author approves the two names together.
+        var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         row.Children.Add(new FlowerSign { BloomOnHover = true, Width = 72, Height = 72 });
-        row.Children.Add(word);
-        row.Children.Add(Button("Сложить название", word.Animate));
+        var names = new StackPanel();
+        foreach (var name in new[] { flower.Name, flower.English })
+        {
+            var word = new NameView { Text = name, Width = 170, Height = 54, Margin = new Thickness(8, 4, 8, 4) };
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Children.Add(word);
+            line.Children.Add(Button(Speech.Of("Сложить название", "Make the name"), word.Animate));
+            names.Children.Add(line);
+        }
+        row.Children.Add(names);
         panel.Children.Add(row);
 
-        Add(panel, "Полёт окна", "Значок летит в шапку, при закрытии – обратно.");
+        Add(panel, Speech.Of("Полёт окна", "Flight of a window"), Speech.Of("Значок летит в шапку, при закрытии – обратно.", "The icon flies to the header, and back when the window closes."));
         PalisadnikWindow? demo = null;
         Button open = null!;
-        open = Button("Открыть окно", () =>
+        open = Button(Speech.Of("Открыть окно", "Open a window"), () =>
         {
             if (demo == null)
             {
                 demo = new PalisadnikWindow
                 {
-                    Title = "Полёт окна", Width = 400, Height = 240, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Title = Speech.Of("Полёт окна", "Flight of a window"), Width = 400, Height = 240, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     Sign = new FlowerSign { BloomOnHover = true },
-                    Content = new TextBlock { Text = "Закройте окно, чтобы увидеть обратный полёт.", Margin = new Thickness(22), TextWrapping = TextWrapping.Wrap },
+                    Content = new TextBlock { Text = Speech.Of("Закройте окно, чтобы увидеть обратный полёт.", "Close the window to see the flight back."), Margin = new Thickness(22), TextWrapping = TextWrapping.Wrap },
                 };
                 RayView.SetFlower(demo, flower);
                 Paint(demo, flower);
@@ -60,18 +68,18 @@ public sealed class FlowerPage : ScrollViewer
 
         if (flower.Id == "iris")
         {
-            Add(panel, "Сцена программы: черновик", "Подсказка у исправленного слова. Рисует её сама программа, здесь только проба.");
+            Add(panel, Speech.Of("Сцена программы: черновик", "Scene of the program: a draft"), Speech.Of("Подсказка у исправленного слова. Рисует её сама программа, здесь только проба.", "A hint near the corrected word. The program draws it itself, this is only a try."));
             Button fix = null!;
-            fix = Button("Исправить слово", () => TextHint.Show(new Rect(fix.PointToScreen(new Point()),
+            fix = Button(Speech.Of("Исправить слово", "Correct a word"), () => TextHint.Show(new Rect(fix.PointToScreen(new Point()),
                 fix.PointToScreen(new Point(fix.ActualWidth, fix.ActualHeight))), "ghbdtn", "привет"));
             panel.Children.Add(fix);
         }
 
-        Add(panel, "Значки", "Под мышью значок собирается в цветок и возвращается, когда мышь ушла.");
+        Add(panel, Speech.Of("Значки", "Icons"), Speech.Of("Под мышью значок собирается в цветок и возвращается, когда мышь ушла.", "Under the mouse an icon gathers into the flower and comes back when the mouse is gone."));
         var icons = new WrapPanel();
         foreach (var icon in Icons.All)
         {
-            var button = new Button { Content = icon.Name, Margin = new Thickness(0, 0, 6, 6) };
+            var button = new Button { Content = icon.Title, Margin = new Thickness(0, 0, 6, 6) };
             Sign.SetIcon(button, icon.Id);
             icons.Children.Add(button);
         }

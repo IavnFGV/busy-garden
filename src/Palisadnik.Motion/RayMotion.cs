@@ -33,12 +33,12 @@ public sealed class RayMotion
         _ => true,
     };
 
-    public string? Reason => !user ? "Анимация выключена в настройках."
-        : !system ? "Анимация выключена в системе."
+    public string? Reason => !user ? Tongue.Of("Анимация выключена в настройках.", "Animation is off in settings.")
+        : !system ? Tongue.Of("Анимация выключена в системе.", "Animation is off in Windows.")
         : load switch
         {
-            RayLoad.NoFlowers => "Компьютер не успевает рисовать, поэтому цветки стоят.",
-            RayLoad.NoWaves => "Компьютер не успевает рисовать, поэтому цветки и волны стоят.",
+            RayLoad.NoFlowers => Tongue.Of("Компьютер не успевает рисовать, поэтому цветки стоят.", "The computer cannot keep up, so the flowers stand still."),
+            RayLoad.NoWaves => Tongue.Of("Компьютер не успевает рисовать, поэтому цветки и волны стоят.", "The computer cannot keep up, so the flowers and waves stand still."),
             _ => null,
         };
 

@@ -41,6 +41,7 @@ public sealed class Theme
     /// <param name="pair">Id of the colors; without it the flower has its own.</param>
     public static Theme Attach(Application app, string flower, string? pair = null, ThemeChoice choice = ThemeChoice.System)
     {
+        Speech.EnsureChosen();
         Animations.EnsureInitialized();
         if (Current != null) throw new InvalidOperationException("The theme is already attached.");
         var theme = Current = new Theme(app.Resources, pair ?? Flower.Get(flower).Pair ?? flower, choice) { Flower = Flower.Get(flower) };

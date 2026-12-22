@@ -1,6 +1,8 @@
 {
   "id": "daisy",
   "name": "Ромашка",
+  "english": "Daisy",
+  "englishHero": [4, 0],
   "pair": "ink",
   "hero": "stem",
   "ring": {

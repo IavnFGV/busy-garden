@@ -1,7 +1,9 @@
 {
   "id": "iris",
   "name": "Ирис",
+  "english": "Iris",
   "nameHero": [2, 1],
+  "englishHero": [2, 1],
   "hero": "lines",
   "box": { "center": [100, 106], "radius": 80 },
   "width": 6,

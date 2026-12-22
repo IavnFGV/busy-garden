@@ -3,6 +3,7 @@
     <TargetFramework>net8.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\Tongue.cs" />
     <EmbeddedResource Include="..\..\data\*.json" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\data\flowers\*.json" LogicalName="flowers/%(Filename)%(Extension)" />
   </ItemGroup>

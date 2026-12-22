@@ -17,7 +17,7 @@ public sealed record AboutInfo(string Name, string Purpose, BuildVersion Version
     public string Licenses { get; init; } = "";
 }
 
-/// <summary>«Имя · Палисадник», the version and why the program is called so.</summary>
+/// <summary>«Ирис · Палисадник» or Pocket Iris, the version and why the program is called so.</summary>
 public partial class AboutPage : UserControl
 {
     /// <summary>The flower beside the name; the name is as large as data/type.json says for it.</summary>
@@ -35,14 +35,16 @@ public partial class AboutPage : UserControl
         SignPlace.Content = sign;
         SignPlace.Visibility = sign != null ? Visibility.Visible : Visibility.Collapsed;
         NamePlace.Content = name ?? Written(info.Name);
-        var full = info.Name == Family ? Family : $"{info.Name} · {Family}";
+        var full = !Speech.Russian ? $"Pocket {info.Name}" : info.Name == Family ? Family : $"{info.Name} · {Family}";
+        // The first word is the same for all: only the name itself is made of rays.
+        FamilyWord.Visibility = Speech.Russian ? Visibility.Collapsed : Visibility.Visible;
         AutomationProperties.SetName(NamePlace, full);
         PurposeText.Text = info.Purpose;
-        VersionText.Text = $"{full}. Версия {UpdatePage.Title(info.Version)}";
-        StoryTitle.Text = $"Почему «{info.Name}»";
+        VersionText.Text = Speech.Of($"{full}. Версия {UpdatePage.Title(info.Version)}", $"{full}. Version {UpdatePage.Title(info.Version)}");
+        StoryTitle.Text = Speech.Of($"Почему «{info.Name}»", $"Why {full}");
         StoryText.Text = info.Story;
         StoryTitle.Visibility = StoryText.Visibility = info.Story != "" ? Visibility.Visible : Visibility.Collapsed;
-        LicenseText.Text = $"{info.Licenses} Шрифт Onest, лицензия SIL OFL.".Trim();
+        LicenseText.Text = Speech.Of($"{info.Licenses} Шрифт Onest, лицензия SIL OFL.", $"{info.Licenses} Onest font, SIL OFL licence.").Trim();
         LinkList.Children.Clear();
         foreach (var (text, address) in info.Links)
         {

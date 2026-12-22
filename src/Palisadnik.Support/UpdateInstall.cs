@@ -171,12 +171,12 @@ public sealed class UpdateInstall(AppInfo app, Journal journal, bool demo)
 
     private UpdateException Failure(string? kind) => kind switch
     {
-        "OtherCopy" => new(kind, app.OtherCopyMessage ?? "Из этой папки работает ещё одна копия программы. Закройте её и попробуйте снова."),
-        "VerifyBeforeLaunch" => new(kind, "Установщик изменился после скачивания или его нельзя прочитать. Скачайте его ещё раз."),
-        "Launch" => new(kind, "Windows не запустила установщик. Можно скачать его в браузере."),
-        "NotInstalled" => new(kind, "Эту копию можно обновить вручную."),
-        "WindowExit" => new(kind, app.WindowExitMessage ?? "Программа не успела закрыться. Попробуйте обновиться вручную."),
-        "Install" => new(kind, "Установщик не завершил обновление. Скачайте и запустите его вручную."),
-        _ => new("Worker", "Не удалось запустить обновление. Можно скачать установщик в браузере."),
+        "OtherCopy" => new(kind, app.OtherCopyMessage ?? Tongue.Of("Из этой папки работает ещё одна копия программы. Закройте её и попробуйте снова.", "Another copy of the program is running from this folder. Close it and try again.")),
+        "VerifyBeforeLaunch" => new(kind, Tongue.Of("Установщик изменился после скачивания или его нельзя прочитать. Скачайте его ещё раз.", "The installer has changed since the download or cannot be read. Download it again.")),
+        "Launch" => new(kind, Tongue.Of("Windows не запустила установщик. Можно скачать его в браузере.", "Windows did not start the installer. You can download it in the browser.")),
+        "NotInstalled" => new(kind, Tongue.Of("Эту копию можно обновить вручную.", "This copy can be updated by hand.")),
+        "WindowExit" => new(kind, app.WindowExitMessage ?? Tongue.Of("Программа не успела закрыться. Попробуйте обновиться вручную.", "The program did not close in time. Try to update by hand.")),
+        "Install" => new(kind, Tongue.Of("Установщик не завершил обновление. Скачайте и запустите его вручную.", "The installer did not finish the update. Download and run it by hand.")),
+        _ => new("Worker", Tongue.Of("Не удалось запустить обновление. Можно скачать установщик в браузере.", "Could not start the update. You can download the installer in the browser.")),
     };
 }

@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using Palisadnik.Support;
+using Palisadnik.Wpf;
 
 namespace Palisadnik.Gallery;
 
@@ -26,7 +27,8 @@ internal static class Invented
                 new
                 {
                     draft = false, prerelease = false, tag_name = version.Tag, published_at = "2026-12-18T10:00:00Z",
-                    body = "## Новое\n- Окна открываются быстрее и не мелькают в тёмной теме\n- Меню у часов можно пройти стрелками\n- Цвета меняются сразу во всех окнах, перезапускать программу не нужно\n\n## Исправлено\n- Длинные названия больше не обрезаются",
+                    body = Speech.Of("## Новое\n- Окна открываются быстрее и не мелькают в тёмной теме\n- Меню у часов можно пройти стрелками\n- Цвета меняются сразу во всех окнах, перезапускать программу не нужно\n\n## Исправлено\n- Длинные названия больше не обрезаются",
+                        "## New\n- Windows open faster and do not flash in the dark theme\n- The menu near the clock can be used with the arrow keys\n- Colors change in all windows at once, no restart is needed\n\n## Fixed\n- Long names are no longer cut"),
                     assets = new[] { new { name = $"Gallery-{version.Tag[1..]}-win-x64-setup.exe", state = "uploaded" } },
                 },
             });

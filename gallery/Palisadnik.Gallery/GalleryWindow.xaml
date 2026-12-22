@@ -4,22 +4,22 @@
         xmlns:w="clr-namespace:Palisadnik.Wpf;assembly=Palisadnik.Wpf"
         xmlns:pages="clr-namespace:Palisadnik.Wpf.Pages;assembly=Palisadnik.Wpf"
         xmlns:local="clr-namespace:Palisadnik.Gallery"
-        Title="Палисадник" Width="792" Height="592" MinWidth="672" MinHeight="492" CanHide="True">
+        Title="{w:Say 'Палисадник', 'Pocket Garden'}" Width="792" Height="592" MinWidth="672" MinHeight="492" CanHide="True">
     <DockPanel>
         <Border DockPanel.Dock="Left" Width="200" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
             <DockPanel Margin="8,10">
                 <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{DynamicResource NoteText}" Margin="10,4,10,8"/>
-                <ListBox x:Name="Sections" Style="{DynamicResource SectionList}" AutomationProperties.Name="Разделы" SelectionChanged="Select">
-                    <ListBoxItem Content="Элементы"/>
-                    <ListBoxItem Content="Вид"/>
-                    <ListBoxItem AutomationProperties.Name="Обновление, есть новая версия">
+                <ListBox x:Name="Sections" Style="{DynamicResource SectionList}" AutomationProperties.Name="{w:Say 'Разделы', 'Sections'}" SelectionChanged="Select">
+                    <ListBoxItem Content="{w:Say 'Элементы', 'Elements'}"/>
+                    <ListBoxItem Content="{w:Say 'Вид', 'Look'}"/>
+                    <ListBoxItem AutomationProperties.Name="{w:Say 'Обновление, есть новая версия', 'Update, there is a new version'}">
                         <DockPanel>
                             <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Fill="{DynamicResource Accent}"/>
-                            <TextBlock Text="Обновление"/>
+                            <TextBlock Text="{w:Say 'Обновление', 'Update'}"/>
                         </DockPanel>
                     </ListBoxItem>
-                    <ListBoxItem AutomationProperties.Name="Написать разработчику"><TextBlock Text="Написать разработчику" TextWrapping="Wrap"/></ListBoxItem>
-                    <ListBoxItem Content="О программе"/>
+                    <ListBoxItem AutomationProperties.Name="{w:Say 'Написать разработчику', 'Write to the developer'}"><TextBlock Text="{w:Say 'Написать разработчику', 'Write to the developer'}" TextWrapping="Wrap"/></ListBoxItem>
+                    <ListBoxItem Content="{w:Say 'О программе', 'About'}"/>
                 </ListBox>
             </DockPanel>
         </Border>
@@ -27,9 +27,11 @@
             <local:ElementsPage/>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel HorizontalAlignment="Left" MinWidth="240" Margin="0,0,8,0">
-                    <TextBlock Text="Тема" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{w:Say 'Тема', 'Theme'}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
                     <StackPanel x:Name="Themes"/>
-                    <TextBlock Text="Цвета" Style="{DynamicResource PageText}" Margin="0,18,0,10"/>
+                    <TextBlock Text="{w:Say 'Язык', 'Language'}" Style="{DynamicResource PageText}" Margin="0,18,0,10"/>
+                    <StackPanel x:Name="Languages"/>
+                    <TextBlock Text="{w:Say 'Цвета', 'Colors'}" Style="{DynamicResource PageText}" Margin="0,18,0,10"/>
                     <StackPanel x:Name="Palettes"/>
                 </StackPanel>
             </ScrollViewer>

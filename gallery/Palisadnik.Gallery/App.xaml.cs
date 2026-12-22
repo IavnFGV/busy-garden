@@ -24,14 +24,27 @@ public partial class App : Application
             return;
         }
 
-        var window = new GalleryWindow(theme) { HideOnClose = true };
-        var menu = Menu(window, Shutdown);
-        tray = new TrayIcon((canvas, size) => DrawIcon(canvas, size, theme.IconColors), "Палисадник: открыт");
-        tray.MenuAsked += () => menu.Toggle(tray.Bounds());
+        GalleryWindow window = null!;
+        TrayMenu menu = null!;
         void Dress() => window.Icon = IconPicture.ForWindow((canvas, size) => DrawIcon(canvas, size, theme.IconColors));
+        void Open(GalleryWindow? old)
+        {
+            window = new GalleryWindow(theme) { HideOnClose = true };
+            menu = Menu(window, Shutdown);
+            window.Retold += () => Open(window);
+            if (old != null)
+            {
+                (window.WindowStartupLocation, window.Left, window.Top, window.Width, window.Height) = (WindowStartupLocation.Manual, old.Left, old.Top, old.Width, old.Height);
+                window.Section = old.Section;
+            }
+            Dress();
+            window.Show();
+            old?.CloseForGood();
+        }
+        Open(null);
+        tray = new TrayIcon((canvas, size) => DrawIcon(canvas, size, theme.IconColors), "Палисадник · Pocket Garden");
+        tray.MenuAsked += () => menu.Toggle(tray.Bounds());
         theme.IconChanged += Dress;
-        Dress();
-        window.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -47,15 +60,15 @@ public partial class App : Application
             window.Show();
             window.Activate();
         }
-        var menu = new TrayMenu("Палисадник") { Sign = new BirdhouseSign(), Unwatched = Environment.GetCommandLineArgs().Contains("--shot") };
-        menu.SetState("Образец работы · 12:07", "Окно можно спрятать, работа идёт дальше");
+        var menu = new TrayMenu(Speech.Of("Палисадник", "Pocket Garden")) { Sign = new BirdhouseSign(), Unwatched = Environment.GetCommandLineArgs().Contains("--shot") };
+        menu.SetState(Speech.Of("Образец работы · 12:07", "Sample work · 12:07"), Speech.Of("Окно можно спрятать, работа идёт дальше", "You can hide the window, the work goes on"));
         menu.Items =
         [
-            new("Остановить", () => menu.SetState(null)) { Icon = "stop" },
-            new("Открыть Палисадник", Open) { Icon = "open-file" },
-            new("Недоступное действие", Open) { Icon = "add", Enabled = false },
-            new("Настройки", Open) { Icon = "settings", Dot = "есть новая версия" },
-            new("Выйти", exit) { Separated = true },
+            new(Speech.Of("Остановить", "Stop"), () => menu.SetState(null)) { Icon = "stop" },
+            new(Speech.Of("Открыть Палисадник", "Open Pocket Garden"), Open) { Icon = "open-file" },
+            new(Speech.Of("Недоступное действие", "Disabled action"), Open) { Icon = "add", Enabled = false },
+            new(Speech.Of("Настройки", "Settings"), Open) { Icon = "settings", Dot = Speech.Of("есть новая версия", "there is a new version") },
+            new(Speech.Of("Выйти", "Exit"), exit) { Separated = true },
         ];
         return menu;
     }
