@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Motion;
@@ -36,13 +37,25 @@ public static class HeaderBloom
 
 public static class MenuIconMorph
 {
-    public static RayStroke[] Frame(Flower flower, MenuIcon icon, double progress, RayMotion? policy = null, int count = MenuIconShape.BodyCount)
+    private static readonly ConcurrentDictionary<(Flower, MenuIcon, int), RayStroke[]> Shapes = new();
+
+    private static RayStroke[] Shape(Flower flower, MenuIcon icon, int count)
     {
         var home = RaySignShape.Of(flower, count);
         var template = MenuIconShape.Strokes(icon);
         var shape = Enumerable.Range(0, count).Select(i => template[(int)((long)i * MenuIconShape.BodyCount / count)]).Append(template[^1]).ToArray();
+        // A ring goes around like the outlines of the icons do, ray after ray; a flower of lines does not.
+        if (flower.Ring is null) return RayPairs.Order(home, shape);
         var hero = Array.FindIndex(home, r => r.Hero);
         (shape[hero], shape[^1]) = (shape[^1], shape[hero]);
+        return shape;
+    }
+
+    public static RayStroke[] Frame(Flower flower, MenuIcon icon, double progress, RayMotion? policy = null, int count = MenuIconShape.BodyCount)
+    {
+        var home = RaySignShape.Of(flower, count);
+        var shape = Shapes.GetOrAdd((flower, icon, count), key => Shape(key.Item1, key.Item2, key.Item3));
+        var hero = Array.FindIndex(home, r => r.Hero);
         var p = MotionEase.At("menu-morph", policy?.Allows(RayRole.Morph) == false ? 1 : progress);
         var frame = home.Select((ray, i) => RaySignShape.Blend(shape[i], ray, p)).ToArray();
         var r = home[hero];

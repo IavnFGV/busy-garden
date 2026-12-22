@@ -35,11 +35,17 @@ public static class RaySignShape
         var icon = flower.Icons.FirstOrDefault(item => size <= item.UpTo) ?? flower.Icons[^1];
         var home = Of(flower, count);
         var rays = RayLines.Cut(icon.Lines, icon.Box, icon.Width, count + 1).Select(ray => new RayStroke(ray)).ToArray();
+        if (flower.Ring is null) return RayPairs.Order(home, rays);
         var hero = Array.FindIndex(rays, ray => ray.Hero);
         var target = Array.FindIndex(home, ray => ray.Hero);
         (rays[hero], rays[target]) = (rays[target], rays[hero]);
         return rays;
     }
+
+    /// <summary>The name of the program from the rays of its flower. The word needs a hero stroke.</summary>
+    public static RayStroke[] Name(Flower flower, RayWord word, int count) =>
+        RayPairs.Order(Of(flower, count), word.Rays(count + 1).Select(ray => new RayStroke(ray)).ToArray());
+
     public static double Mix(double a, double b, double p) => a + (b - a) * p;
     public static double Turn(double source, double to)
     {
