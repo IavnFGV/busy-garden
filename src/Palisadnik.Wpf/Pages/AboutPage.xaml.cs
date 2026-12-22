@@ -1,7 +1,5 @@
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using Palisadnik.Motion.Data;
 using Palisadnik.Support;
 
@@ -28,17 +26,15 @@ public partial class AboutPage : UserControl
     public AboutPage() => InitializeComponent();
 
     /// <param name="sign">The flower of the program, a view of its own for this page.</param>
-    /// <param name="name">The name in letters of rays. Without it the page writes the name in the font.</param>
-    public void Connect(AboutInfo info, FrameworkElement? sign = null, FrameworkElement? name = null)
+    public void Connect(AboutInfo info, FrameworkElement? sign = null)
     {
         if (sign != null) (sign.Width, sign.Height) = (SignSize, SignSize);
         SignPlace.Content = sign;
         SignPlace.Visibility = sign != null ? Visibility.Visible : Visibility.Collapsed;
-        NamePlace.Content = name ?? Written(info.Name);
         var full = !Speech.Russian ? $"Pocket {info.Name}" : info.Name == Family ? Family : $"{info.Name} · {Family}";
-        // The first word is the same for all: only the name itself is made of rays.
-        FamilyWord.Visibility = Speech.Russian ? Visibility.Collapsed : Visibility.Visible;
-        AutomationProperties.SetName(NamePlace, full);
+        var mark = TypeScale.Current.Wordmark;
+        (NameText.Text, NameText.FontFamily, NameText.FontWeight, NameText.FontSize) =
+            (Speech.Russian ? info.Name : full, Fonts.Name, Fonts.Weight(mark.Weight), mark.Size / mark.Sign * SignSize);
         PurposeText.Text = info.Purpose;
         VersionText.Text = Speech.Of($"{full}. Версия {UpdatePage.Title(info.Version)}", $"{full}. Version {UpdatePage.Title(info.Version)}");
         StoryTitle.Text = Speech.Of($"Почему «{info.Name}»", $"Why {full}");
@@ -53,13 +49,5 @@ public partial class AboutPage : UserControl
             link.Click += (_, _) => UpdatePage.Open(address);
             LinkList.Children.Add(link);
         }
-    }
-
-    private static TextBlock Written(string name)
-    {
-        var mark = TypeScale.Current.Wordmark;
-        var text = new TextBlock { FontWeight = Fonts.Weight(mark.Weight), FontFamily = Fonts.Name };
-        text.Inlines.Add(new Run(name) { FontSize = mark.Size / mark.Sign * SignSize });
-        return text;
     }
 }

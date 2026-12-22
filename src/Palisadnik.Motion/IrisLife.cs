@@ -83,26 +83,4 @@ public sealed class IrisLife : FlowerLife
         }
         return home;
     }
-
-    public override double NameSeconds => Timings.Get("hero-run").Seconds;
-
-    /// <summary>The hero runs along the line as a text cursor, the rays lie down behind it as letters. Then it takes its own place in the word.</summary>
-    public override RayStroke[] Write(RayStroke[] home, RayStroke[] name, double progress)
-    {
-        const double fly = .18, arrive = .8;
-        if (progress <= 0) return home;
-        if (progress >= 1) return name;
-        var (left, right) = (name.Min(ray => ray.X) - .3, name.Max(ray => ray.X) + .3);
-        return home.Select((ray, i) =>
-        {
-            RayStroke Cursor(double x) => ray with { X = x, Y = 0, Angle = Math.PI / 2, Half = 1.02, Bend = 0 };
-            if (ray.Hero)
-                return progress < fly ? RaySignShape.Blend(ray, Cursor(left), RaySignShape.Smooth(progress / fly))
-                    : progress < arrive ? Cursor(RaySignShape.Mix(left, right, MotionEase.At("hero-run", (progress - fly) / (arrive - fly))))
-                    : RaySignShape.Blend(Cursor(right), name[i], RaySignShape.Smooth((progress - arrive) / (1 - arrive)));
-            // A ray leaves early enough to lie down just when the cursor has passed its place.
-            var place = (name[i].X - left) / (right - left);
-            return RaySignShape.Blend(ray, name[i], RaySignShape.Smooth((progress - .04 - .5 * place) / .3));
-        }).ToArray();
-    }
 }

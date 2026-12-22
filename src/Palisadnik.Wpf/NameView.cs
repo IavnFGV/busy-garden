@@ -8,82 +8,88 @@ using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Wpf;
 
-public sealed class NameView : RayView
+/// <summary>The flower and the name beside it in the common font. The name slides out of the flower and back.</summary>
+public class NameView : RayView
 {
-    private NameMotion? motion;
-    private RayStroke[] frame = [];
-    private RayStroke[] target = [];
-    private RayStroke[] whole = [];
-    private RayWord? word;
+    private const double Gap = 1.12;
+    private double progress = 1, last;
 
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(NameView),
-        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsMeasure, (d, _) => ((NameView)d).Rebuild()));
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender,
+            (d, _) => AutomationProperties.SetName(d, ((NameView)d).Text)));
     public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
-    private (int Letter, int Stroke)? hero;
 
-    /// <summary>The letter and its stroke, from 0. Without it the flower says it for its own name, otherwise it is the first stroke of one line.</summary>
-    public (int Letter, int Stroke)? Hero { get => hero; set { hero = value; Rebuild(); } }
-    public NameView() => SizeChanged += (_, _) => Refresh();
-
-    private void Rebuild()
-    {
-        AutomationProperties.SetName(this, Text);
-        Reset();
-        Refresh();
-    }
-
-    private static (int, int)? FirstHero(string text)
-    {
-        for (var i = 0; i < text.Length; i++)
-        {
-            if (text[i] == ' ') continue;
-            var strokes = Letters.Current.Get(text[i]).Strokes();
-            for (var k = 0; k < strokes.Count; k++)
-                if (strokes[k].Count == 1) return (i, k);
-        }
-        return null;
-    }
-
-    /// <summary>The flower stands here instead of the name.</summary>
+    /// <summary>Only the flower stands here, the name is hidden.</summary>
     public bool Folded { get; private set; }
 
-    /// <summary>The flower turns into the name.</summary>
-    public void Animate()
+    /// <summary>The name comes out of the flower.</summary>
+    public void Animate() => Turn(false);
+
+    /// <summary>The name hides in the flower. In the middle of the way both go on from where they are.</summary>
+    public void Fold() => Turn(true);
+
+    private void Turn(bool folded)
     {
-        if (Flower is not { } flower || target.Length == 0) return;
-        motion ??= new NameMotion(flower, Count, target, Folded, Policy);
-        motion.Turn(false, Now);
-        Folded = false;
+        if (Folded == folded) return;
+        if (!Moving(Now)) last = Now;
+        Folded = folded;
         Refresh();
     }
 
-    /// <summary>The way back: the name turns into the flower. In the middle of the way both go on from where they are.</summary>
-    public void Fold()
-    {
-        if (Flower is not { } flower || target.Length == 0 || Folded) return;
-        motion ??= new NameMotion(flower, Count, target, Folded, Policy);
-        motion.Turn(true, Now);
-        Folded = true;
-        Refresh();
-    }
-
-    protected override void Reset()
-    {
-        motion = null;
-        whole = [];
-        word = null;
-        frame = target = Flower is { } flower && !string.IsNullOrEmpty(Text)
-            ? RaySignShape.Name(flower, word = Letters.Current.Word(Text, Hero ?? (flower.HeroOf(Text) ?? FirstHero(Text))), Count) : [];
-        if (Folded && Flower is { } own) frame = RaySignShape.Of(own, Count);
-        if (word != null) whole = word.Whole().Select(ray => new RayStroke(ray)).ToArray();
-    }
+    protected override void OnConnected() => last = Now;
+    protected override void Reset() => progress = Folded ? 0 : 1;
 
     protected override void UpdateFrame(double now)
     {
-        if (motion != null) frame = motion.Frame(now);
+        if (!Animations.Allowed) { Reset(); return; }
+        var step = Math.Clamp(now - last, 0, .05) / Timings.Get("hover").Seconds; // A late frame must not make the name jump.
+        last = now;
+        progress = Math.Clamp(progress + (Folded ? -step : step), 0, 1);
     }
 
-    protected override bool Moving(double now) => AvailableDiameter >= TypeScale.Current.Wordmark.Smallest && motion?.Moving(now) == true;
+    protected override bool Moving(double now) => Animations.Allowed && progress != (Folded ? 0 : 1);
+
+    /// <summary>The sign at rest. Another sign than a flower draws itself here.</summary>
+    protected virtual void DrawSign(DrawingContext canvas, Rect box)
+    {
+        if (Flower is not { } flower) return;
+        box.Inflate(-box.Width * .12, -box.Height * .12); // Place for the stem, the same as in FlowerSign.
+        Painter.Draw(canvas, box, RaySignShape.Of(flower, Count), Palette);
+    }
+
+    private FormattedText Words(double height)
+    {
+        var mark = TypeScale.Current.Wordmark;
+        return new(Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            new Typeface(Fonts.Name, FontStyles.Normal, Fonts.Weight(mark.Weight), FontStretches.Normal),
+            Math.Max(1, height * mark.Size / mark.Sign), new SolidColorBrush(ColorOf(InkBrush)), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var height = Math.Min(availableSize.Height, TypeScale.Current.Wordmark.Size);
+        return new(Math.Min(availableSize.Width, height * Gap + Words(height).Width), height);
+    }
+
+    protected override void OnRender(DrawingContext canvas)
+    {
+        base.OnRender(canvas);
+        if (ActualHeight <= 0 || ActualWidth <= 0) return;
+        // A long name in a narrow place gets smaller together with the flower and is never cut.
+        var words = Words(ActualHeight);
+        var height = ActualHeight * Math.Min(1, ActualWidth / (ActualHeight * Gap + words.Width));
+        var top = (ActualHeight - height) / 2;
+        DrawSign(canvas, new Rect(0, top, height, height));
+        if (progress <= 0) return;
+        if (height < ActualHeight) words = Words(height);
+        var left = height * Gap;
+        var way = RaySignShape.Smooth(progress);
+        canvas.PushClip(new RectangleGeometry(new Rect(left, 0, Math.Max(0, ActualWidth - left), ActualHeight)));
+        canvas.PushOpacity(way);
+        canvas.DrawText(words, new Point(left - words.Width * (1 - way), (ActualHeight - words.Height) / 2));
+        canvas.Pop();
+        canvas.Pop();
+    }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new NamePeer(this);
 
@@ -91,38 +97,5 @@ public sealed class NameView : RayView
     {
         protected override string GetNameCore() => owner.Text;
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
-    }
-
-    protected override Size MeasureOverride(Size availableSize)
-    {
-        var height = TypeScale.Current.Wordmark.Size;
-        var width = Math.Min(availableSize.Width, height * Math.Max(1, (word?.Length ?? 2) / 2));
-        return new Size(width, Math.Min(availableSize.Height, width * 2 / Math.Max(2, word?.Length ?? 2) * (1 + Tails)));
-    }
-
-    // How far the tails go below the line, in heights of a capital.
-    private static double Tails => (Letters.Current.Below - Letters.Current.Base) / (Letters.Current.Base - Letters.Current.Cap + Letters.Current.Stroke);
-
-    protected override int Count => Flower?.NameRays ?? RayIcon.BodyCount;
-    private double AvailableDiameter => word == null ? 0 : Math.Min(ActualHeight / (1 + Tails), ActualWidth * 2 / Math.Max(2, word.Length));
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        base.OnRender(dc);
-        if (word == null || ActualHeight <= 0 || ActualWidth <= 0) return;
-        if (AvailableDiameter < TypeScale.Current.Wordmark.Smallest)
-        {
-            var font = TryFindResource("TextFont") as FontFamily ?? new FontFamily("Onest");
-            var text = new FormattedText(Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
-                Math.Min(ActualHeight, TypeScale.Current.Sizes.Text.Size), new SolidColorBrush(ColorOf(InkBrush)), VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            dc.DrawText(text, new Point((ActualWidth - text.Width) / 2, (ActualHeight - text.Height) / 2));
-            return;
-        }
-        var diameter = AvailableDiameter;
-        var rays = Folded || Moving(Now) ? frame : whole;
-        // The colors go over the whole drawing at any moment: the flower is narrower than the word.
-        var reach = Math.Clamp(rays.Max(ray => Math.Abs(ray.X) + Math.Abs(ray.Half * Math.Cos(ray.Angle))), 1, Math.Max(1, word.Length / 2));
-        Painter.Draw(dc, new Rect((ActualWidth - diameter) / 2, (ActualHeight - diameter * (1 + Tails)) / 2, diameter, diameter), rays, Palette, reach: reach);
     }
 }

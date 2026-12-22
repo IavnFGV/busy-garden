@@ -67,20 +67,11 @@ public sealed record Flower
     /// <summary>The same flower in English, without the word Pocket.</summary>
     public required string English { get; init; }
 
-    /// <summary>The name in the language of the program: this word is made of rays.</summary>
+    /// <summary>The name in the language of the program.</summary>
     public string Title => Tongue.Of(Name, English);
 
     /// <summary>The first colors of the program from data/colors.json, if their name is not the name of the flower. The user may take any others.</summary>
     public string? Pair { get; init; }
-
-    /// <summary>The hero in the name of the flower: the number of a letter and of a stroke in it, both from 0.</summary>
-    public int[]? NameHero { get; init; }
-
-    /// <summary>The hero in the English name.</summary>
-    public int[]? EnglishHero { get; init; }
-
-    public (int Letter, int Stroke)? HeroOf(string name) =>
-        (name == Name ? NameHero : name == English ? EnglishHero : null) is { } own ? (own[0], own[1]) : null;
 
     /// <summary>"stem", or "lines" when a line says it itself.</summary>
     public required string Hero { get; init; }
@@ -107,9 +98,6 @@ public sealed record Flower
 
     /// <summary>How many rays a flower of this size has, without the stem: a big one has more veins.</summary>
     public int RaysFor(double size) => Steps == null ? RayIcon.BodyCount : (Steps.FirstOrDefault(step => size <= step.UpTo) ?? Steps[^1]).Rays;
-
-    /// <summary>How many rays its name is made of, without the stem: more rays make smoother letters.</summary>
-    public int? NameRays { get; init; }
 
     /// <summary>It has a bud and opens out of it.</summary>
     public bool HasBud => Petals != null;
@@ -146,7 +134,6 @@ public sealed record Flower
             Need(points.Length is 2 or 3 && points.All(point => point.Length == 2), "у линии две или три точки [x, y]");
 
         Need(!string.IsNullOrWhiteSpace(flower.Name) && !string.IsNullOrWhiteSpace(flower.English), "нужны оба имени: name и english");
-        Need(flower.NameHero is null or { Length: 2 } && flower.EnglishHero is null or { Length: 2 }, "nameHero и englishHero: [буква, штрих]");
         Need(flower.Hero is "stem" or "lines", "hero: «stem» или «lines»");
         Need(flower.Ring is null != (flower.Lines is null && flower.Petals is null), "нужно либо ring, либо lines или petals");
         Need(flower.Ring is null || flower.Ring is { Slots: > 0, Widths.Length: > 0 } && flower.Ring.Widths.All(pair => pair.Length == 2), "ring: неверные slots или widths");

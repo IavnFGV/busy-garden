@@ -25,7 +25,7 @@
   const unfold = (lines, box, width) => lines.flatMap(l =>
     [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * box.center[0] - x, y])] : [])].map(p => curve(p, box, width, l.hero)));
   const place = r => { const t = Math.atan2(r.x, -r.y) / TAU - FIRST; return +(t - Math.floor(t)).toFixed(9); };
-  // Lines of any drawing, a flower or letters, as the number of rays asked for.
+  // Lines of any drawing, a flower or an icon, as the number of rays asked for.
   window.cutLines = (lines, box, width, count) => {
     const curves = unfold(lines, box, width), n = curves.map(() => 1);
     for (let spare = count - curves.length; spare > 0; spare--) {
@@ -104,27 +104,6 @@
   window.flowerIcon = (f, size, pose = REST) => { const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
     if (i.opens && pose !== REST) return drawn(i.lines, i.box, () => i.width).map(line => posed({ line, s: 0, t: 1 }, i.opens, i.box, pose));
     return unfold(i.lines, i.box, i.width).map(c => ray(c)); };
-  // The same as Letters.cs: the lines of a word, its box and length. Hero is [letter, stroke] from 0.
-  window.letterWord = (L, text, hero) => {
-    const by = {}, lines = []; let x = 0, before = null;
-    for (const k of L.kerning) for (const c of k.second) by[k.first + c] = k.by;
-    [...text].forEach((c, i) => {
-      if (c === ' ') { x += L.space; before = null; return; }
-      c = L.same[c] ?? c;
-      const g = L.glyphs[c] ?? (() => { throw Error(`letters.json: ${c}`); })();
-      x += (by[before + c] ?? 0) + g.sides[0];
-      let stroke = -1, end = null;
-      for (const l of g.lines) {
-        if (!end || end[0] !== l.points[0][0] || end[1] !== l.points[0][1]) stroke++;
-        end = l.points.at(-1);
-        lines.push({ points: l.points.map(p => [p[0] + x, p[1]]), hero: !!hero && hero[0] === i && hero[1] === stroke });
-      }
-      x += g.width + g.sides[1]; before = c;
-    });
-    const half = (L.base - L.cap + L.stroke) / 2;
-    return { lines, length: x / half, box: { center: [x / 2, (L.cap + L.base) / 2], radius: half }, width: L.stroke };
-  };
-  window.wordRays = (w, count) => count ? cutLines(w.lines, w.box, w.width, count) : unfold(w.lines, w.box, w.width).map(c => ray(c));
   // The same as Icons.cs: 48 rays of an icon and its hero.
   window.iconRays = (set, icon) => {
     const box = icon.box ?? set.box, k = box.radius, width = set.width / set.box.radius;

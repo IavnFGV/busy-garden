@@ -45,10 +45,6 @@ public static class RaySignShape
         return rays;
     }
 
-    /// <summary>The name of the program from the rays of its flower. The word needs a hero stroke.</summary>
-    public static RayStroke[] Name(Flower flower, RayWord word, int count) =>
-        RayPairs.Order(Of(flower, count), word.Rays(count + 1).Select(ray => new RayStroke(ray)).ToArray());
-
     public static double Mix(double a, double b, double p) => a + (b - a) * p;
     public static double Smooth(double p) => Math.Clamp(p, 0, 1) is var t ? t * t * (3 - 2 * t) : 0;
     public static double Turn(double source, double to)

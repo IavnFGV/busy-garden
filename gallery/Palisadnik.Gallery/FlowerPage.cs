@@ -30,28 +30,11 @@ public sealed class FlowerPage : ScrollViewer
         top.Children.Add(Words(flower.Title, "PageText"));
         panel.Children.Add(top);
 
-        Add(panel, Speech.Of("В шапке и название", "In the header and as a name"), Speech.Of("Наведите мышь на цветок. Кнопка сворачивает название в цветок и складывает обратно.", "Point at the flower. The button turns the name into the flower and back."));
+        Add(panel, Speech.Of("В шапке и название", "In the header and as a name"), Speech.Of("Наведите мышь на цветок. Кнопка прячет название в цветок и выпускает обратно.", "Point at the flower. The button hides the name in the flower and lets it out."));
         // Both languages at once: the author approves the two names together.
-        var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        row.Children.Add(new FlowerSign { BloomOnHover = true, Width = 72, Height = 72 });
-        var names = new StackPanel();
+        panel.Children.Add(new FlowerSign { BloomOnHover = true, Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left });
         foreach (var name in new[] { flower.Name, flower.English })
-        {
-            var word = new NameView { Text = name, Width = 170, Height = 54, Margin = new Thickness(8, 4, 8, 4) };
-            var line = new StackPanel { Orientation = Orientation.Horizontal };
-            line.Children.Add(word);
-            Button turn = null!;
-            string Next() => word.Folded ? Speech.Of("Сложить название", "Make the name") : Speech.Of("Свернуть в цветок", "Back to the flower");
-            turn = Button(Next(), () =>
-            {
-                if (word.Folded) word.Animate(); else word.Fold();
-                turn.Content = Next();
-            });
-            line.Children.Add(turn);
-            names.Children.Add(line);
-        }
-        row.Children.Add(names);
-        panel.Children.Add(row);
+            panel.Children.Add(NameLine(new NameView { Text = name }, Speech.Of("Спрятать в цветок", "Hide in the flower")));
 
         Add(panel, Speech.Of("Цвета", "Colors"), Speech.Of("Первая пара – от цветка, человек вправе взять любую. Герой свой цвет не меняет.", "The first pair comes from the flower, the user may take any. The hero keeps its color."));
         panel.Children.Add(colors);
@@ -112,6 +95,24 @@ public sealed class FlowerPage : ScrollViewer
         at.Unloaded += (_, _) => theme.Changed -= Fill;
         Fill();
         return Fill;
+    }
+
+    /// <summary>A sign with its name and a button that hides the name and shows it again.</summary>
+    internal static UIElement NameLine(NameView name, string hide)
+    {
+        name.Height = 60;
+        name.Margin = new Thickness(0, 4, 8, 4);
+        Button turn = null!;
+        turn = Button(hide, () =>
+        {
+            if (name.Folded) name.Animate(); else name.Fold();
+            turn.Content = name.Folded ? Speech.Of("Показать название", "Show the name") : hide;
+        });
+        turn.VerticalAlignment = VerticalAlignment.Center;
+        var line = new WrapPanel();
+        line.Children.Add(name);
+        line.Children.Add(turn);
+        return line;
     }
 
     internal static void Add(Panel panel, string title, string note)
