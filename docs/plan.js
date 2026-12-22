@@ -40,7 +40,7 @@ window.PLAN = [
   "after": [
    1
   ],
-  "state": "work"
+  "state": "done"
  },
  {
   "n": 4,
@@ -62,7 +62,7 @@ window.PLAN = [
   "after": [
    3
   ],
-  "state": "wait"
+  "state": "work"
  },
  {
   "n": 6,
@@ -74,7 +74,7 @@ window.PLAN = [
    2,
    3
   ],
-  "state": "wait"
+  "state": "work"
  },
  {
   "n": 7,
@@ -155,6 +155,6 @@ window.PLAN = [
   "after": [
    3
   ],
-  "state": "wait"
+  "state": "work"
  }
 ];
