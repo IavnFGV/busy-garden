@@ -125,7 +125,7 @@ window.PLAN = [
    15,
    16
   ],
-  "state": "review"
+  "state": "done"
  },
  {
   "n": 11,
