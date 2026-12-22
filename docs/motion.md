@@ -6,10 +6,10 @@
 - RayPairs.Order решает, какой луч каким станет: герой остаётся героем, остальные идут кратчайшим путём. Так складываются цветки из линий и все названия. Кольцо ромашки обходится по порядку, как в Стенографе.
 - Icons.Get("settings") находит значок по имени, Icons.Register добавляет значки программы. Их принимают MenuIconMorph, MenuHoverMotion и SetMenu; короткие имена MenuIcon подходят там же. MenuIconShape.Strokes даёт значок из 49 лучей. MenuIconMorph.Frame превращает его в переданный цветок. MenuHoverMotion.Hover принимает наведение и уход, Frame принимает время в секундах. Значок рамки окна (RayIcon.Blooms = false) на мышь не отзывается.
 - FlightMotion.At возвращает рамки и долю видимости, RayUnroll.At — лучи, доли вдоль линии и стебель. FlightPreparation проверяет срок подготовки.
-- HeaderBloom.Circle ведёт героя по кругу, HeaderBloom.Wind качает лучи. HeaderBloomMotion принимает наведение и возвращает кадры шапки. Breeze рассчитывает ветер от указателя.
-- HeroMotion принимает определение героя, исходное состояние и переключатель. Dispatch выбирает переход по причине и событию. TextHeroMotion.Fix принимает координаты дома и концов исправленного слова. Frame даёт положение серединки, долю слова и вид курсора.
+- FlowerLife – как оживает один цветок: превращение из значка, жизнь в значке и в шапке. Программа наследует его для своего цветка, см. [onboarding.md](onboarding.md). HeaderBloomMotion и MenuHoverMotion решают, когда это показывать. Breeze рассчитывает ветер от указателя.
+- HeroMotion принимает таблицу героя, исходное состояние и выключатель. Таблицу программа читает через MotionHeroDefinition.Parse. Dispatch выбирает переход по причине и событию.
 - RayMotion управляет движением с учётом настройки, системы и нагрузки. RayTicker позволяет запрашивать кадры лишь при движении.
 
-Для рисования доступны типы RayStroke, RayIcon, MenuIcon, FlightBox, FlightFrame, RayTurn, UnrollPlace, UnrollFrame, HeroPoint, HeroFrame, TextHeroFrame, MotionTransition, MotionHeroDefinition, RayRole, RayLoad и перечисленные выше классы.
+Для рисования доступны типы RayStroke, RayIcon, MenuIcon, FlightBox, FlightFrame, RayTurn, UnrollPlace, UnrollFrame, HeroFrame, MotionTransition, MotionHeroDefinition, RayRole, RayLoad и перечисленные выше классы.
 
-У ромашки в исходной сцене шапки лепестки разлетаются и отрастают, бутон раскрывается. Это свойства её рисунка. Общий движок использует круг героя и ветер.
+Круг героя и ветер – движения ромашки (DaisyLife), другие цветки их не получают.

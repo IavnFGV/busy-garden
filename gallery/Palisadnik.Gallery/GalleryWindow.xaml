@@ -20,7 +20,6 @@
                     </ListBoxItem>
                     <ListBoxItem AutomationProperties.Name="Написать разработчику"><TextBlock Text="Написать разработчику" TextWrapping="Wrap"/></ListBoxItem>
                     <ListBoxItem Content="О программе"/>
-                    <ListBoxItem Content="Движение"/>
                 </ListBox>
             </DockPanel>
         </Border>
@@ -37,7 +36,6 @@
             <pages:UpdatePage x:Name="UpdateScreen" Margin="0,0,8,0"/>
             <pages:FeedbackPage x:Name="FeedbackScreen" Margin="0,0,8,0"/>
             <pages:AboutPage x:Name="AboutScreen"/>
-            <local:MotionPage/>
         </Grid>
     </DockPanel>
 </w:PalisadnikWindow>

@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Media;
 using Palisadnik.Motion;
 using Palisadnik.Motion.Data;
+using Palisadnik.Wpf;
 
-namespace Palisadnik.Wpf;
+namespace Palisadnik.Gallery.Iris;
 
+/// <summary>A draft for the iris: a small hint beside a corrected word. Its place is in the program, the library knows nothing of it.</summary>
 public static class TextHint
 {
     private static Hint? current;
@@ -34,7 +36,7 @@ public static class TextHint
         new Typeface(Application.Current?.TryFindResource("TextFont") as FontFamily ?? SystemFonts.MessageFontFamily,
             FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
         (Application.Current?.TryFindResource("TextSize") is double size ? size : SystemFonts.MessageFontSize) * scale,
-        FlightLayer.BrushFor("Ink"), 1);
+        SceneLayer.BrushFor("Ink"), 1);
 
     private sealed class Card(string oldWord, string newWord, Flower flower, double scale)
     {
@@ -50,10 +52,10 @@ public static class TextHint
         internal void Draw(DrawingContext canvas, Rect box, TextHeroFrame frame, double opacity)
         {
             canvas.PushOpacity(opacity);
-            canvas.DrawRoundedRectangle(FlightLayer.BrushFor("Raised"), new Pen(FlightLayer.BrushFor("Line"), scale), box, 8 * scale, 8 * scale);
+            canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Raised"), new Pen(SceneLayer.BrushFor("Line"), scale), box, 8 * scale, 8 * scale);
             var home = Home(box);
             var flowerBox = new Rect(home.X - 14 * scale, home.Y - 14 * scale, 28 * scale, 28 * scale);
-            painter.Draw(canvas, flowerBox, rays.Where(r => !r.Hero).Select(r => r with { Opacity = .3 + .7 * frame.PetalOpenness }), FlightLayer.Palette);
+            painter.Draw(canvas, flowerBox, rays.Where(r => !r.Hero).Select(r => r with { Opacity = .3 + .7 * frame.PetalOpenness }), SceneLayer.PaletteOf());
             var start = Start(box);
             var width = Math.Max(0, End(box).X - start.X);
             var split = width * frame.WordFraction;
@@ -63,10 +65,10 @@ public static class TextHint
             canvas.PushClip(new RectangleGeometry(new Rect(start.X, box.Y, split, box.Height)));
             canvas.DrawText(after, new Point(start.X, start.Y - after.Height / 2));
             canvas.Pop();
-            var hero = FlightLayer.BrushFor("Hero");
+            var hero = SceneLayer.BrushFor("Hero");
             var point = new Point(frame.Point.X, frame.Point.Y);
             if (frame.Cursor) canvas.DrawLine(new Pen(hero, 2 * scale), point - new Vector(0, 9 * scale), point + new Vector(0, 9 * scale));
-            else if (frame.Hero.State == "дома") painter.Draw(canvas, flowerBox, rays.Where(r => r.Hero), FlightLayer.Palette);
+            else if (frame.Hero.State == "дома") painter.Draw(canvas, flowerBox, rays.Where(r => r.Hero), SceneLayer.PaletteOf());
             else canvas.DrawEllipse(hero, null, point, 3 * scale, 3 * scale);
             canvas.Pop();
         }
@@ -74,7 +76,7 @@ public static class TextHint
 
     private sealed class Hint : IDisposable
     {
-        private readonly FlightLayer layer = new();
+        private readonly SceneLayer layer = new();
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly TextHeroMotion motion = new(RayMotion.Current);
         private Card? card;
@@ -87,9 +89,8 @@ public static class TextHint
         {
             var animated = Animations.Allowed;
             var previous = card != null && animated ? FrameAt(clock.Elapsed.TotalSeconds).Point : (HeroPoint?)null;
-            var center = new System.Drawing.Point((int)(word.X + word.Width / 2), (int)(word.Y + word.Height / 2));
-            if (Screens.WorkArea(center) is not { } work) { Dispose(); return; }
-            var area = new Rect(work.X, work.Y, work.Width, work.Height);
+            var center = new Point(word.X + word.Width / 2, word.Y + word.Height / 2);
+            if (SceneLayer.WorkArea(center) is not { } area) { Dispose(); return; }
             layer.Present(new Rect(center.X, center.Y, 1, 1)); // Only to learn the scale of this screen.
             var scale = VisualTreeHelper.GetDpi(layer).DpiScaleX;
             card = new Card(oldWord, newWord, flower, scale);

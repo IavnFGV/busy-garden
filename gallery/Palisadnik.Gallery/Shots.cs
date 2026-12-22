@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Palisadnik.Gallery.Iris;
+using Palisadnik.Motion.Data;
 using Palisadnik.Support;
 using Palisadnik.Wpf;
 using Palisadnik.Wpf.Pages;
@@ -36,7 +38,7 @@ internal sealed class Shots(Theme theme, string folder)
         var window = new GalleryWindow(theme) { Left = Outside, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
         if (small) (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
         window.Show();
-        var names = new[] { "elements", "look", "update", "feedback", "about", "motion" };
+        var names = new[] { "elements", "look", "update", "feedback", "about" }.Concat(Flower.All.Select(flower => flower.Id)).ToArray();
         for (var i = 0; i < names.Length; i++)
         {
             window.Section = i;

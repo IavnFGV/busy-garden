@@ -9,5 +9,6 @@
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <ProjectReference Include="..\..\src\Palisadnik.Wpf\Palisadnik.Wpf.csproj" />
+    <ProjectReference Include="..\..\gallery\Palisadnik.Gallery\Palisadnik.Gallery.csproj" />
   </ItemGroup>
 </Project>

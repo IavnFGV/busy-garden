@@ -7,11 +7,17 @@ using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Wpf;
 
-internal sealed class FlightLayer : Window
+/// <summary>
+/// A picture over all windows: flights and the scenes of programs. It never takes the keyboard or the mouse and is not in Alt+Tab.
+/// </summary>
+public sealed class SceneLayer : Window
 {
     private readonly Scene scene = new();
 
-    internal FlightLayer()
+    /// <summary>Whose colors to take; without it those of the program.</summary>
+    public FrameworkElement? Look { get; init; }
+
+    public SceneLayer()
     {
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -28,7 +34,8 @@ internal sealed class FlightLayer : Window
         SourceInitialized += (_, _) => { Screens.NoActivate(this, true); Screens.PassThrough(this, true); };
     }
 
-    internal void Present(Rect pixels)
+    /// <param name="pixels">Pixels of the screen. Only as large as the scene: a see-through window is costly.</param>
+    public void Present(Rect pixels)
     {
         Screens.Place(this, pixels);
         if (!IsVisible) Show();
@@ -36,7 +43,7 @@ internal sealed class FlightLayer : Window
         UpdateLayout();
     }
 
-    internal void Draw(Action<DrawingContext> draw, bool screenPixels = true)
+    public void Draw(Action<DrawingContext> draw, bool screenPixels = true)
     {
         if (scene.Failed) throw new InvalidOperationException("Flight drawing failed.");
         var origin = screenPixels ? scene.PointFromScreen(new Point()) : new Point();
@@ -76,12 +83,16 @@ internal sealed class FlightLayer : Window
         CompositionTarget.Rendering -= Frame;
     }
 
+    /// <summary>The part of the screen without the taskbar; null when there is no screen there.</summary>
+    public static Rect? WorkArea(Point pixels) => Screens.WorkArea(new((int)pixels.X, (int)pixels.Y)) is { } work ? new Rect(work.X, work.Y, work.Width, work.Height) : null;
+
     internal static Rect Bounds(FrameworkElement element) => new(element.PointToScreen(new Point()),
         element.PointToScreen(new Point(element.ActualWidth, element.ActualHeight)));
 
-    internal static Brush BrushFor(string key) => Application.Current?.TryFindResource(key) as Brush ?? Brushes.Transparent;
-    internal static Color ColorFor(string key) => (BrushFor(key) as SolidColorBrush)?.Color ?? System.Windows.Media.Colors.Transparent;
-    internal static (Color, Color, Color) Palette => (ColorFor("SignFirst"), ColorFor("SignSecond"), ColorFor("Hero"));
+    public static Brush BrushFor(string key, FrameworkElement? look = null) => (look?.TryFindResource(key) ?? Application.Current?.TryFindResource(key)) as Brush ?? Brushes.Transparent;
+    public static Color ColorFor(string key, FrameworkElement? look = null) => (BrushFor(key, look) as SolidColorBrush)?.Color ?? System.Windows.Media.Colors.Transparent;
+    public (Color, Color, Color) Palette => PaletteOf(Look);
+    public static (Color, Color, Color) PaletteOf(FrameworkElement? look = null) => (ColorFor("SignFirst", look), ColorFor("SignSecond", look), ColorFor("Hero", look));
 
     private sealed class Scene : FrameworkElement
     {

@@ -5,7 +5,7 @@ body{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%
 section{padding:24px}h1,h2,p{margin:0 0 8px}h2{margin-top:20px}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}figure{margin:0;text-align:center}svg{display:block;overflow:visible}
 </style></head><body><script src="data.js"></script><script src="rays.js"></script><script>{
 let n = 0;
-const D = window.DATA, T = D.type, pairOf = { daisy: 'ink', iris: 'iris' };
+const D = window.DATA, T = D.type;
 const fonts = role => T.families[role].fonts.map(f => /^(system-ui|sans-serif|ui-monospace|monospace)$/.test(f) ? f : `'${f}'`).join(',');
 const type = (size, role = 'text') => { const s = T.sizes[size]; return `font:${T.weights[s.weight]} ${s.size}px/${s.line}px ${fonts(role)}`; };
 const paint = (rays, size, reach, first, second, hero) => { const id = 'g' + n++;
@@ -16,7 +16,7 @@ for (const dark of [false, true]) {
   const t = D.colors.themes[dark ? 'dark' : 'light'];
   let html = `<h1 style="${type('page')}">${dark ? 'Тёмная тема' : 'Светлая тема'}</h1><p style="${type('text')};color:${t.muted}">Рисует браузер из тех же файлов, что и программы.</p>`;
   for (const f of Object.values(D.flowers)) {
-    const pair = D.colors.pairs.find(p => p.id === pairOf[f.id]), c = pair[dark ? 'dark' : 'light'];
+    const pair = D.colors.pairs.find(p => p.id === (f.pair || f.id)), c = pair[dark ? 'dark' : 'light'];
     const [a, b] = pair.startsWith === 'others' ? [c.others, c.accent] : [c.accent, c.others], w = T.wordmark, sign = 64;
     html += `<div class="row" style="margin-top:20px">${paint(flowerRays(f, 24), sign, 1.35, a, b, c.hero)}<span style="font:${T.weights[w.weight]} ${sign * w.size / w.sign}px/1.2 ${fonts(w.family)}">${f.name}</span></div><div class="row">` +
       [24, 48].map(k => cell(paint(flowerRays(f, k), 180, 1.35, a, b, c.hero), k + ' и стебель')).join('') +

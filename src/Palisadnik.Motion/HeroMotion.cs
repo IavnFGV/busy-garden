@@ -5,8 +5,20 @@ namespace Palisadnik.Motion;
 public sealed record MotionTransition(string Id, string From, string To, string Cause, string Event, string? Timing);
 public sealed record MotionHeroDefinition(string Code, IReadOnlyList<string> States, IReadOnlyList<MotionTransition> Transitions)
 {
-    public static IReadOnlyList<MotionHeroDefinition> All { get; } = DataFiles.Read<MotionHeroDefinition[]>("heroes.json");
-    public static MotionHeroDefinition Get(string code) => All.Single(hero => hero.Code == code);
+    /// <summary>The table of a hero from the program itself: the states and what moves it between them. The rules are in style/motion.md.</summary>
+    public static MotionHeroDefinition Parse(string json)
+    {
+        var hero = DataFiles.Parse<MotionHeroDefinition>("таблица героя", json);
+        void Need(bool right, string what) { if (!right) throw new InvalidDataException($"Герой «{hero.Code}»: {what}"); }
+        foreach (var state in hero.States) Need(hero.Transitions.Any(t => t.From == state), $"из «{state}» нет выхода");
+        foreach (var t in hero.Transitions)
+        {
+            Need(hero.States.Contains(t.From) && hero.States.Contains(t.To), $"{t.Id}: неизвестное состояние");
+            Need(t.Cause != "" && t.Event != "", $"{t.Id}: нет причины");
+            Need(t.Timing is null || Timings.All.ContainsKey(t.Timing), $"{t.Id}: нет времени «{t.Timing}»");
+        }
+        return hero;
+    }
 }
 public sealed record HeroFrame(string Code, string State, double Progress, double Position, string? TransitionId);
 
@@ -40,49 +52,5 @@ public class HeroMotion(MotionHeroDefinition definition, string initial, RayMoti
         TransitionId = transition.Id;
         Entered = now;
         Duration = transition.Timing is null ? 0 : Timings.Get(transition.Timing).Seconds;
-    }
-}
-
-public readonly record struct HeroPoint(double X, double Y);
-public sealed record TextHeroFrame(HeroFrame Hero, HeroPoint Point, double WordFraction, bool Cursor, double PetalOpenness);
-public sealed class TextHeroMotion(RayMotion policy)
-{
-    private readonly HeroMotion hero = new(MotionHeroDefinition.Get("TI"), "дома", policy);
-    private HeroPoint home, start, end, origin;
-    public void Fix(HeroPoint home, HeroPoint start, HeroPoint end, double now)
-    {
-        var current = Frame(now).Point;
-        origin = hero.State == "дома" ? home : current;
-        this.home = home;
-        this.start = start;
-        this.end = end;
-        hero.Dispatch("W", "text.fixed", now);
-    }
-    public TextHeroFrame Frame(double now)
-    {
-        while (hero.State != "дома" && hero.Complete(now))
-        {
-            var next = hero.LastEnd;
-            if (!hero.Dispatch("S", "motion.end", next)) break;
-        }
-        var active = policy.Allows(RayRole.Morph);
-        var p = hero.Progress(now);
-        var state = hero.State;
-        HeroPoint Mix(HeroPoint a, HeroPoint b, double fraction) => new(RaySignShape.Mix(a.X,b.X,fraction),RaySignShape.Mix(a.Y,b.Y,fraction));
-        var point = state switch
-        {
-            "летит" => Mix(origin, start, MotionEase.At("flight", p)),
-            "работает" => Mix(start, end, MotionEase.At("hero-run", p)),
-            "возвращается" => Mix(end, home, MotionEase.At("flight", p)),
-            _ => home
-        };
-        var fraction = state == "летит" && active ? 0 : state == "работает" ? MotionEase.At("hero-run", p) : 1;
-        var openness = state switch
-        {
-            "летит" => 1 - MotionEase.At("flight", p),
-            "дома" => hero.TransitionId == "TI-4" ? MotionEase.At("hover", p) : 1,
-            _ => 0
-        };
-        return new(hero.Frame(now), point, fraction, state == "работает", openness);
     }
 }

@@ -14,12 +14,12 @@ public static class WindowFlight
     {
         internal Rect Resolve() => Live != null ? Live() ?? Rect.Empty : Element == null ? Pixels :
             Element.TryGetTarget(out var element) && element.IsVisible && PresentationSource.FromVisual(element) != null
-                ? FlightLayer.Bounds(element) : Rect.Empty;
+                ? SceneLayer.Bounds(element) : Rect.Empty;
 
         internal FlightBox SignBox(Rect source)
         {
             if (Element?.TryGetTarget(out var element) == true && FindIcon(element) is { IsVisible: true } icon &&
-                PresentationSource.FromVisual(icon) != null) return Box(FlightLayer.Bounds(icon));
+                PresentationSource.FromVisual(icon) != null) return Box(SceneLayer.Bounds(icon));
             return FlightMotion.IconIn(Box(source));
         }
     }
@@ -131,7 +131,7 @@ public static class WindowFlight
         {
             var source = journey.Origin.Resolve();
             if (!Screens.OnScreen(source))
-                await FlightLayer.Animate("appear", p => window.Opacity = opacity * (1 - p), journey.Stop.Token);
+                await SceneLayer.Animate("appear", p => window.Opacity = opacity * (1 - p), journey.Stop.Token);
             else
             {
                 window.Opacity = 0;
@@ -166,14 +166,14 @@ public static class WindowFlight
 
     private static async Task Fly(PalisadnikWindow window, Origin origin, Rect source, bool reverse, CancellationToken token)
     {
-        if (!Screens.OnScreen(source) || Theme.Current?.Flower is not { } flower) return;
-        var target = FlightLayer.Bounds(window);
+        if (!Screens.OnScreen(source) || RayView.GetFlower(window) is not { } flower) return;
+        var target = SceneLayer.Bounds(window);
         var dpi = VisualTreeHelper.GetDpi(window);
         target.Inflate(-PalisadnikWindow.Shade * dpi.DpiScaleX, -PalisadnikWindow.Shade * dpi.DpiScaleY);
-        var sign = window.FlightSign is { } element ? FlightLayer.Bounds(element) : target;
+        var sign = window.FlightSign is { } element ? SceneLayer.Bounds(element) : target;
         var bounds = Rect.Union(source, target);
         bounds.Inflate(FlightMotion.SignLift, FlightMotion.SignLift);
-        var layer = new FlightLayer();
+        var layer = new SceneLayer { Look = window };
         var painter = new RayPainter();
         var home = RaySignShape.Of(flower, 48);
         var icon = origin.Icon == null ? null : Icons.Get(origin.Icon);
@@ -182,7 +182,7 @@ public static class WindowFlight
         try
         {
             layer.Present(bounds);
-            await FlightLayer.Animate("flight", p =>
+            await SceneLayer.Animate("flight", p =>
             {
                 var t = reverse ? 1 - p : p;
                 var frame = FlightMotion.At(Box(source), Box(target), Box(sign), t, sourceSign);
@@ -191,9 +191,9 @@ public static class WindowFlight
                 layer.Draw(canvas =>
                 {
                     canvas.PushOpacity(frame.WindowOpacity);
-                    canvas.DrawRoundedRectangle(FlightLayer.BrushFor("Surface"), new Pen(FlightLayer.BrushFor("Line"), 1), RectOf(frame.Window), 8, 8);
+                    canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Surface", window), new Pen(SceneLayer.BrushFor("Line", window), 1), RectOf(frame.Window), 8, 8);
                     canvas.Pop();
-                    painter.Draw(canvas, RectOf(frame.Sign), rays, FlightLayer.Palette, FlightLayer.ColorFor("Ink"));
+                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, SceneLayer.ColorFor("Ink", window));
                 });
             }, token);
         }

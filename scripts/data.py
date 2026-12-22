@@ -3,7 +3,7 @@ import json, pathlib, sys
 
 data = pathlib.Path(__file__).resolve().parent.parent / 'data'
 read = lambda file: json.loads(file.read_text('utf-8'))
-whole = {name: read(data / f'{name}.json') for name in ('colors', 'timings', 'type', 'letters', 'heroes', 'icons')}
+whole = {name: read(data / f'{name}.json') for name in ('colors', 'timings', 'type', 'letters', 'icons')}
 whole['flowers'] = {file.stem: read(file) for file in sorted((data / 'flowers').glob('*.json'))}
 for name, flower in whole['flowers'].items():
     assert flower['id'] == name, f"flowers/{name}.json: id is {flower['id']}"

@@ -1,6 +1,7 @@
 {
   "id": "daisy",
   "name": "Ромашка",
+  "pair": "ink",
   "hero": "stem",
   "ring": {
     "slots": 24, "turn": 0.625, "outer": 1,
