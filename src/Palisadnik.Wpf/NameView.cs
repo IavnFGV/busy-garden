@@ -58,7 +58,7 @@ public sealed class NameView : RayView
         whole = [];
         word = null;
         frame = target = Flower is { } flower && !string.IsNullOrEmpty(Text)
-            ? RaySignShape.Name(flower, word = Letters.Current.Word(Text, Hero ?? (flower.NameHero is { } own && Text == flower.Name ? (own[0], own[1]) : FirstHero(Text))), Count) : [];
+            ? RaySignShape.Name(flower, word = Letters.Current.Word(Text, Hero ?? (flower.HeroOf(Text) ?? FirstHero(Text))), Count) : [];
         if (word != null) whole = word.Whole().Select(ray => new RayStroke(ray)).ToArray();
     }
 

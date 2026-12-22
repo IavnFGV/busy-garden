@@ -8,7 +8,7 @@ public class LettersTests
     private static readonly Letters All = Letters.Current;
 
     public static TheoryData<string> Names() =>
-        ["Палисадник", "Handy Garden", "Ромашка", "Стенограф", "Ирис", "Подсолнух", "Амарант", "Пассифлора", "Помидор", "Первоцвет"];
+        ["Палисадник", "Garden", "Daisy", "Iris", "Sunflower", "Amaranth", "Passiflora", "Tomato", "Primrose", "Ромашка", "Стенограф", "Ирис", "Подсолнух", "Амарант", "Пассифлора", "Помидор", "Первоцвет"];
 
     [Fact]
     public void EveryLetterAndSignIsDrawn()

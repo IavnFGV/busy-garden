@@ -70,6 +70,8 @@ public sealed record ColorPair
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
+    public required string English { get; init; }
+    public string Title => Tongue.Of(Name, English);
     public required PairColors Light { get; init; }
     public required PairColors Dark { get; init; }
     public required IconColors Icon { get; init; }

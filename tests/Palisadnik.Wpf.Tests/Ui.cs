@@ -30,6 +30,7 @@ internal static class Ui
         {
             try
             {
+                Speech.Choose(LanguageChoice.Russian);
                 Animations.User = false;
                 Theme.Attach(new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }, "daisy", "ink", ThemeChoice.Light);
                 ready.SetResult(Dispatcher.CurrentDispatcher);

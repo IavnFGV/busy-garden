@@ -144,7 +144,7 @@ public class DataTests
 
     [Theory]
     [InlineData("""{ "id": "x" }""", "name")]
-    [InlineData("""{ "id": "x", "name": "x", "hero": "leaf", "stem": {}, "icons": [] }""", "hero")]
+    [InlineData("""{ "id": "x", "name": "x", "english": "x", "hero": "leaf", "stem": {}, "icons": [] }""", "hero")]
     [InlineData("""{ "id": "x", "name": "x", "hero": "stem", "stem": {}, "icons": [], "petals": 5 }""", "petals")]
     public void MistakesInAFileAreNamed(string json, string what)
     {

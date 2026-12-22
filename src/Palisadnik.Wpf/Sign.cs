@@ -46,7 +46,7 @@ public static class Sign
     {
         var button = (ButtonBase)sender;
         if (button.Content != null || GetIcon(button) is not { } id) return;
-        var name = Icons.Get(id).Name;
+        var name = Icons.Get(id).Title;
         button.ToolTip ??= name;
         if (AutomationProperties.GetName(button) == "") AutomationProperties.SetName(button, name);
     }

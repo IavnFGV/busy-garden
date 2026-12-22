@@ -11,31 +11,31 @@
   },
   "pairs": [
     {
-      "id": "ink", "name": "Чернила",
+      "id": "ink", "name": "Чернила", "english": "Ink",
       "light": { "accent": "#2B46C4", "onAccent": "#FFFFFF", "tint": "#2B46C414", "others": "#00808C", "accentText": "#2B46C4" },
       "dark": { "accent": "#9DB0FF", "onAccent": "#0C1433", "tint": "#9DB0FF24", "others": "#63D6D6", "accentText": "#9DB0FF" },
       "icon": { "first": "#6F8CFF", "second": "#1FE6E6" }
     },
     {
-      "id": "sea", "name": "Морская волна",
+      "id": "sea", "name": "Морская волна", "english": "Sea",
       "light": { "accent": "#006D66", "onAccent": "#FFFFFF", "tint": "#006D6614", "others": "#46821E", "accentText": "#006D66" },
       "dark": { "accent": "#5FD6C5", "onAccent": "#04211E", "tint": "#5FD6C524", "others": "#B2DC6E", "accentText": "#5FD6C5" },
       "icon": { "first": "#12E6C8", "second": "#B4F03A" }
     },
     {
-      "id": "berry", "name": "Малина",
+      "id": "berry", "name": "Малина", "english": "Raspberry",
       "light": { "accent": "#AD1457", "onAccent": "#FFFFFF", "tint": "#AD145714", "others": "#6E32AA", "accentText": "#AD1457" },
       "dark": { "accent": "#FF8FB8", "onAccent": "#33071A", "tint": "#FF8FB824", "others": "#C8AAFF", "accentText": "#FF8FB8" },
       "icon": { "first": "#FF4F93", "second": "#B684FF" }
     },
     {
-      "id": "old", "name": "Апельсин",
+      "id": "old", "name": "Апельсин", "english": "Orange",
       "light": { "accent": "#D63F00", "onAccent": "#FFFFFF", "tint": "#FF4F0017", "others": "#AD1F69", "accentText": "#B53700" },
       "dark": { "accent": "#FF7A3D", "onAccent": "#1D0D04", "tint": "#FF7A3D26", "others": "#FF9CCB", "accentText": "#FF7A3D" },
       "icon": { "first": "#FF6A1A", "second": "#FF6FB8" }
     },
     {
-      "id": "iris", "name": "Ирис", "proposal": true, "startsWith": "others",
+      "id": "iris", "name": "Ирис", "english": "Iris", "proposal": true, "startsWith": "others",
       "light": { "accent": "#6A35C9", "onAccent": "#FFFFFF", "tint": "#6A35C914", "others": "#2B46C4", "accentText": "#6A35C9", "hero": "#E39A00" },
       "dark": { "accent": "#B18CFF", "onAccent": "#1A0C36", "tint": "#B18CFF24", "others": "#7F9BFF", "accentText": "#B18CFF", "hero": "#FFC93D" },
       "icon": { "first": "#4C5CE0", "second": "#8E52DE", "hero": "#F0A800" }

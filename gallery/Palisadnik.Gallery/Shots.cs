@@ -21,6 +21,11 @@ internal sealed class Shots(Theme theme, string folder)
     {
         Directory.CreateDirectory(folder);
         Animations.User = false;
+        Speech.Choose(LanguageChoice.English);
+        theme.Choose(ThemeChoice.Light);
+        await Windows("english-small", small: true);
+        await Menus("english");
+        Speech.Choose(LanguageChoice.Russian);
         foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Dark })
         {
             theme.Choose(choice);

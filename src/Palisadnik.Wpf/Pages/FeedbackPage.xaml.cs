@@ -26,7 +26,7 @@ public partial class FeedbackPage : UserControl
     public void Connect(Feedback value, string journal)
     {
         feedback = value;
-        ContentsText.Text = $"Уйдут это сообщение, приложенные скриншоты, версии программы и Windows и журнал работы. {journal}";
+        ContentsText.Text = Speech.Of($"Уйдут это сообщение, приложенные скриншоты, версии программы и Windows и журнал работы. {journal}", $"This message, the attached screenshots, the versions of the program and Windows and the journal will be sent. {journal}");
         MessageBox.MaxLength = Feedback.MaxText;
         Draw();
     }
@@ -61,10 +61,10 @@ public partial class FeedbackPage : UserControl
     {
         if (feedback == null) return; // Still being created from XAML.
         var preview = PreviewBox.Visibility == Visibility.Visible;
-        AutomationProperties.SetName(MessageBox, ProblemChoice.IsChecked == true ? "Что случилось" : "Что предлагаете");
-        PreviewButton.Content = preview ? "Вернуться к сообщению" : "Посмотреть, что уйдёт";
-        SendButton.Content = !Form.IsEnabled ? "Отправляем…" : feedback.CanSend ? "Отправить" : "Сохранить в файл";
-        SendButton.ToolTip = feedback.CanSend ? null : "Эта сборка сделана вручную, отправка в ней не подключена";
+        AutomationProperties.SetName(MessageBox, ProblemChoice.IsChecked == true ? Speech.Of("Что случилось", "What happened") : Speech.Of("Что предлагаете", "What you suggest"));
+        PreviewButton.Content = preview ? Speech.Of("Вернуться к сообщению", "Back to the message") : Speech.Of("Посмотреть, что уйдёт", "See what will be sent");
+        SendButton.Content = !Form.IsEnabled ? Speech.Of("Отправляем…", "Sending…") : feedback.CanSend ? Speech.Of("Отправить", "Send") : Speech.Of("Сохранить в файл", "Save to a file");
+        SendButton.ToolTip = feedback.CanSend ? null : Speech.Of("Эта сборка сделана вручную, отправка в ней не подключена", "This build was made by hand, it cannot send");
         SendButton.IsEnabled = Form.IsEnabled && (!string.IsNullOrWhiteSpace(MessageBox.Text) || pictures.Count > 0);
         AttachButton.IsEnabled = pictures.Count < Feedback.MaxPictures;
         Details.Visibility = preview ? Visibility.Collapsed : Visibility.Visible; // The room goes to what is being sent.
@@ -112,7 +112,7 @@ public partial class FeedbackPage : UserControl
             {
                 if (pictures.Count == Feedback.MaxPictures)
                 {
-                    problem = "Можно приложить не больше пяти скриншотов, остальные не добавлены.";
+                    problem = Speech.Of("Можно приложить не больше пяти скриншотов, остальные не добавлены.", "No more than five screenshots, the others were not added.");
                     break;
                 }
                 try { pictures.Add(read()); }
@@ -131,7 +131,7 @@ public partial class FeedbackPage : UserControl
         for (var i = 0; i < pictures.Count; i++)
         {
             var picture = pictures[i];
-            var open = new Button { Style = (Style)FindResource("Plain"), ToolTip = "Посмотреть крупно" };
+            var open = new Button { Style = (Style)FindResource("Plain"), ToolTip = Speech.Of("Посмотреть крупно", "Look closer") };
             var frame = new Border
             {
                 Width = 64, Height = 44, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1),
@@ -140,10 +140,10 @@ public partial class FeedbackPage : UserControl
             RenderOptions.SetBitmapScalingMode(frame, BitmapScalingMode.HighQuality);
             frame.SetResourceReference(Border.BorderBrushProperty, "Line");
             open.Content = frame;
-            AutomationProperties.SetName(open, $"Скриншот {i + 1}, посмотреть крупно");
+            AutomationProperties.SetName(open, Speech.Of($"Скриншот {i + 1}, посмотреть крупно", $"Screenshot {i + 1}, look closer"));
             open.Click += (_, _) => View(picture);
-            var remove = new Button { Style = (Style)FindResource("Quiet"), Content = "Убрать", MinHeight = 28, Padding = new Thickness(0) };
-            AutomationProperties.SetName(remove, $"Убрать скриншот {i + 1}");
+            var remove = new Button { Style = (Style)FindResource("Quiet"), Content = Speech.Of("Убрать", "Remove"), MinHeight = 28, Padding = new Thickness(0) };
+            AutomationProperties.SetName(remove, Speech.Of($"Убрать скриншот {i + 1}", $"Remove screenshot {i + 1}"));
             remove.Click += (_, _) => Remove(picture);
             PictureList.Children.Add(new StackPanel { Width = 64, Margin = new Thickness(0, 0, 8, 0), Children = { open, remove } });
         }
@@ -193,7 +193,7 @@ public partial class FeedbackPage : UserControl
     private bool Fits()
     {
         if (!feedback!.CanSend || pictures.Count == 0 || !Feedback.TooLarge(Report())) return true;
-        Tell($"Вместе получилось {Report().Length / 1_000_000.0:0.#} МБ, а отправить можно не больше 20. Уберите один скриншот.");
+        Tell(Speech.Of($"Вместе получилось {Report().Length / 1_000_000.0:0.#} МБ, а отправить можно не больше 20. Уберите один скриншот.", $"Together it is {Report().Length / 1_000_000.0:0.#} MB, and no more than 20 can be sent. Remove one screenshot."));
         return false;
     }
 
@@ -226,7 +226,7 @@ public partial class FeedbackPage : UserControl
         if (!feedback!.CanSend)
         {
             file = null; // Earlier saved messages are the user's now.
-            Keep(sending, "Сообщение сохранено. Передайте этот файл разработчику.");
+            Keep(sending, Speech.Of("Сообщение сохранено. Передайте этот файл разработчику.", "The message is saved. Give this file to the developer."));
             return;
         }
         Form.IsEnabled = false;
@@ -236,11 +236,11 @@ public partial class FeedbackPage : UserControl
         {
             await feedback.SendAsync(sending);
             Forget();
-            Finish("Отправлено. Спасибо!", sent: true);
+            Finish(Speech.Of("Отправлено. Спасибо!", "Sent. Thank you!"), sent: true);
         }
         catch (SendException error)
         {
-            Keep(sending, $"{error.Message} Сообщение сохранено в файл, его можно передать разработчику самому.");
+            Keep(sending, Speech.Of($"{error.Message} Сообщение сохранено в файл, его можно передать разработчику самому.", $"{error.Message} The message is saved to a file, you can give it to the developer yourself."));
         }
         finally
         {
@@ -252,7 +252,7 @@ public partial class FeedbackPage : UserControl
     private void Keep(byte[] sending, string message)
     {
         file ??= Store(sending);
-        Finish(file != null ? message : "Не удалось ни отправить, ни сохранить сообщение. Всё осталось в форме.", sent: false);
+        Finish(file != null ? message : Speech.Of("Не удалось ни отправить, ни сохранить сообщение. Всё осталось в форме.", "The message could be neither sent nor saved. Everything is still in the form."), sent: false);
     }
 
     private string? Store(byte[] sending)
@@ -280,7 +280,7 @@ public partial class FeedbackPage : UserControl
         }
         FinishedText.Say(message);
         FinishedText.SetResourceReference(TextBlock.ForegroundProperty, !sent && file == null ? "Warning" : "Ink");
-        AgainButton.Content = sent ? "Написать ещё" : "Вернуться к сообщению";
+        AgainButton.Content = sent ? Speech.Of("Написать ещё", "Write another") : Speech.Of("Вернуться к сообщению", "Back to the message");
         FileButton.Visibility = file != null ? Visibility.Visible : Visibility.Collapsed;
         Page.Visibility = Visibility.Collapsed;
         Finished.Visibility = Visibility.Visible;

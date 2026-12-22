@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,13 +25,12 @@ public sealed record UpdateSource(AppInfo App, UpdateChecker Checker)
     public Func<Task> Close { get; init; } = () => { Application.Current.Shutdown(); return Task.CompletedTask; };
 
     /// <summary>The button while the program is busy.</summary>
-    public string LaterText { get; init; } = "Обновить после работы";
+    public string LaterText { get; init; } = Speech.Of("Обновить после работы", "Update after the work");
 }
 
 /// <summary>Installed version, the newest one and what changed in it.</summary>
 public partial class UpdatePage : UserControl
 {
-    private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
     private UpdateSource? source;
     private CancellationTokenSource? transfer;
     private BuildVersion? selected;
@@ -103,7 +101,7 @@ public partial class UpdatePage : UserControl
     }
 
     public static string Title(BuildVersion version) =>
-        version.Released ? $"{version.Product}, сборка {version.Build}" : $"{version.Product}, собрана вручную";
+        version.Released ? Speech.Of($"{version.Product}, сборка {version.Build}", $"{version.Product}, build {version.Build}") : Speech.Of($"{version.Product}, собрана вручную", $"{version.Product}, built by hand");
 
     private bool CanInstall => source is { Download: not null, Install.CanInstall: true };
 
@@ -115,18 +113,18 @@ public partial class UpdatePage : UserControl
         var available = updates.State == UpdateState.Available;
         var active = transfer != null || installing;
         var chosen = available || selected != null;
-        StateText.Say(installing ? "Готовимся к установке" : verified != null ? "Обновление готово"
-            : checking ? "Проверяем установщик" : transfer != null ? "Скачиваем обновление" : updates.State switch
+        StateText.Say(installing ? Speech.Of("Готовимся к установке", "Getting ready to install") : verified != null ? Speech.Of("Обновление готово", "The update is ready")
+            : checking ? Speech.Of("Проверяем установщик", "Checking the installer") : transfer != null ? Speech.Of("Скачиваем обновление", "Downloading the update") : updates.State switch
         {
-            UpdateState.Available => newest!.Version.Product == version.Product ? $"Есть сборка {newest.Version.Build}" : $"Вышла версия {Title(newest.Version)}",
-            UpdateState.Latest => "У вас последняя версия",
-            UpdateState.NoReleases => "Доступных выпусков пока нет",
-            UpdateState.Failed => "Не удалось проверить обновления",
-            _ => "Проверяем…",
+            UpdateState.Available => newest!.Version.Product == version.Product ? Speech.Of($"Есть сборка {newest.Version.Build}", $"Build {newest.Version.Build} is out") : Speech.Of($"Вышла версия {Title(newest.Version)}", $"Version {Title(newest.Version)} is out"),
+            UpdateState.Latest => Speech.Of("У вас последняя версия", "You have the latest version"),
+            UpdateState.NoReleases => Speech.Of("Доступных выпусков пока нет", "There are no releases yet"),
+            UpdateState.Failed => Speech.Of("Не удалось проверить обновления", "Could not check for updates"),
+            _ => Speech.Of("Проверяем…", "Checking…"),
         });
         Paint(StateText, updates.State == UpdateState.Failed && !active, "Ink");
-        InstalledText.Text = $"Установлена {Title(version)}"
-            + (available && newest!.Published is { } date ? $". Новая вышла {date.LocalDateTime.ToString("d MMMM", Russian)}" : "");
+        InstalledText.Text = Speech.Of($"Установлена {Title(version)}", $"Installed: {Title(version)}")
+            + (available && newest!.Published is { } date ? Speech.Of($". Новая вышла {date.LocalDateTime.ToString("d MMMM", Speech.Culture)}", $". The new one came out on {date.LocalDateTime.ToString("MMMM d", Speech.Culture)}") : "");
         NotesText.Text = Plain(newest?.Notes ?? "");
         Show(NotesView, NotesText.Text != "");
 
@@ -134,8 +132,8 @@ public partial class UpdatePage : UserControl
         // A plain button has no fill: its text and not its edge stands in line with the page.
         Actions.Margin = new Thickness(!active && chosen ? 0 : -10, 14, 0, 0);
         DownloadButton.IsEnabled = !(deferred && busy);
-        DownloadButton.Content = !CanInstall ? "Скачать в браузере" : busy ? source.LaterText
-            : verified != null ? "Перезапустить" : selected != null ? "Продолжить" : "Обновить";
+        DownloadButton.Content = !CanInstall ? Speech.Of("Скачать в браузере", "Download in browser") : busy ? source.LaterText
+            : verified != null ? Speech.Of("Перезапустить", "Restart") : selected != null ? Speech.Of("Продолжить", "Continue") : Speech.Of("Обновить", "Update");
         Show(CancelButton, transfer != null || deferred && verified != null);
         Show(ManualButton, CanInstall && chosen);
         CheckButton.IsEnabled = !active && updates.State != UpdateState.Checking;
@@ -143,20 +141,20 @@ public partial class UpdatePage : UserControl
         Show(ProgressPanel, selected != null && progress.Done > 0 || transfer != null);
         Bar.Value = Share ?? 0;
         Amounts.Text = progress.Total is > 0 and var total
-            ? $"{Math.Floor(100.0 * progress.Done / total)} % · {Size(progress.Done)} из {Size(total)}"
-            : progress.Done > 0 ? $"Скачано {Size(progress.Done)}" : "Соединяемся…";
-        HowText.Say(problem ?? (deferred ? "Обновление подождёт, пока программа закончит работу."
-            : installing ? "Программа закроется и откроется снова после установки."
-            : verified != null ? "Программа закроется, обновится и откроется снова."
-            : transfer != null || CanInstall && available ? "Во время скачивания можно продолжать работу."
-            : "Программа спрашивает у GitHub только список версий. О вас ничего не отправляется."));
+            ? Speech.Of($"{Math.Floor(100.0 * progress.Done / total)} % · {Size(progress.Done)} из {Size(total)}", $"{Math.Floor(100.0 * progress.Done / total)}% · {Size(progress.Done)} of {Size(total)}")
+            : progress.Done > 0 ? Speech.Of($"Скачано {Size(progress.Done)}", $"{Size(progress.Done)} downloaded") : Speech.Of("Соединяемся…", "Connecting…");
+        HowText.Say(problem ?? (deferred ? Speech.Of("Обновление подождёт, пока программа закончит работу.", "The update will wait until the program has finished its work.")
+            : installing ? Speech.Of("Программа закроется и откроется снова после установки.", "The program will close and open again after the installation.")
+            : verified != null ? Speech.Of("Программа закроется, обновится и откроется снова.", "The program will close, update and open again.")
+            : transfer != null || CanInstall && available ? Speech.Of("Во время скачивания можно продолжать работу.", "You can go on working during the download.")
+            : Speech.Of("Программа спрашивает у GitHub только список версий. О вас ничего не отправляется.", "The program only asks GitHub for the list of versions. Nothing about you is sent.")));
         Paint(HowText, problem != null, "Muted");
     }
 
     private double? Share => progress.Total is > 0 and var total ? (double)progress.Done / total : null;
 
-    internal static string Size(long bytes) => bytes < 1_000_000 ? $"{Math.Ceiling(bytes / 1000.0)} КБ"
-        : bytes < 1_000_000_000 ? $"{bytes / 1_000_000.0:0} МБ" : string.Create(Russian, $"{bytes / 1_000_000_000.0:0.0} ГБ");
+    internal static string Size(long bytes) => bytes < 1_000_000 ? Speech.Of($"{Math.Ceiling(bytes / 1000.0)} КБ", $"{Math.Ceiling(bytes / 1000.0)} KB")
+        : bytes < 1_000_000_000 ? Speech.Of($"{bytes / 1_000_000.0:0} МБ", $"{bytes / 1_000_000.0:0} MB") : Speech.Of(string.Create(Speech.Culture, $"{bytes / 1_000_000_000.0:0.0} ГБ"), $"{(bytes / 1_000_000_000.0).ToString("0.0", Speech.Culture)} GB");
 
     /// <summary>Release notes are Markdown; headings and bold marks are only noise here.</summary>
     internal static string Plain(string notes) => string.Join("\n", notes.Replace("\r", "").Replace("**", "").Split('\n')
@@ -198,7 +196,7 @@ public partial class UpdatePage : UserControl
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             state = DownloadState.Paused;
-            problem = "Скачивание остановлено. Его можно продолжить.";
+            problem = Speech.Of("Скачивание остановлено. Его можно продолжить.", "The download is paused. You can continue it.");
         }
         catch (UpdateException error)
         {

@@ -17,6 +17,10 @@ public sealed class RayIcon
     /// <summary>What the tooltip and the screen reader say.</summary>
     public required string Name { get; init; }
 
+    /// <summary>A program with icons of its own in one language may leave it out.</summary>
+    public string? English { get; init; }
+    public string Title => Tongue.Of(Name, English ?? Name);
+
     /// <summary>Only for a drawing that does not fit the common box.</summary>
     public RayBox? Box { get; init; }
 
