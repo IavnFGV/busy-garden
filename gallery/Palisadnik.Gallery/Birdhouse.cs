@@ -17,7 +17,7 @@ internal static class Birdhouse
     /// <summary>Below this size the guests are dots: in thin lines they cannot be told apart.</summary>
     internal const double Full = 30;
 
-    private enum Paint { House, Bird, Beetle, Petal, Hero }
+    internal enum Paint { House, Bird, Beetle, Petal, Hero }
 
     private readonly record struct Line(Point From, Point Over, Point To, double Width, Paint Paint = Paint.House, double Opacity = 1);
 
@@ -30,16 +30,7 @@ internal static class Birdhouse
         var scale = Min(box.Width, box.Height) / 100;
         if (scale <= 0) return;
         var gradient = new LinearGradientBrush(house.First, house.Second, new Point(5, 0), new Point(95, 0)) { MappingMode = BrushMappingMode.Absolute };
-        Brush Of(string pair, bool hero = false)
-        {
-            if (contrast) return gradient;
-            var colors = Colors.Current.Pair(pair).In(dark);
-            return new SolidColorBrush(Theme.Color(hero ? colors.Hero ?? colors.Accent : colors.Accent));
-        }
-        var brushes = new Dictionary<Paint, Brush>
-        {
-            [Paint.House] = gradient, [Paint.Bird] = Of("iris"), [Paint.Beetle] = Of("old"), [Paint.Petal] = Of("berry"), [Paint.Hero] = Of("iris", hero: true),
-        };
+        var brushes = Brushes(gradient, dark, contrast);
         canvas.PushTransform(new TranslateTransform(box.X + (box.Width - 100 * scale) / 2, box.Y + (box.Height - 100 * scale) / 2));
         canvas.PushTransform(new ScaleTransform(scale, scale));
         foreach (var line in size < Full ? Small(size) : Whole(open, seconds))
@@ -56,6 +47,33 @@ internal static class Birdhouse
         }
         canvas.Pop();
         canvas.Pop();
+    }
+
+    /// <summary>The house has the colors of the theme, each guest has a color of the family.</summary>
+    internal static Dictionary<Paint, Brush> Brushes(Brush house, bool dark, bool contrast)
+    {
+        Brush Of(string pair, bool hero = false)
+        {
+            if (contrast) return house;
+            var colors = Colors.Current.Pair(pair).In(dark);
+            return new SolidColorBrush(Theme.Color(hero ? colors.Hero ?? colors.Accent : colors.Accent));
+        }
+        return new() { [Paint.House] = house, [Paint.Bird] = Of("iris"), [Paint.Beetle] = Of("old"), [Paint.Petal] = Of("berry"), [Paint.Hero] = Of("iris", hero: true) };
+    }
+
+    /// <summary>The house at rest as rays around the middle, 1 is half its height. The hero is the beak.</summary>
+    internal static (RayStroke Ray, Paint Paint)[] Rays()
+    {
+        var lines = Whole(0, 0).ToArray();
+        var beak = Array.FindIndex(lines, line => line.Paint == Paint.Hero);
+        return lines.Select((line, i) =>
+        {
+            var (way, middle) = (line.To - line.From, line.From + (line.To - line.From) / 2);
+            var angle = Atan2(way.Y, way.X);
+            var over = line.Over - middle;
+            return (new RayStroke((middle.X - 50) / 50, (middle.Y - 50) / 50, angle, way.Length / 100, line.Width / 50,
+                (over.Y * Cos(angle) - over.X * Sin(angle)) / 100, Hero: i == beak, Opacity: line.Opacity), line.Paint);
+        }).ToArray();
     }
 
     private static IEnumerable<Line> Whole(double open, double s)
