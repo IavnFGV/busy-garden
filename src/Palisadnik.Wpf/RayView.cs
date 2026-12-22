@@ -32,8 +32,8 @@ public abstract class RayView : FrameworkElement
     {
         Animations.EnsureInitialized();
         ticker = new RayTicker(() => CompositionTarget.Rendering += RenderFrame, () => CompositionTarget.Rendering -= RenderFrame);
-        SetResourceReference(FirstBrush, "Others");
-        SetResourceReference(SecondBrush, "Accent");
+        SetResourceReference(FirstBrush, "SignFirst");
+        SetResourceReference(SecondBrush, "SignSecond");
         SetResourceReference(HeroBrush, "Hero");
         SetResourceReference(InkBrush, "Ink");
         Loaded += (_, _) => Connect();

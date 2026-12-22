@@ -12,7 +12,7 @@ namespace Palisadnik.Wpf.Tests;
 public class ThemeTests
 {
     private static readonly string[] Names =
-        ["Surface", "Raised", "Ink", "Muted", "Line", "Record", "Warning", "WarningTint", "Accent", "OnAccent", "Tint", "Others", "AccentText", "Hero"];
+        ["Surface", "Raised", "Ink", "Muted", "Line", "Record", "SignFirst", "SignSecond", "Warning", "WarningTint", "Accent", "OnAccent", "Tint", "Others", "AccentText", "Hero"];
 
     [Fact]
     public void EveryPairHasAllColorsInBothThemesAndInHighContrast() => Ui.Run(() =>

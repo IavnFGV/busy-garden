@@ -20,6 +20,13 @@ public class PalisadnikWindow : Window
 
     private bool ending;
 
+    public void OpenFrom(FrameworkElement element) => WindowFlight.Open(this, element);
+    public void OpenFrom(Rect pixels) => WindowFlight.Open(this, pixels);
+    public void OpenFrom(System.Drawing.Rectangle pixels) => OpenFrom(new Rect(pixels.X, pixels.Y, pixels.Width, pixels.Height));
+    public void OpenFrom(Func<Rect?> pixels) => WindowFlight.Open(this, pixels);
+
+    internal FrameworkElement? FlightSign => GetTemplateChild("SignPlace") as FrameworkElement;
+
     public PalisadnikWindow()
     {
         SetResourceReference(StyleProperty, typeof(PalisadnikWindow));
@@ -80,6 +87,7 @@ public class PalisadnikWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
+        if (!e.Cancel && !ending && WindowFlight.InterceptClose(this)) { e.Cancel = true; return; }
         if (e.Cancel || ending || !HideOnClose) return;
         e.Cancel = true;
         Dispatcher.BeginInvoke(() =>

@@ -24,7 +24,7 @@ protected override void OnStartup(StartupEventArgs e)
 
 | Что | Имена |
 | --- | --- |
-| Цвета | `Surface`, `Raised`, `Ink`, `Muted`, `Line`, `Accent`, `OnAccent`, `AccentText`, `Tint`, `Others`, `Hero`, `Record`, `Warning`, `WarningTint` |
+| Цвета | `Surface`, `Raised`, `Ink`, `Muted`, `Line`, `Accent`, `OnAccent`, `AccentText`, `Tint`, `Others`, `Hero`, `SignFirst`, `SignSecond`, `Record`, `Warning`, `WarningTint` |
 | Шрифты | `TextFont`, `NameFont`, `MonoFont`; размеры `PageSize`, `SectionSize`, `TextSize`, `NoteSize` |
 | Тексты | `PageText`, `SectionText`, `BodyText`, `NoteText`; `NumberText` – цифры ровной ширины |
 | Кнопки | Обычная без имени, `Primary`, `Quiet`, `Bare`, `Plain` |
@@ -45,6 +45,24 @@ Onest лежит внутри библиотеки. Его лицензия са
 - `AppearOnShow = false` – если в окно влетает цветок и своё появление лишнее.
 - На весь экран такое окно не раскрывается. Большому рабочему окну нужна обычная рамка Windows: `WindowFrame.Follow(window)` до показа. Она красит рамку в цвета темы и убирает вспышку.
 - `Animations.User = false` выключает движение окон и меню.
+
+## Полёт окна
+
+```csharp
+window.OpenFrom(button); // или прямоугольник значка у часов в пикселях экрана
+```
+
+Знак кнопки летит в шапку, рамка раскрывается. Окно показывается в конце. При закрытии знак возвращается к источнику, а если тот исчез — окно гаснет. Без анимации окно открывается и закрывается сразу. `AppearOnShow` выключается автоматически.
+
+Для подвижного значка у часов можно передать `Func<Rect?>`, которая возвращает его текущий прямоугольник или `null`, если значка уже нет.
+
+## Подсказка у слова
+
+```csharp
+TextHint.Show(wordBounds, "ghbdtn", "привет");
+```
+
+`wordBounds` — прямоугольник исправленного слова в пикселях экрана. Герой цветка программы проходит по слову и возвращается домой, подсказка исчезает. Новое исправление прерывает предыдущее. Без анимации сразу видно новое слово. Подсказка пропускает мышь, не забирает фокус и не сохраняет текст.
 
 ## Значок у часов и меню
 ```csharp

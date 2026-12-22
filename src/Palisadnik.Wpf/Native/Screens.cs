@@ -38,6 +38,21 @@ internal static class Screens
     /// <summary>A click does not activate such a window, and it does not take the keyboard from the window in use.</summary>
     internal static void NoActivate(Window window, bool on) => Change(window, ExtendedStyle, 0x08000000, on);
 
+    internal static void PassThrough(Window window, bool on) => Change(window, ExtendedStyle, 0x20, on);
+
+    internal static bool OnScreen(Rect pixels)
+    {
+        if (pixels.IsEmpty || pixels.Width <= 0 || pixels.Height <= 0) return false;
+        return MonitorFromPoint(new((int)(pixels.X + pixels.Width / 2), (int)(pixels.Y + pixels.Height / 2)), 0) != IntPtr.Zero;
+    }
+
+    internal static void Place(Window window, Rect pixels)
+    {
+        var handle = new WindowInteropHelper(window).EnsureHandle();
+        SetWindowPos(handle, IntPtr.Zero, (int)Math.Floor(pixels.X), (int)Math.Floor(pixels.Y),
+            (int)Math.Ceiling(pixels.Width), (int)Math.Ceiling(pixels.Height), NoZOrder | NoActivation);
+    }
+
     /// <summary>A window with a shadow of its own looks wrong when Windows stretches it over the whole screen.</summary>
     internal static void NoMaximize(Window window) => Change(window, Style, 0x00010000, false);
 
