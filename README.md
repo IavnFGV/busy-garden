@@ -10,6 +10,6 @@
 
 Для сборки нужны Windows и .NET 8 SDK: `dotnet test Palisadnik.sln`.
 
-Новая программа: [как подключить по шагам](docs/onboarding.md). Окна для Windows: [справка](docs/wpf.md). Витрина всех элементов: двойной щелчок по `gallery.cmd`.
+Новая программа: [как подключить по шагам](docs/onboarding.md). Окна для Windows: [справка](docs/wpf.md). Все элементы вживую, окно «Палисадник»: двойной щелчок по `gallery.cmd`.
 
 Лицензия – [AGPL-3.0](LICENSE).

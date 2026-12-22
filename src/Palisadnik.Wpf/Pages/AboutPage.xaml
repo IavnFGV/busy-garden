@@ -16,7 +16,7 @@
             <TextBlock x:Name="StoryTitle" Style="{DynamicResource SectionText}" Margin="0,18,0,6"/>
             <TextBlock x:Name="StoryText" Style="{DynamicResource BodyText}"/>
             <TextBlock x:Name="FamilyText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"
-                       Text="«Палисадник» – семья небольших программ одного автора. У каждой свой цветок, а вид и движение общие."/>
+                       Text="«Палисадник» – семья небольших программ одного автора. У каждой свой знак, а вид и движение общие."/>
 
             <WrapPanel x:Name="LinkList" Margin="-10,14,0,0"/>
             <TextBlock x:Name="LicenseText" Style="{DynamicResource NoteText}" Margin="0,4,0,0"/>

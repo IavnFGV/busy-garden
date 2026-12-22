@@ -13,7 +13,7 @@ public partial class GalleryWindow : PalisadnikWindow
     public GalleryWindow(Theme theme, bool newer = true)
     {
         InitializeComponent();
-        Sign = new FlowerSign { BloomOnHover = true };
+        Sign = new BirdhouseSign();
         VersionText.Text = $"Версия {UpdatePage.Title(Invented.App.Version)}";
         foreach (var (choice, name) in new[] { (ThemeChoice.System, "Как в Windows"), (ThemeChoice.Light, "Светлая"), (ThemeChoice.Dark, "Тёмная") })
             Add(Themes, "Themes", name, new TextBlock { Text = name }, choice == theme.Choice, () => theme.Choose(choice));
@@ -36,12 +36,12 @@ public partial class GalleryWindow : PalisadnikWindow
 
         UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)));
         FeedbackScreen.Connect(Invented.Feedback(), "В журнале только время и названия действий. Файлов и текстов в нём нет.");
-        AboutScreen.Connect(new AboutInfo("Витрина", "Показывает все общие окна, кнопки и меню на выдуманных данных.", Invented.App.Version,
-            "На витрину ставят лучшее, чтобы рассмотреть его до покупки. Здесь так же: каждый элемент виден в обеих темах и в узком окне раньше, чем он попадёт в программу.")
+        AboutScreen.Connect(new AboutInfo("Палисадник", "Показывает все общие окна, кнопки и меню на выдуманных данных.", Invented.App.Version,
+            "Так бабушка автора называла свой садик, где росли и цветы, и огурцы. На знаке скворечник: в нём уживаются цветы, жуки и птицы, поэтому программы семьи не обязаны быть цветами.")
         {
             Links = [("Исходный код", new Uri("https://example.com/code")), ("Сообщить о проблеме", new Uri("https://example.com/issues"))],
             Licenses = "Программа открытая, лицензия AGPL-3.0.",
-        }, new FlowerSign(), new NameView { Text = "Витрина" });
+        }, new BirdhouseSign(), new NameView { Text = "Палисадник" });
         foreach (var flower in Flower.All)
         {
             Sections.Items.Add(new ListBoxItem { Content = flower.Name });
