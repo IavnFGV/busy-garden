@@ -1,5 +1,6 @@
 using System.Windows;
 using Palisadnik.Motion.Data;
+using Palisadnik.Motion;
 using Palisadnik.Wpf;
 
 namespace Palisadnik.Gallery;
@@ -27,9 +28,9 @@ public partial class App : Application
 
         var window = new GalleryWindow(theme) { HideOnClose = true };
         var menu = Menu(window, Shutdown);
-        tray = new TrayIcon((canvas, size) => FlowerSign.DrawIcon(canvas, size, theme.IconColors), "Витрина: открыта");
+        tray = new TrayIcon((canvas, size) => DrawIcon(canvas, size, theme.IconColors), "Витрина: открыта");
         tray.MenuAsked += () => menu.Toggle(tray.Bounds());
-        void Dress() => window.Icon = IconPicture.ForWindow((canvas, size) => FlowerSign.DrawIcon(canvas, size, theme.IconColors));
+        void Dress() => window.Icon = IconPicture.ForWindow((canvas, size) => DrawIcon(canvas, size, theme.IconColors));
         theme.IconChanged += Dress;
         Dress();
         window.Show();
@@ -52,22 +53,18 @@ public partial class App : Application
         menu.SetState("Образец работы · 12:07", "Окно можно спрятать, работа идёт дальше");
         menu.Items =
         [
-            new("Остановить", () => menu.SetState(null)) { Icon = Glyph("M3,3 H15 V15 H3 Z") },
-            new("Открыть витрину", Open) { Icon = Glyph("M2,4 H16 V15 H2 Z M2,8 H16") },
-            new("Недоступное действие", Open) { Icon = Glyph("M9,2 V16 M2,9 H16"), Enabled = false },
-            new("Настройки", Open) { Icon = Glyph("M2,5 H16 M2,13 H16 M6,3 V7 M12,11 V15"), Dot = "есть новая версия" },
+            new("Остановить", () => menu.SetState(null)) { Icon = "stop" },
+            new("Открыть витрину", Open) { Icon = "open-file" },
+            new("Недоступное действие", Open) { Icon = "add", Enabled = false },
+            new("Настройки", Open) { Icon = "settings", Dot = "есть новая версия" },
             new("Выйти", exit) { Separated = true },
         ];
         return menu;
     }
 
-    internal static FrameworkElement Glyph(string data)
-    {
-        var path = new System.Windows.Shapes.Path
-        {
-            Data = System.Windows.Media.Geometry.Parse(data), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        };
-        path.SetResourceReference(FrameworkElement.StyleProperty, "Icon");
-        return new System.Windows.Controls.Grid { Children = { path } };
-    }
+
+    private static readonly RayPainter Painter = new();
+    private static void DrawIcon(System.Windows.Media.DrawingContext canvas, int size, (System.Windows.Media.Color, System.Windows.Media.Color, System.Windows.Media.Color) colors) =>
+        Painter.Draw(canvas, new Rect(0, 0, size, size), Flower.Get("iris").Icon(size).Select(r => new RayStroke(r)), colors);
+
 }

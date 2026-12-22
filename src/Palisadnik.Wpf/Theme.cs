@@ -24,6 +24,9 @@ public sealed class Theme
 
     public ColorPair Pair { get; private set; }
     public ThemeChoice Choice { get; private set; }
+
+    /// <summary>The flower of the program: every icon turns into it.</summary>
+    public Flower Flower { get; private set; } = null!;
     public bool Dark { get; private set; }
     public bool Contrast { get; private set; }
 
@@ -34,10 +37,13 @@ public sealed class Theme
     public event Action? IconChanged;
 
     /// <summary>Call once in Application.OnStartup, before the first window. Resources of the program itself win.</summary>
-    public static Theme Attach(Application app, string pair, ThemeChoice choice = ThemeChoice.System)
+    /// <param name="flower">Id from data/flowers.</param>
+    /// <param name="pair">Id of the colors; without it the flower has its own.</param>
+    public static Theme Attach(Application app, string flower, string? pair = null, ThemeChoice choice = ThemeChoice.System)
     {
+        Animations.EnsureInitialized();
         if (Current != null) throw new InvalidOperationException("The theme is already attached.");
-        var theme = Current = new Theme(app.Resources, pair, choice);
+        var theme = Current = new Theme(app.Resources, pair ?? flower, choice) { Flower = Flower.Get(flower) };
         // SystemEvents is static and tells it on its own thread.
         SystemEvents.UserPreferenceChanged += (_, _) => app.Dispatcher.BeginInvoke(theme.Refresh);
         return theme;
