@@ -1,0 +1,13 @@
+{
+  "code": "TI",
+  "states": ["дома", "летит", "работает", "возвращается"],
+  "transitions": [
+    {"id": "TI-1", "from": "дома", "to": "летит", "cause": "W", "event": "text.fixed", "timing": "flight"},
+    {"id": "TI-2", "from": "летит", "to": "работает", "cause": "S", "event": "motion.end", "timing": "hero-run"},
+    {"id": "TI-3", "from": "работает", "to": "возвращается", "cause": "S", "event": "motion.end", "timing": "flight"},
+    {"id": "TI-4", "from": "возвращается", "to": "дома", "cause": "S", "event": "motion.end", "timing": "shake"},
+    {"id": "TI-5", "from": "летит", "to": "летит", "cause": "W", "event": "text.fixed", "timing": "flight"},
+    {"id": "TI-5", "from": "работает", "to": "летит", "cause": "W", "event": "text.fixed", "timing": "flight"},
+    {"id": "TI-5", "from": "возвращается", "to": "летит", "cause": "W", "event": "text.fixed", "timing": "flight"}
+  ]
+}

@@ -43,7 +43,7 @@ public sealed class Theme
     {
         Animations.EnsureInitialized();
         if (Current != null) throw new InvalidOperationException("The theme is already attached.");
-        var theme = Current = new Theme(app.Resources, pair ?? flower, choice) { Flower = Flower.Get(flower) };
+        var theme = Current = new Theme(app.Resources, pair ?? Flower.Get(flower).Pair ?? flower, choice) { Flower = Flower.Get(flower) };
         // SystemEvents is static and tells it on its own thread.
         SystemEvents.UserPreferenceChanged += (_, _) => app.Dispatcher.BeginInvoke(theme.Refresh);
         return theme;

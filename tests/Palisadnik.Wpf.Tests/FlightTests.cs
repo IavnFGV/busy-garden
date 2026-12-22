@@ -1,3 +1,6 @@
+using Palisadnik.Motion.Data;
+using Palisadnik.Motion;
+using Palisadnik.Gallery.Iris;
 using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Interop;
@@ -18,7 +21,7 @@ public class FlightTests
     [Fact]
     public void OverlayNeverTakesInput() => Ui.Run(() =>
     {
-        var layer = new FlightLayer();
+        var layer = new SceneLayer();
         try
         {
             layer.Present(new Rect(-20000, 0, 100, 100));
@@ -95,4 +98,21 @@ public class FlightTests
             Assert.True(bitmap.PixelWidth > 0);
         }
     });
+
+    [Fact]
+    public void TextHeroReturnsAndCanStartAgain()
+    {
+        var policy = new RayMotion();
+        var hero = new TextHeroMotion(policy);
+        hero.Fix(new(0, 0), new(10, 10), new(20, 10), 0);
+        Assert.Equal("летит", hero.Frame(0).Hero.State);
+        Assert.Equal("работает", hero.Frame(Timings.Get("flight").Seconds).Hero.State);
+        hero.Fix(new(0, 0), new(40, 10), new(50, 10), 1);
+        Assert.Equal("летит", hero.Frame(1).Hero.State);
+        Assert.Equal("дома", hero.Frame(10).Hero.State);
+        policy.User = false;
+        hero.Fix(new(0, 0), new(10, 10), new(20, 10), 12);
+        Assert.Equal("дома", hero.Frame(12).Hero.State);
+        Assert.Equal(1, hero.Frame(12).WordFraction);
+    }
 }

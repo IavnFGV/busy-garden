@@ -42,6 +42,11 @@ public partial class GalleryWindow : PalisadnikWindow
             Links = [("Исходный код", new Uri("https://example.com/code")), ("Сообщить о проблеме", new Uri("https://example.com/issues"))],
             Licenses = "Программа открытая, лицензия AGPL-3.0.",
         }, new FlowerSign(), new NameView { Text = "Витрина" });
+        foreach (var flower in Flower.All)
+        {
+            Sections.Items.Add(new ListBoxItem { Content = flower.Name });
+            Pages.Children.Add(new FlowerPage(flower) { Visibility = Visibility.Collapsed });
+        }
         Section = 0;
     }
 

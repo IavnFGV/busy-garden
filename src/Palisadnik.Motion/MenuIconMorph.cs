@@ -56,14 +56,8 @@ public static class MenuIconMorph
     {
         var home = RaySignShape.Of(flower, count);
         var shape = Shapes.GetOrAdd((flower, icon, count), key => Shape(key.Item1, key.Item2, key.Item3));
-        var hero = Array.FindIndex(home, r => r.Hero);
         var p = MotionEase.At("menu-morph", policy?.Allows(RayRole.Morph) == false ? 1 : progress);
-        var frame = home.Select((ray, i) => RaySignShape.Blend(shape[i], ray, p)).ToArray();
-        var r = home[hero];
-        var a = Math.Atan2(r.X, -r.Y);
-        var hop = Math.Sin(Math.PI * p) * .12 / .69;
-        frame[hero] = frame[hero] with { X = frame[hero].X + Math.Sin(a) * hop, Y = frame[hero].Y - Math.Cos(a) * hop };
-        return frame;
+        return p <= 0 ? [.. shape] : p >= 1 ? home : FlowerLife.Of(flower).Turn(shape, home, p);
     }
 }
 
@@ -72,6 +66,7 @@ public sealed class MenuHoverMotion(Flower flower, RayIcon icon, RayMotion polic
     private bool hovered;
     private double entered;
     private RayStroke[]? previous;
+    private readonly FlowerLife life = FlowerLife.Of(flower);
     public void Hover(bool value, double now)
     {
         value &= icon.Blooms;
@@ -81,19 +76,20 @@ public sealed class MenuHoverMotion(Flower flower, RayIcon icon, RayMotion polic
         entered = now;
     }
     public bool Moving(double now) => policy.Allows(RayRole.Morph) &&
-        (hovered || previous != null && now - entered < Timings.Get("hover").Seconds);
+        (hovered ? life.Repeats || now - entered < Timings.Get("hover").Seconds + life.IconSeconds
+            : previous != null && now - entered < Timings.Get("hover").Seconds);
     public RayStroke[] Frame(double now)
     {
         var rest = MenuIconMorph.Frame(flower, icon, 0);
         if (!policy.Allows(RayRole.Morph)) return rest;
         var hover = Timings.Get("hover").Seconds;
-        var lap = Timings.Get("lap").Seconds;
+        var living = life.IconSeconds;
         var shake = Timings.Get("shake").Seconds;
         var t = Math.Max(0, now - entered);
         if (!hovered) return previous is null ? rest : SignMorph.Frame(previous, rest, t / hover, policy, "hover");
-        var cycle = 2 * hover + lap + shake + Timings.Get("hover-rest").Seconds;
+        var cycle = 2 * hover + living + shake + Timings.Get("hover-rest").Seconds;
         var first = t < cycle;
-        t %= cycle;
+        if (life.Repeats) t %= cycle;
         if (t < hover)
         {
             if (!first || previous == null || previous.SequenceEqual(rest))
@@ -101,12 +97,9 @@ public sealed class MenuHoverMotion(Flower flower, RayIcon icon, RayMotion polic
             return SignMorph.Frame(previous, RaySignShape.Of(flower, MenuIconShape.BodyCount), t / hover, policy, "hover");
         }
         t -= hover;
-        if (t < lap)
-        {
-            var strength = Math.Clamp(Math.Min(t, lap - t) / Timings.Get("lap-fade").Seconds, 0, 1);
-            return HeaderBloom.Circle(flower, MenuIconShape.BodyCount, t / lap, strength, policy);
-        }
-        t -= lap;
+        if (t < living && policy.Allows(RayRole.Wave)) return life.InIcon(flower, MenuIconShape.BodyCount, t);
+        if (t < living || !life.Repeats) return RaySignShape.Of(flower, MenuIconShape.BodyCount);
+        t -= living;
         if (t < hover) return MenuIconMorph.Frame(flower, icon, 1 - t / hover, policy);
         var angle = MotionEase.At("shake", (t - hover) / shake) * Math.PI / 180;
         return rest.Select(r => r with { X = r.X * Math.Cos(angle) - r.Y * Math.Sin(angle),

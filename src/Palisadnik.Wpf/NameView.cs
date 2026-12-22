@@ -21,7 +21,7 @@ public sealed class NameView : RayView
     public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
     private (int Letter, int Stroke)? hero;
 
-    /// <summary>The letter and its stroke, from 0. Without it the first stroke of one line is the hero.</summary>
+    /// <summary>The letter and its stroke, from 0. Without it the flower says it for its own name, otherwise it is the first stroke of one line.</summary>
     public (int Letter, int Stroke)? Hero { get => hero; set { hero = value; Rebuild(); } }
     public NameView() => SizeChanged += (_, _) => Refresh();
 
@@ -58,7 +58,7 @@ public sealed class NameView : RayView
         whole = [];
         word = null;
         frame = target = Flower is { } flower && !string.IsNullOrEmpty(Text)
-            ? RaySignShape.Name(flower, word = Letters.Current.Word(Text, Hero ?? FirstHero(Text)), Count) : [];
+            ? RaySignShape.Name(flower, word = Letters.Current.Word(Text, Hero ?? (flower.NameHero is { } own && Text == flower.Name ? (own[0], own[1]) : FirstHero(Text))), Count) : [];
         if (word != null) whole = word.Whole().Select(ray => new RayStroke(ray)).ToArray();
     }
 

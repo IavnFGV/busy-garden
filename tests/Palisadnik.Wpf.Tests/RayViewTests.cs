@@ -15,7 +15,7 @@ public sealed class RayViewTests
     {
         var user = Animations.User;
         var system = RayMotion.Current.System;
-        var sign = new FlowerSign { Flower = Flower.Get("iris"), BloomOnHover = true, Width = 72, Height = 72 };
+        var sign = new FlowerSign { Flower = Flower.Get("daisy"), BloomOnHover = true, Width = 72, Height = 72 };
         var window = Ui.Hidden(new Window { Content = sign });
         try
         {
@@ -138,5 +138,27 @@ public sealed class RayViewTests
 
         static MenuIconView? Find(DependencyObject at) => at as MenuIconView
             ?? Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => Find(VisualTreeHelper.GetChild(at, i))).FirstOrDefault(x => x != null);
+    });
+
+    [Fact]
+    public Task FlowerWithoutItsOwnLifeStandsStill() => Ui.Run(async () =>
+    {
+        // A flower of its own: the iris gets its life when its program joins.
+        var calm = Flower.Get("iris") with { Id = "test-calm" };
+        var sign = new FlowerSign { Flower = calm, BloomOnHover = true, Width = 72, Height = 72 };
+        var window = Ui.Hidden(new Window { Content = sign });
+        var (user, system) = (Animations.User, RayMotion.Current.System);
+        try
+        {
+            (Animations.User, RayMotion.Current.System) = (true, true);
+            await Ui.Settle();
+            sign.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.MouseEnterEvent });
+            Assert.False(sign.IsAnimating);
+        }
+        finally
+        {
+            window.Close();
+            (Animations.User, RayMotion.Current.System) = (user, system);
+        }
     });
 }

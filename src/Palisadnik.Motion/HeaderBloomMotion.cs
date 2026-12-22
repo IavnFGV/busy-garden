@@ -1,14 +1,13 @@
-﻿using Palisadnik.Motion.Data;
+using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Motion;
-
-public enum HeaderBloomKind { Circle, Wind }
 
 public sealed class HeaderBloomMotion(Flower flower, int count, RayMotion policy)
 {
     private bool hovered;
     private double entered;
     private RayStroke[]? previous;
+    private readonly FlowerLife life = FlowerLife.Of(flower);
     public void Hover(bool value, double now)
     {
         if (value == hovered) return;
@@ -17,7 +16,7 @@ public sealed class HeaderBloomMotion(Flower flower, int count, RayMotion policy
         entered = now;
     }
     public bool Moving(double now) => policy.Allows(RayRole.Wave) &&
-        (hovered || previous != null && now - entered < Timings.Get("hover").Seconds);
+        (hovered ? life.SignSeconds > 0 && (life.Repeats || now - entered < life.SignSeconds) : previous != null && now - entered < Timings.Get("hover").Seconds);
 
     public RayStroke[] Frame(double now)
     {
@@ -27,13 +26,9 @@ public sealed class HeaderBloomMotion(Flower flower, int count, RayMotion policy
         var transition = Timings.Get("hover").Seconds;
         if (!hovered)
             return previous == null ? home : SignMorph.Frame(previous, home, elapsed / transition, policy, "hover");
-        var duration = Timings.Get("header-life").Seconds;
-        var local = elapsed % duration;
-        var strength = MotionEase.At("hover", Math.Min(local, duration - local) / transition);
-        var target = (int)(elapsed / duration) % 2 == 0
-            ? HeaderBloom.Circle(flower, count, local / Timings.Get("lap").Seconds, strength, policy)
-            : HeaderBloom.Wind(flower, count, local, strength, policy);
-        return elapsed < transition && previous != null
+        if (life.Repeats && life.SignSeconds > 0) elapsed %= life.SignSeconds;
+        var target = elapsed < life.SignSeconds ? life.InSign(flower, count, elapsed) : home;
+        return now - entered < transition && previous != null
             ? SignMorph.Frame(previous, target, elapsed / transition, policy, "hover") : target;
     }
 }

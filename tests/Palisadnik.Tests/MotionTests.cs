@@ -105,22 +105,59 @@ public sealed class MotionTests
     }
 
     [Fact]
-    public void TextHeroReturnsAndCanStartAgain()
+    public void EveryLifeKeepsTheRulesOfTheFamily()
     {
-        var policy = new RayMotion();
-        var hero = new TextHeroMotion(policy);
-        hero.Fix(new(0, 0), new(10, 10), new(20, 10), 0);
-        Assert.Equal("летит", hero.Frame(0).Hero.State);
-        Assert.Equal("работает", hero.Frame(Timings.Get("flight").Seconds).Hero.State);
-        hero.Fix(new(0, 0), new(40, 10), new(50, 10), 1);
-        Assert.Equal("летит", hero.Frame(1).Hero.State);
-        Assert.Equal("дома", hero.Frame(10).Hero.State);
-        policy.User = false;
-        hero.Fix(new(0, 0), new(10, 10), new(20, 10), 12);
-        Assert.Equal("дома", hero.Frame(12).Hero.State);
-        Assert.Equal(1, hero.Frame(12).WordFraction);
-        var model = MotionHeroDefinition.Get("TI");
-        Assert.All(model.States, state => Assert.Contains(model.Transitions, t => t.From == state));
+        foreach (var flower in Flower.All)
+        {
+            var life = FlowerLife.Of(flower);
+            var home = RaySignShape.Of(flower, 48);
+            foreach (var icon in Icons.All)
+            {
+                var shape = MenuIconMorph.Frame(flower, icon, 0);
+                Near(shape, life.Turn(shape, home, 0));
+                Near(home, life.Turn(shape, home, 1));
+                for (var p = 0.0; p <= 1; p += .1) Whole(life.Turn(shape, home, p));
+            }
+            Lives(life.IconSeconds, t => life.InIcon(flower, 48, t));
+            Lives(life.SignSeconds, t => life.InSign(flower, 48, t));
+
+            // What does not repeat comes to rest and asks for no more frames.
+            var motion = new MenuHoverMotion(flower, MenuIcon.Settings, new RayMotion());
+            motion.Hover(true, 0);
+            Assert.Equal(life.Repeats, motion.Moving(1000));
+            if (!life.Repeats) Near(home, motion.Frame(1000));
+
+            void Lives(double seconds, Func<double, RayStroke[]> frame)
+            {
+                if (seconds <= 0) return;
+                Near(home, frame(0));
+                Near(home, frame(seconds));
+                for (var i = 0; i <= 60; i++) Whole(frame(seconds * i / 60));
+            }
+
+            void Whole(RayStroke[] rays)
+            {
+                Assert.Equal(home.Length, rays.Length);
+                Assert.Equal(Array.FindIndex(home, r => r.Hero), Array.FindIndex(rays, r => r.Hero));
+                Assert.All(rays, r => Assert.True(double.IsFinite(r.X + r.Y + r.Angle + r.Half + r.Width + r.Bend) && Math.Abs(r.X) < 2 && Math.Abs(r.Y) < 2, $"{flower.Id}: {r}"));
+            }
+        }
+
+        static void Near(RayStroke[] expected, RayStroke[] actual)
+        {
+            Assert.Equal(expected.Length, actual.Length);
+            Assert.All(expected.Zip(actual), pair => Assert.True(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y) +
+                Math.Abs(Math.Sin(pair.First.Angle - pair.Second.Angle)) + Math.Abs(pair.First.Half - pair.Second.Half) < 1e-6));
+        }
+    }
+
+    [Fact]
+    public void HeroTableHasNoDeadEnds()
+    {
+        const string good = """{"code":"XX","states":["дома","идёт"],"transitions":[{"id":"XX-1","from":"дома","to":"идёт","cause":"W","event":"x","timing":"flight"},{"id":"XX-2","from":"идёт","to":"дома","cause":"S","event":"motion.end","timing":null}]}""";
+        Assert.Equal("XX", MotionHeroDefinition.Parse(good).Code);
+        Assert.Throws<InvalidDataException>(() => MotionHeroDefinition.Parse(good.Replace("\"from\":\"идёт\"", "\"from\":\"дома\"")));
+        Assert.Throws<InvalidDataException>(() => MotionHeroDefinition.Parse(good.Replace("\"flight\"", "\"нет\"")));
     }
 
     [Fact]
@@ -138,9 +175,5 @@ public sealed class MotionTests
             foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(code, "Timings\\.Get\\(\"([^\"]+)\"\\)"))
                 Assert.True(Timings.All.ContainsKey(match.Groups[1].Value), match.Value);
         }
-        foreach (var hero in MotionHeroDefinition.All)
-            foreach (var transition in hero.Transitions)
-                if (transition.Timing is { } timing)
-                    Assert.True(Timings.All.ContainsKey(timing), transition.Id);
     }
 }

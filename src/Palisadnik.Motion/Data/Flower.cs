@@ -52,6 +52,12 @@ public sealed record Flower
     public required string Id { get; init; }
     public required string Name { get; init; }
 
+    /// <summary>The colors of the program from data/colors.json, if their name is not the name of the flower.</summary>
+    public string? Pair { get; init; }
+
+    /// <summary>The hero in the name of the flower: the number of a letter and of a stroke in it, both from 0.</summary>
+    public int[]? NameHero { get; init; }
+
     /// <summary>"stem", or "lines" when a line says it itself.</summary>
     public required string Hero { get; init; }
 
@@ -88,6 +94,7 @@ public sealed record Flower
         void Points(double[][] points) =>
             Need(points.Length is 2 or 3 && points.All(point => point.Length == 2), "у линии две или три точки [x, y]");
 
+        Need(flower.NameHero is null or { Length: 2 }, "nameHero: [буква, штрих]");
         Need(flower.Hero is "stem" or "lines", "hero: «stem» или «lines»");
         Need(flower.Ring is null != flower.Lines is null, "нужно либо ring, либо lines");
         Need(flower.Ring is null || flower.Ring is { Slots: > 0, Widths.Length: > 0 } && flower.Ring.Widths.All(pair => pair.Length == 2), "ring: неверные slots или widths");
