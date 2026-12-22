@@ -104,7 +104,7 @@ public sealed class RaySignMotion
     }
     public void SetFlower(double now) => Set(RaySignShape.Of(flower, count), now);
     public void SetIcon(int size, double now) => Set(RaySignShape.Icon(flower, size, count), now);
-    public void SetMenu(MenuIcon icon, double now) => Set(MenuIconMorph.Frame(flower, icon, 0, count: count), now);
+    public void SetMenu(RayIcon icon, double now) => Set(MenuIconMorph.Frame(flower, icon, 0, count: count), now);
 
     public void Set(IReadOnlyList<RayStroke> next, double now)
     {

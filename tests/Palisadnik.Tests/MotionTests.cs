@@ -40,7 +40,7 @@ public sealed class MotionTests
         foreach (var flower in Flower.All)
         {
             var home = RaySignShape.Of(flower, 48);
-            foreach (var icon in Enum.GetValues<MenuIcon>())
+            foreach (var icon in Icons.All)
                 for (var i = 0; i <= 20; i++)
                 {
                     Check(MenuIconMorph.Frame(flower, icon, i / 20.0));
