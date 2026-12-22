@@ -68,6 +68,23 @@
     return { lines, length: x / half, box: { center: [x / 2, (L.cap + L.base) / 2], radius: half }, width: L.stroke };
   };
   window.wordRays = (w, count) => count ? cutLines(w.lines, w.box, w.width, count) : unfold(w.lines, w.box, w.width).map(c => ray(c));
+  // The same as Icons.cs: 48 rays of an icon and its hero.
+  window.iconRays = (set, icon) => {
+    const box = icon.box ?? set.box, k = box.radius, width = set.width / set.box.radius;
+    const pen = hero => ({ width: hero ? width * set.heroScale : width, bend: 0, part: hero ? 'stem' : 'petal', hero });
+    if (icon.rays) return icon.rays.map(([x, y, a, half], i) => ({ x: (x - box.center[0]) / k, y: (y - box.center[1]) / k, angle: a - Math.PI / 2, half: half / k, ...pen(i === 48) }));
+    const straight = p => p.length === 2 ? [p] : Array.from({ length: 8 }, (_, i) => [i / 8, (i + 1) / 8].map(t => [0, 1].map(j => (1 - t) ** 2 * p[0][j] + 2 * t * (1 - t) * p[1][j] + t * t * p[2][j])));
+    const long = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const one = ([a, b], t, half, hero) => ({ x: (a[0] + (b[0] - a[0]) * t - box.center[0]) / k, y: (a[1] + (b[1] - a[1]) * t - box.center[1]) / k,
+      angle: Math.atan2(b[1] - a[1], b[0] - a[0]), half, ...pen(hero) });
+    const pieces = icon.lines.filter(l => !l.hero).flatMap(l => [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * box.center[0] - x, y])] : [])]).flatMap(straight);
+    const total = pieces.reduce((sum, p) => sum + long(p), 0), hero = icon.lines.find(l => l.hero).points;
+    return [...Array.from({ length: 48 }, (_, i) => {
+      let at = (i + .5) / 48 * total, n = 0;
+      while (n < pieces.length - 1 && at > long(pieces[n])) at -= long(pieces[n++]);
+      return one(pieces[n], Math.min(1, at / long(pieces[n])), (icon.dash ?? set.dash) / set.box.radius, false);
+    }), one(hero, .5, long(hero) / 2 / k, true)];
+  };
   // An SVG path of one ray.
   window.rayPath = r => {
     const c = Math.cos(r.angle), s = Math.sin(r.angle), f = v => v.toFixed(4);
