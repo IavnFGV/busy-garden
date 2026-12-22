@@ -9,6 +9,7 @@
 | `src/Palisadnik.Motion` | Лучи, превращения, герои, полёты. Без Windows |
 | `src/Palisadnik.Support` | Обновления, журнал, отчёты. Без Windows и без имён программ |
 | `src/Palisadnik.Wpf` | Рисование и элементы окон Windows |
+| `gallery/` | Витрина: все элементы окон на выдуманных данных |
 | `docs/` | План, решения |
 
 Слои: данные ← движение ← окна. Опора отдельно. Вверх не ссылаться.
@@ -16,6 +17,7 @@
 ## Команды
 ```
 dotnet test Palisadnik.sln
+dotnet run --project gallery/Palisadnik.Gallery -- --shot <папка>   снимки всех элементов, без окон на экране
 python scripts/plan.py           обновить таблицу и карту плана после правки docs/plan.json
 python scripts/data.py           обновить data/data.js после правки data/, формат в docs/data.md
 ```
