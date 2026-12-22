@@ -1,10 +1,10 @@
 {
   "families": {
     "text": { "fonts": ["Onest", "Segoe UI Variable Text", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
-    "name": { "fonts": ["Onest", "Segoe UI Variable Display", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
+    "name": { "fonts": ["Palisadnik Rays", "Onest", "Segoe UI Variable Display", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
     "mono": { "fonts": ["Consolas", "ui-monospace", "Courier New", "monospace"], "state": "proposed" }
   },
-  "files": { "Onest": "fonts/Onest.ttf" },
+  "files": { "Onest": "fonts/Onest.ttf", "Palisadnik Rays": "fonts/PalisadnikRays.ttf" },
   "weights": { "regular": 400, "semibold": 600 },
   "sizes": {
     "page": { "size": 20, "line": 27, "weight": "semibold", "note": "Заголовок страницы" },
@@ -13,5 +13,5 @@
     "note": { "size": 13, "line": 17, "weight": "regular", "note": "Пояснение" }
   },
   "numerals": "tabular",
-  "wordmark": { "family": "name", "weight": "semibold", "size": 72, "sign": 112 }
+  "wordmark": { "family": "name", "weight": "semibold", "size": 72, "sign": 112, "smallest": 24, "below": "text" }
 }
