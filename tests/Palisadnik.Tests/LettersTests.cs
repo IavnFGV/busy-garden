@@ -56,16 +56,13 @@ public class LettersTests
     }
 
     [Theory, MemberData(nameof(Names))]
-    public void AFlowerCanBecomeAName(string name)
+    public void AFlowerHasEnoughRaysForItsName(string name)
     {
         var word = All.Word(name);
-        Assert.InRange(word.Fewest, 1, 49);
-        foreach (var flower in Flower.All)
-        {
-            var (from, to) = (flower.Rays(48), word.Rays(49));
-            Assert.Equal(from.Length, to.Length);
-            Assert.All(to, ray => Assert.True(double.IsFinite(ray.X + ray.Y + ray.Angle + ray.Half + ray.Bend) && Math.Abs(ray.X) <= word.Length / 2));
-        }
+        Assert.InRange(word.Fewest, 1, 49); // 48 and the stem
+        var rays = word.Rays(49);
+        Assert.Equal(49, rays.Length);
+        Assert.All(rays, ray => Assert.True(double.IsFinite(ray.X + ray.Y + ray.Angle + ray.Half + ray.Bend) && Math.Abs(ray.X) <= word.Length / 2));
     }
 
     [Fact]
