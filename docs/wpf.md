@@ -101,7 +101,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 
 `FlowerSign` сам берёт цветок программы и цвета темы. В шапке можно включить движение под мышью. `TransformToIcon(size)` и `TransformToFlower()` превращают знак с текущего кадра.
 
-У цветка-фонарика знаку можно дать `Stage`: `new LanternState(on, RayMotion.Current)` показывает работу программы, `LanternHeader` добавляет поворот при смене страницы. Один `Stage` можно отдать нескольким знакам. Значок у часов – `LanternPainter.Icon(flower, () => state.At(now).Pose)`. Страница «Обновление» показывает загрузку фонариком сама.
+У цветка-фонарика знаку можно дать `Stage`: `new LanternState(on, RayMotion.Current)` показывает работу программы, `LanternHeader` добавляет поворот при смене страницы. Один `Stage` можно отдать нескольким знакам. Значок у часов повторяет его: `icon.Follow(theme.Flower, state)`. Время для `Work` и `Failed` – `Animations.Now`. Страница «Обновление» показывает загрузку фонариком сама.
 
 ```xml
 <w:FlowerSign Width="34" Height="34" BloomOnHover="True"/>
@@ -110,3 +110,14 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 `NameView` – цветок и рядом имя обычным Onest. `Text` – имя, `Fold()` прячет его в цветок, `Animate()` выпускает обратно.
 
 `Animations.User` — общий выключатель движения. Настройка Windows тоже действует сразу. Скрытые и выгруженные элементы кадров не запрашивают.
+
+## Переходы
+Страницы, галочки, рамка выбора, смена темы, скриншоты, отправка отзыва и имя в «О программе» двигаются сами, по таблицам из [motion.md](../style/motion.md). Программа отмечает только своё:
+
+```xml
+<Grid w:Moves.Pages="True">…</Grid>                <!-- страницы настроек: видна одна -->
+<Ellipse w:Moves.Dot="{Binding HasUpdate}"/>        <!-- точка новой версии -->
+```
+- `Moves.Words(block, text)` – слова о состоянии сменились на том же месте.
+- `TrayHint` – карточка у значка у часов: `new TrayHint(name) { Sign = new FlowerSign() }`, потом `Say(слова, пояснение, icon.Bounds())`. Клавиатуру не берёт, уходит сама. Открылось меню – `Leave()`.
+- Своё движение программы ведёт `PoseMotion` по её таблице.

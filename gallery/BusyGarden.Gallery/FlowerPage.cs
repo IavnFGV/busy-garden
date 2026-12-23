@@ -87,31 +87,30 @@ public sealed class FlowerPage : ScrollViewer
     // What a program shows with a lantern: its work and a download, both by the tables of data/motion.json.
     private static void Lantern(Panel panel)
     {
-        static double Now() => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
         static FlowerSign Big(ILanternStage stage) => new() { BloomOnHover = true, Width = 130, Height = 130, Stage = stage, HorizontalAlignment = HorizontalAlignment.Left };
         var (state, update, on, share) = (new LanternState(true, RayMotion.Current), new LanternUpdate(RayMotion.Current), true, -1.0);
 
         Add(panel, Speech.Of("Работа программы", "Work of the program"), Speech.Of("Программа остановилась – ягода выпадает и гаснет. Заработала – магнит тянет её обратно.", "The program has stopped: the berry falls out and goes dark. It works again: a magnet pulls it back."));
         panel.Children.Add(Big(state));
-        panel.Children.Add(Button(Speech.Of("Выключить или включить", "Turn off or on"), () => state.Work(on = !on, Now())));
+        panel.Children.Add(Button(Speech.Of("Выключить или включить", "Turn off or on"), () => state.Work(on = !on, Animations.Now)));
 
         Add(panel, Speech.Of("Загрузка обновления", "Download of an update"), Speech.Of("Сколько золота, столько и скачано. Два рисунка показываются по очереди.", "There is as much gold as has been downloaded. The two drawings take turns."));
         panel.Children.Add(Big(update));
         var file = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         file.Tick += (_, _) =>
         {
-            update.Share(share += .025, Now());
+            update.Share(share += .025, Animations.Now);
             if (share < 1) return;
             file.Stop();
-            update.Done(Now());
+            update.Done(Animations.Now);
         };
         panel.Unloaded += (_, _) => file.Stop();
         panel.Children.Add(Button(Speech.Of("Скачать", "Download"), () =>
         {
-            if (update.State is "готово" or "собирается") update.Restarted(Now());
-            update.Check(Now());
-            update.Answer(true, Now());
-            update.Download(Now());
+            if (update.State is "готово" or "собирается") update.Restarted(Animations.Now);
+            update.Check(Animations.Now);
+            update.Answer(true, Animations.Now);
+            update.Download(Animations.Now);
             share = 0;
             file.Start();
         }));

@@ -56,5 +56,56 @@
     {"id": "UP-13", "from": "собирается", "to": "готово", "cause": "S", "event": "motion.end", "timing": "kindle"},
     {"id": "UP-14", "from": "качает", "to": "меняет рисунок", "cause": "T", "event": "drawing.next", "timing": "morph"},
     {"id": "UP-15", "from": "меняет рисунок", "to": "качает", "cause": "S", "event": "motion.end", "timing": "drip"}
+  ] },
+  { "code": "PG", "states": ["стоит", "меняется"], "transitions": [
+    {"id": "PG-1", "from": ["стоит", "меняется"], "to": "меняется", "cause": "U", "event": "page.chosen", "timing": "bar"},
+    {"id": "PG-2", "from": "меняется", "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "CK", "states": ["стоит", "меняется"], "transitions": [
+    {"id": "CK-1", "from": ["стоит", "меняется"], "to": "меняется", "cause": "U", "event": "check.clicked", "timing": "chevron"},
+    {"id": "CK-2", "from": "меняется", "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "CH", "states": ["стоит", "переезжает"], "transitions": [
+    {"id": "CH-1", "from": ["стоит", "переезжает"], "to": "переезжает", "cause": "U", "event": "choice.clicked", "timing": "bar"},
+    {"id": "CH-2", "from": "переезжает", "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "ST", "states": ["стоят", "меняются"], "transitions": [
+    {"id": "ST-1", "from": ["стоят", "меняются"], "to": "меняются", "cause": "W", "event": "words.changed", "timing": "glyph"},
+    {"id": "ST-2", "from": "меняются", "to": "стоят", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "CL", "states": ["стоят", "перетекают"], "transitions": [
+    {"id": "CL-1", "from": ["стоят", "перетекают"], "to": "перетекают", "cause": "W", "event": "colors.changed", "timing": "sign-colours"},
+    {"id": "CL-2", "from": "перетекают", "to": "стоят", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "DT", "states": ["нет", "загорается", "есть", "гаснет"], "transitions": [
+    {"id": "DT-1", "from": ["нет", "гаснет"], "to": "загорается", "cause": "W", "event": "version.found", "timing": "kindle"},
+    {"id": "DT-2", "from": "загорается", "to": "есть", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "DT-3", "from": ["загорается", "есть"], "to": "гаснет", "cause": "W", "event": "version.none", "timing": "lap-fade"},
+    {"id": "DT-4", "from": "гаснет", "to": "нет", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "SH", "states": ["стоит", "появляется", "исчезает"], "transitions": [
+    {"id": "SH-1", "from": ["стоит", "появляется", "исчезает"], "to": "появляется", "cause": "U", "event": "shot.added", "timing": "bar"},
+    {"id": "SH-2", "from": ["стоит", "появляется", "исчезает"], "to": "исчезает", "cause": "U", "event": "shot.removed", "timing": "lap-fade"},
+    {"id": "SH-3", "from": ["появляется", "исчезает"], "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "SD", "states": ["дома", "складывается", "летит", "вздрагивает", "улетел", "остался"], "transitions": [
+    {"id": "SD-1", "from": "дома", "to": "складывается", "cause": "U", "event": "send.asked", "timing": "fold"},
+    {"id": "SD-2", "from": "складывается", "to": "летит", "cause": "W", "event": "send.done", "timing": "flight"},
+    {"id": "SD-3", "from": "складывается", "to": "вздрагивает", "cause": "W", "event": "send.failed", "timing": "shake"},
+    {"id": "SD-4", "from": "летит", "to": "улетел", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "SD-5", "from": "вздрагивает", "to": "остался", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "SD-6", "from": ["складывается", "летит", "вздрагивает", "улетел", "остался"], "to": "дома", "cause": "U", "event": "form.again", "timing": "hover"}
+  ] },
+  { "code": "NM", "states": ["стоит", "выходит"], "transitions": [
+    {"id": "NM-1", "from": ["стоит", "выходит"], "to": "выходит", "cause": "S", "event": "page.shown", "timing": "hover"},
+    {"id": "NM-2", "from": "выходит", "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "HC", "states": ["нет", "выезжает", "видна", "уезжает"], "transitions": [
+    {"id": "HC-1", "from": ["нет", "уезжает"], "to": "выезжает", "cause": "W", "event": "hint.asked", "timing": "tray-open"},
+    {"id": "HC-2", "from": "выезжает", "to": "видна", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "HC-3", "from": ["выезжает", "видна"], "to": "видна", "cause": "W", "event": "hint.asked", "timing": null},
+    {"id": "HC-4", "from": "видна", "to": "уезжает", "cause": "T", "event": "hint.expired", "timing": "tray-close"},
+    {"id": "HC-5", "from": ["выезжает", "видна"], "to": "уезжает", "cause": "U", "event": "hint.left", "timing": "tray-close"},
+    {"id": "HC-6", "from": "уезжает", "to": "нет", "cause": "S", "event": "motion.end", "timing": null}
   ] }
 ]

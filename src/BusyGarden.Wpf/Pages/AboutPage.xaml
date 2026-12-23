@@ -8,7 +8,8 @@
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">
                     <ContentPresenter x:Name="SignPlace" Margin="0,0,16,0"/>
-                    <TextBlock x:Name="NameText" VerticalAlignment="Center"/>
+                    <!-- The name comes out of the sign and is not seen over it. -->
+                    <Border ClipToBounds="True"><TextBlock x:Name="NameText" VerticalAlignment="Center"/></Border>
                 </StackPanel>
             </Viewbox>
             <TextBlock x:Name="PurposeText" Style="{DynamicResource BodyText}" Margin="0,14,0,0"/>

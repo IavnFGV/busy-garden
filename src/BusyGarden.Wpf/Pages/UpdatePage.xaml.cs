@@ -130,7 +130,7 @@ public partial class UpdatePage : UserControl
         var available = updates.State == UpdateState.Available;
         var active = transfer != null || installing;
         var chosen = available || selected != null;
-        StateText.Say(installing ? Speech.Of("Готовимся к установке", "Getting ready to install") : verified != null ? Speech.Of("Обновление готово", "The update is ready")
+        Moves.Words(StateText, installing ? Speech.Of("Готовимся к установке", "Getting ready to install") : verified != null ? Speech.Of("Обновление готово", "The update is ready")
             : checking ? Speech.Of("Проверяем установщик", "Checking the installer") : transfer != null ? Speech.Of("Скачиваем обновление", "Downloading the update") : updates.State switch
         {
             UpdateState.Available => newest!.Version.Product == version.Product ? Speech.Of($"Есть сборка {newest.Version.Build}", $"Build {newest.Version.Build} is out") : Speech.Of($"Вышла версия {Title(newest.Version)}", $"Version {Title(newest.Version)} is out"),

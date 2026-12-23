@@ -104,6 +104,7 @@ public partial class FeedbackPage : UserControl
     internal void Add(IReadOnlyList<Func<Screenshot>> added)
     {
         if (added.Count == 0) return;
+        var before = pictures.Count;
         string? problem = null;
         Mouse.OverrideCursor = Cursors.Wait;
         try
@@ -120,12 +121,13 @@ public partial class FeedbackPage : UserControl
             }
         }
         finally { Mouse.OverrideCursor = null; }
-        PicturesChanged();
+        PicturesChanged(before);
         if (problem != null) Tell(problem);
         else Fits();
     }
 
-    private void PicturesChanged()
+    /// <param name="before">The pictures after this one are new and grow into their places.</param>
+    private void PicturesChanged(int before = int.MaxValue)
     {
         PictureList.Children.Clear();
         for (var i = 0; i < pictures.Count; i++)
@@ -145,7 +147,9 @@ public partial class FeedbackPage : UserControl
             var remove = new Button { Style = (Style)FindResource("Quiet"), Content = Speech.Of("Убрать", "Remove"), MinHeight = 28, Padding = new Thickness(0) };
             AutomationProperties.SetName(remove, Speech.Of($"Убрать скриншот {i + 1}", $"Remove screenshot {i + 1}"));
             remove.Click += (_, _) => Remove(picture);
-            PictureList.Children.Add(new StackPanel { Width = 64, Margin = new Thickness(0, 0, 8, 0), Children = { open, remove } });
+            var place = new StackPanel { Width = 64, Margin = new Thickness(0, 0, 8, 0), Children = { open, remove } };
+            PictureList.Children.Add(place);
+            if (i >= before) Moves.Added(place);
         }
         PicturesPanel.Visibility = pictures.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         Edited(this, new RoutedEventArgs());
@@ -153,8 +157,13 @@ public partial class FeedbackPage : UserControl
 
     private void Remove(Screenshot picture)
     {
-        pictures.Remove(picture);
-        PicturesChanged();
+        var at = pictures.IndexOf(picture);
+        if (at < 0) return;
+        pictures.RemoveAt(at); // It is not sent any more; only its place goes out for a moment.
+        var place = (FrameworkElement)PictureList.Children[at];
+        if (Animations.Allowed && place.IsVisible) Moves.Removed(place, () => { if (PictureList.Children.Contains(place)) PicturesChanged(); });
+        else PicturesChanged();
+        Edited(this, new RoutedEventArgs());
         if (pictures.Count > 0) Fits();
         MessageBox.Focus();
     }
@@ -165,6 +174,7 @@ public partial class FeedbackPage : UserControl
         ViewerImage.Source = picture.Picture;
         Page.Visibility = Visibility.Collapsed;
         Viewer.Visibility = Visibility.Visible;
+        Moves.Page(Viewer);
         ViewerBack.Focus();
     }
 
@@ -231,15 +241,18 @@ public partial class FeedbackPage : UserControl
         }
         Form.IsEnabled = false;
         Draw();
+        Sending();
         file = Store(sending); // Closing the window while sending must not lose the message.
         try
         {
             await feedback.SendAsync(sending);
             Forget();
+            Envelope.Done();
             Finish(Speech.Of("Отправлено. Спасибо!", "Sent. Thank you!"), sent: true);
         }
         catch (SendException error)
         {
+            Envelope.Failed();
             Keep(sending, Speech.Of($"{error.Message} Сообщение сохранено в файл, его можно передать разработчику самому.", $"{error.Message} The message is saved to a file, you can give it to the developer yourself."));
         }
         finally
@@ -247,6 +260,23 @@ public partial class FeedbackPage : UserControl
             Form.IsEnabled = true;
             Draw();
         }
+    }
+
+    // The answer comes to the same place: the words change and the envelope flies away or shudders.
+    private void Sending()
+    {
+        Envelope.Visibility = Visibility.Visible;
+        Envelope.Send();
+        FinishedText.Say(Speech.Of("Отправляем…", "Sending…"));
+        FinishedText.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+        FinishedButtons.Visibility = Visibility.Hidden;
+        Turn(Finished);
+    }
+
+    private void Turn(FrameworkElement shown)
+    {
+        foreach (var part in new FrameworkElement[] { Page, Finished }) part.Visibility = part == shown ? Visibility.Visible : Visibility.Collapsed;
+        Moves.Page(shown);
     }
 
     private void Keep(byte[] sending, string message)
@@ -278,20 +308,25 @@ public partial class FeedbackPage : UserControl
             pictures.Clear();
             PicturesChanged();
         }
-        FinishedText.Say(message);
+        Moves.Words(FinishedText, message);
         FinishedText.SetResourceReference(TextBlock.ForegroundProperty, !sent && file == null ? "Warning" : "Ink");
         AgainButton.Content = sent ? Speech.Of("Написать ещё", "Write another") : Speech.Of("Вернуться к сообщению", "Back to the message");
         FileButton.Visibility = file != null ? Visibility.Visible : Visibility.Collapsed;
-        Page.Visibility = Visibility.Collapsed;
-        Finished.Visibility = Visibility.Visible;
+        FinishedButtons.Visibility = Visibility.Visible;
+        if (Finished.Visibility != Visibility.Visible)
+        {
+            Envelope.Visibility = Visibility.Collapsed; // Nothing was sent, only saved.
+            Turn(Finished);
+        }
         if (sent) Sent?.Invoke();
     }
 
     private void ShowForm()
     {
         CloseViewer();
-        Finished.Visibility = Visibility.Collapsed;
-        Page.Visibility = Visibility.Visible;
+        if (Page.Visibility == Visibility.Visible) return;
+        Envelope.Again();
+        Turn(Page);
     }
 
     private void Again(object sender, RoutedEventArgs e)

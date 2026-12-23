@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -25,6 +26,9 @@ public static class Animations
     internal static void EnsureInitialized() { }
 
     public static bool Allowed => RayMotion.Current.Allows(RayRole.Morph);
+
+    /// <summary>The clock of all motion, in seconds.</summary>
+    public static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
     /// <summary>The window shows up with a light growth.</summary>
     internal static void Appear(FrameworkElement root)
