@@ -9,5 +9,5 @@ public static class MenuIconShape
 {
     public const int BodyCount = RayIcon.BodyCount;
 
-    public static RayStroke[] Strokes(RayIcon icon) => icon.Strokes().Select(ray => new RayStroke(ray)).ToArray();
+    public static RayStroke[] Strokes(RayIcon icon, int count = BodyCount) => icon.Strokes(count).Select(ray => new RayStroke(ray)).ToArray();
 }

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using Palisadnik.Motion;
 using Palisadnik.Motion.Data;
@@ -14,7 +15,7 @@ public sealed class MenuIconView : RayView
     private RayStroke[] frame = [];
     private static readonly DependencyProperty AccentBrush = DependencyProperty.Register(nameof(AccentBrush), typeof(Brush), typeof(MenuIconView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-    private bool moving, hovered;
+    private bool moving, hovered, focused;
 
     public MenuIconView() => SetResourceReference(AccentBrush, "Accent");
 
@@ -31,9 +32,12 @@ public sealed class MenuIconView : RayView
             if (at is ButtonBase or MenuItem) { owner = (FrameworkElement)at; break; }
         owner ??= this;
         hovered = owner.IsMouseOver;
+        FocusChanged();
         owner.MouseEnter += Enter;
         owner.MouseLeave += Leave;
-        owner.IsKeyboardFocusWithinChanged += StateChanged;
+        owner.IsKeyboardFocusWithinChanged += FocusChanged;
+        owner.AddHandler(ButtonBase.ClickEvent, (RoutedEventHandler)Pressed, true);
+        owner.AddHandler(MenuItem.ClickEvent, (RoutedEventHandler)Pressed, true);
         owner.IsEnabledChanged += StateChanged;
     }
 
@@ -42,14 +46,24 @@ public sealed class MenuIconView : RayView
         if (owner == null) return;
         owner.MouseEnter -= Enter;
         owner.MouseLeave -= Leave;
-        owner.IsKeyboardFocusWithinChanged -= StateChanged;
+        owner.IsKeyboardFocusWithinChanged -= FocusChanged;
+        owner.RemoveHandler(ButtonBase.ClickEvent, (RoutedEventHandler)Pressed);
+        owner.RemoveHandler(MenuItem.ClickEvent, (RoutedEventHandler)Pressed);
         owner.IsEnabledChanged -= StateChanged;
         owner = null;
-        hovered = false;
+        hovered = focused = false;
     }
 
-    private void Enter(object sender, System.Windows.Input.MouseEventArgs e) { hovered = true; Refresh(); }
-    private void Leave(object sender, System.Windows.Input.MouseEventArgs e) { hovered = false; Refresh(); }
+    private void Enter(object sender, MouseEventArgs e) { hovered = true; Refresh(); }
+    private void Leave(object sender, MouseEventArgs e) { hovered = false; Refresh(); }
+
+    private void FocusChanged(object sender, DependencyPropertyChangedEventArgs e) { FocusChanged(); Refresh(); }
+
+    // After a click the focus stays on the button; only the one brought by a key brings the flower.
+    private void FocusChanged() => focused = owner!.IsKeyboardFocusWithin && InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+
+    // It has done its work: back to the icon until the next visit.
+    private void Pressed(object sender, RoutedEventArgs e) { hovered = focused = false; Refresh(); }
 
     private void StateChanged(object sender, DependencyPropertyChangedEventArgs e) => Refresh();
 
@@ -57,14 +71,14 @@ public sealed class MenuIconView : RayView
     {
         var icon = Icon is { } name ? Icons.Get(name) : null;
         motion = icon != null && Flower is { } flower ? new MenuHoverMotion(flower, icon, Policy) : null;
-        frame = icon == null ? [] : Flower is { } own ? MenuIconMorph.Frame(own, icon, 0) : MenuIconShape.Strokes(icon);
+        frame = icon == null ? [] : Flower is { } own ? MenuIconMorph.Still(own, icon) : MenuIconShape.Strokes(icon);
         moving = false;
     }
 
     protected override void UpdateFrame(double now)
     {
         if (motion == null) return;
-        motion.Hover(owner is { IsEnabled: true } && (hovered || owner.IsKeyboardFocusWithin), now);
+        motion.Hover(owner is { IsEnabled: true } && (hovered || focused), now);
         frame = motion.Frame(now);
         moving = motion.Moving(now);
     }
@@ -77,6 +91,6 @@ public sealed class MenuIconView : RayView
         var ink = (owner as Control)?.Foreground is SolidColorBrush text ? text.Color : ColorOf(InkBrush);
         // On a filled button the flower would be lost in its own color.
         var filled = (owner as Control)?.Background is SolidColorBrush { Opacity: > 0 } back && back.Color == ColorOf(AccentBrush);
-        Painter.Draw(dc, new Rect(RenderSize), frame, filled ? (ink, ink, ink) : Palette, ink, thinnest: 1.5);
+        Painter.Draw(dc, new Rect(RenderSize), frame, filled ? (ink, ink, ink) : Palette, ink, thinnest: 1.5, finest: RayPainter.Finest(frame.Length));
     }
 }

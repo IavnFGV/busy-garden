@@ -12,7 +12,7 @@ namespace Palisadnik.Gallery.Iris;
 public static class TextHint
 {
     private static Hint? current;
-    private static double Travel => Timings.Get("flight").Seconds * 2 + Timings.Get("hero-run").Seconds + Timings.Get("shake").Seconds;
+    private static double Travel => Timings.Get("flight").Seconds * 2 + Timings.Get("hero-run").Seconds;
     private static double Hold => Timings.Get("hover-rest").Seconds;
     private static double Fade => Timings.Get("lap-fade").Seconds;
 
@@ -54,7 +54,7 @@ public static class TextHint
             canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Raised"), new Pen(SceneLayer.BrushFor("Line"), scale), box, 8 * scale, 8 * scale);
             var home = Home(box);
             var flowerBox = new Rect(home.X - 14 * scale, home.Y - 14 * scale, 28 * scale, 28 * scale);
-            var rays = RaySignShape.Of(flower, flower.RaysFor(28), new(frame.PetalOpenness));
+            var rays = RaySignShape.Of(flower, flower.RaysFor(28));
             painter.Draw(canvas, flowerBox, rays.Where(r => !r.Hero), SceneLayer.PaletteOf());
             var start = Start(box);
             var width = Math.Max(0, End(box).X - start.X);

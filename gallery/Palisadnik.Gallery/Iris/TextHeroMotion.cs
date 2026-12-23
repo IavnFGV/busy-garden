@@ -4,7 +4,7 @@ using Palisadnik.Motion;
 namespace Palisadnik.Gallery.Iris;
 
 public readonly record struct HeroPoint(double X, double Y);
-public sealed record TextHeroFrame(HeroFrame Hero, HeroPoint Point, double WordFraction, bool Cursor, double PetalOpenness);
+public sealed record TextHeroFrame(HeroFrame Hero, HeroPoint Point, double WordFraction, bool Cursor);
 public sealed class TextHeroMotion(RayMotion policy)
 {
     public static MotionHeroDefinition Table { get; } = Read();
@@ -21,11 +21,9 @@ public sealed class TextHeroMotion(RayMotion policy)
     }
     public TextHeroFrame Frame(double now)
     {
-        while (hero.State != "дома" && hero.Complete(now))
-        {
-            var next = hero.LastEnd;
-            if (!hero.Dispatch("S", "motion.end", next)) break;
-        }
+        // Without animation the work is done at once.
+        while (!policy.Allows(RayRole.Morph) && hero.Dispatch("S", "motion.end", now)) { }
+        hero.Advance(now);
         var active = policy.Allows(RayRole.Morph);
         var p = hero.Progress(now);
         var state = hero.State;
@@ -38,13 +36,7 @@ public sealed class TextHeroMotion(RayMotion policy)
             _ => home
         };
         var fraction = state == "летит" && active ? 0 : state == "работает" ? MotionEase.At("hero-run", p) : 1;
-        var openness = state switch
-        {
-            "летит" => 1 - MotionEase.At("flight", p),
-            "дома" => hero.TransitionId == "TI-4" ? MotionEase.At("hover", p) : 1,
-            _ => 0
-        };
-        return new(hero.Frame(now), point, fraction, state == "работает", openness);
+        return new(hero.Frame(now), point, fraction, state == "работает");
     }
 
     private static MotionHeroDefinition Read()

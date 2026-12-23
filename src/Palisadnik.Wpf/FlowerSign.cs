@@ -7,6 +7,8 @@ namespace Palisadnik.Wpf;
 
 public sealed class FlowerSign : RayView
 {
+    /// <summary>As small as an icon it is the same flower an icon turns into.</summary>
+    protected override int Count => Flower is { } flower && Diameter < 48 ? flower.IconRays : base.Count;
     private RaySignMotion? morph;
     private HeaderBloomMotion? bloom;
     private RayStroke[] frame = [];
@@ -87,6 +89,6 @@ public sealed class FlowerSign : RayView
         var pad = frame.Any(r => r.Part == RayPart.Stem) ? Math.Min(ActualWidth, ActualHeight) * .12 : 0;
         var box = new Rect(RenderSize);
         box.Inflate(-pad, -pad);
-        Painter.Draw(dc, box, frame, Palette);
+        Painter.Draw(dc, box, frame, Palette, finest: Diameter < 48 ? RayPainter.Finest(frame.Length) : 1);
     }
 }

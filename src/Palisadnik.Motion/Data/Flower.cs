@@ -87,6 +87,9 @@ public sealed record Flower
     /// <summary>Petals of any number of veins. Lines then are only what stands beside them, the hero for example.</summary>
     public FlowerPetal[]? Petals { get; init; }
     public FlowerStep[]? Steps { get; init; }
+
+    /// <summary>How many rays the flower and an icon that turns into it have. More than the common 48 draw an icon with solid lines.</summary>
+    public int IconRays { get; init; } = RayIcon.BodyCount;
     public FlowerOpening? Opens { get; init; }
     public required FlowerStem Stem { get; init; }
     public required FlowerIcon[] Icons { get; init; }
@@ -132,6 +135,7 @@ public sealed record Flower
         bool IsOpening(FlowerOpening? opens) => opens is { Throat.Length: 2, Bud.Length: 2 };
         void Points(double[][] points) =>
             Need(points.Length is 2 or 3 && points.All(point => point.Length == 2), "у линии две или три точки [x, y]");
+        void Plain(RayLine line) => Need(!line.Corner && line.Width is null, "corner и width у линии бывают только в значках");
 
         Need(!string.IsNullOrWhiteSpace(flower.Name) && !string.IsNullOrWhiteSpace(flower.English), "нужны оба имени: name и english");
         Need(flower.Hero is "stem" or "lines", "hero: «stem» или «lines»");
@@ -147,19 +151,20 @@ public sealed record Flower
             Need(flower.Steps is { Length: > 0 } && flower.Steps.All(step => step.Veins.Length == petals.Length && step.Veins.All(n => n > 0) && step is { Width: > 0, HeroWidth: > 0, Folded: > 0 })
                 && flower.Steps.Zip(flower.Steps.Skip(1)).All(pair => pair.First.UpTo < pair.Second.UpTo && pair.First.Rays < pair.Second.Rays), "steps: по числу жилок на каждый лепесток, upTo и rays растут");
         }
-        else Need(flower.Steps is null && flower.Opens is null, "steps и opens бывают только с petals");
+        Need(flower.IconRays >= RayIcon.BodyCount, "iconRays: не меньше 48");
+        if (flower.Petals is null) Need(flower.Steps is null && flower.Opens is null, "steps и opens бывают только с petals");
         Need(flower.Stem.Points is null
             ? flower.Stem is { Turn: not null, From: not null, To: not null, Width: > 0 }
             : flower.Box is not null && (flower.Stem.Width ?? flower.Width) > 0, "stem: нужны turn, from, to, width или points вместе с box и width");
         if (flower.Stem.Points is { } stem) Points(stem);
-        foreach (var line in flower.Lines ?? []) { Points(line.Points); if (line.Bud is { } bud) Points(bud); }
+        foreach (var line in flower.Lines ?? []) { Plain(line); Points(line.Points); if (line.Bud is { } bud) Points(bud); }
         Need((flower.Lines ?? []).Count(line => line.Hero) == (flower.Hero == "lines" ? 1 : 0), "hero не сходится с линиями: герой один");
 
         Need(flower.Icons.Length > 0 && flower.Icons.Zip(flower.Icons.Skip(1)).All(pair => pair.First.UpTo < pair.Second.UpTo), "icons: нужен хотя бы один рисунок, upTo растёт");
         foreach (var icon in flower.Icons)
         {
             Need(IsBox(icon.Box) && icon.Width > 0, "icons: нужны box и width");
-            foreach (var line in icon.Lines) { Points(line.Points); if (line.Bud is { } bud) Points(bud); }
+            foreach (var line in icon.Lines) { Plain(line); Points(line.Points); if (line.Bud is { } bud) Points(bud); }
             Need(icon.Opens is null || IsOpening(icon.Opens), "icons: у opens нужны throat и bud");
             Need(icon.Lines.Count(line => line.Hero) == 1, "icons: в каждом рисунке один герой");
         }

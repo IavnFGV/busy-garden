@@ -8,7 +8,7 @@
 | Окна, кнопки, меню, темы, шрифт | Рисунок цветка и два упрощённых значка | `data/flowers/<цветок>.json` здесь |
 | Когда цветок оживает: под мышью, в шапке, в полёте | Как он оживает | класс `FlowerLife` здесь |
 | Цвета тем и значений, выбор цвета для настроек | Первая пара цветов, цвет героя | `data/colors.json` здесь |
-| 18 общих значков | Свои значки, если нужны | файл в программе, `Icons.Register` |
+| Общие значки | Свои значки, если нужны | файл в программе, `Icons.Register` |
 | Прозрачный слой, полёты, время и плавность | Одна сцена: что герой делает во время работы | код и таблица героя в программе |
 | Обновление, обратная связь, «О программе» на двух языках | История имени, свои тексты на двух языках | `style/flowers.md` здесь, README программы |
 
@@ -30,18 +30,14 @@
 ```csharp
 public sealed class PoppyLife : FlowerLife
 {
-    // От значка к цветку, progress от 0 до 1. Обратно – тем же путём.
-    public override RayStroke[] Turn(Flower flower, RayStroke[] shape, RayStroke[] home, double progress) => …;
-
-    // Что делает раскрытый цветок в значке. 0 – стоит спокойно.
-    public override double IconSeconds => Timings.Get("hover-rest").Seconds;
+    // Что делает раскрытый цветок в значке, время – lap. Без этого стоит спокойно.
     public override RayStroke[] InIcon(Flower flower, int count, double seconds) => …;
 
-    // Что он делает в шапке, по очереди.
-    public override IReadOnlyList<SignTurn> SignTurns { get; } = [new(Timings.Get("header-life").Seconds, Wind)];
+    // Что он делает в шапке, по очереди, каждое header-life.
+    public override IReadOnlyList<SignTurn> SignTurns { get; } = [Wind];
 }
 ```
-Пока мышь на значке, цветок возвращается в рисунок и начинает снова: круг описан в `style/icons.md` и одинаков у всех. Пока библиотека повторяет его только при `Repeats => true`. Времена – только по имени из `data/timings.json`.
+Пока мышь на значке, цветок возвращается в рисунок и начинает снова: круг описан в `style/icons.md` и одинаков у всех, его ведёт таблица `IH` из `data/motion.json`. Начинается и кончается движение спокойным цветком. Времена – только по имени из `data/timings.json`.
 
 ## Нельзя
 - Превращать цветок в цветок другой программы.

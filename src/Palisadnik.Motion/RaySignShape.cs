@@ -4,11 +4,13 @@ namespace Palisadnik.Motion;
 
 /// <param name="Rainbow">How much of the color comes from the rainbow of the family instead of the colors of the program.</param>
 /// <param name="Hue">The place in the rainbow, it goes round.</param>
+/// <param name="Along">The corner of a hero, as of a tick, from the middle of the ray along it; Across is to the side. Both 0: no corner.</param>
 public readonly record struct RayStroke(double X, double Y, double Angle, double Half, double Width,
-    double Bend = 0, RayPart Part = RayPart.Petal, bool Hero = false, double Opacity = 1, double Fill = 1, double Rainbow = 0, double Hue = 0)
+    double Bend = 0, RayPart Part = RayPart.Petal, bool Hero = false, double Opacity = 1, double Fill = 1, double Rainbow = 0, double Hue = 0,
+    double Along = 0, double Across = 0)
 {
-    public RayStroke(DataRay ray) : this(ray.X, ray.Y, ray.Angle, ray.Half, ray.Width, ray.Bend, ray.Part, ray.Hero) { }
-    public DataRay Ray => new(X, Y, Angle, Half, Width, Bend, Part, Hero);
+    public RayStroke(DataRay ray) : this(ray.X, ray.Y, ray.Angle, ray.Half, ray.Width, ray.Bend, ray.Part, ray.Hero, Along: ray.Along, Across: ray.Across) { }
+    public DataRay Ray => new(X, Y, Angle, Half, Width, Bend, Part, Hero, Along, Across);
 }
 
 public static class MotionEase
@@ -59,12 +61,12 @@ public static class RaySignShape
         if (p <= 0) return source;
         if (p >= 1) return to;
         var turn = Turn(source.Angle, to.Angle);
-        var bend = Math.Cos(to.Angle - source.Angle - turn) < 0 ? -to.Bend : to.Bend;
+        var side = Math.Cos(to.Angle - source.Angle - turn) < 0 ? -1 : 1; // Turned over, it bends to the other side.
         return source with
         {
             X = Mix(source.X, to.X, p), Y = Mix(source.Y, to.Y, p), Angle = source.Angle + turn * p,
             Half = Mix(source.Half, to.Half, p), Width = Mix(source.Width, to.Width, p),
-            Bend = Mix(source.Bend, bend, p), Opacity = Mix(source.Opacity, to.Opacity, p), Fill = Mix(source.Fill, to.Fill, p),
+            Bend = Mix(source.Bend, side * to.Bend, p), Along = Mix(source.Along, side * to.Along, p), Across = Mix(source.Across, side * to.Across, p), Opacity = Mix(source.Opacity, to.Opacity, p), Fill = Mix(source.Fill, to.Fill, p),
             Rainbow = Mix(source.Rainbow, to.Rainbow, p), Hue = to.Rainbow > 0 ? to.Hue : source.Hue
         };
     }
@@ -105,7 +107,7 @@ public sealed class RaySignMotion
     }
     public void SetFlower(double now) => Set(RaySignShape.Of(flower, count), now);
     public void SetIcon(int size, double now) => Set(RaySignShape.Icon(flower, size, count), now);
-    public void SetMenu(RayIcon icon, double now) => Set(MenuIconMorph.Frame(flower, icon, 0, count: count), now);
+    public void SetMenu(RayIcon icon, double now) => Set(MenuIconMorph.Frame(flower, icon, 0, count), now);
 
     public void Set(IReadOnlyList<RayStroke> next, double now)
     {
