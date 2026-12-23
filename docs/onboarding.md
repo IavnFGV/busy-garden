@@ -41,7 +41,7 @@ public sealed class PoppyLife : FlowerLife
     public override IReadOnlyList<SignTurn> SignTurns { get; } = [new(Timings.Get("header-life").Seconds, Wind)];
 }
 ```
-По умолчанию цветок оживает один раз и стоит, пока мышь на нём. `Repeats` – начинать снова. Времена – только по имени из `data/timings.json`.
+Пока мышь на значке, цветок возвращается в рисунок и начинает снова: круг описан в `style/icons.md` и одинаков у всех. Пока библиотека повторяет его только при `Repeats => true`. Времена – только по имени из `data/timings.json`.
 
 ## Нельзя
 - Превращать цветок в цветок другой программы.
