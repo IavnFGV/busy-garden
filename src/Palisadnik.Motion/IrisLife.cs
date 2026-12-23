@@ -2,61 +2,29 @@ using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Motion;
 
-/// <summary>The iris opens out of a bud. In the header a rainbow, a light wind and a falling petal follow.</summary>
+/// <summary>A rainbow runs along the veins of the iris. In the header a light wind and a falling petal follow it. It never folds into a bud.</summary>
 public sealed class IrisLife : FlowerLife
 {
-    private static double Fold => Timings.Get("fold").Seconds;
-    private static double Open => Timings.Get("morph").Seconds;
-    private static double Shut => Timings.Get("hover").Seconds;
-    private static double Shake => Timings.Get("shake").Seconds;
     private static double Lap => Timings.Get("lap").Seconds;
     private static double Header => Timings.Get("header-life").Seconds;
 
-    public override double Ease(double progress) => progress;
-    public override double TurnSeconds => Fold + Open;
-    public override bool SameWayBack => true;
-    public override RayStroke[] Gathers(Flower flower, int count) => RaySignShape.Of(flower, count, new(0));
-
-    public override RayStroke[] Turn(Flower flower, RayStroke[] shape, RayStroke[] home, double progress)
-    {
-        var gathered = Fold / TurnSeconds;
-        if (progress >= 1) return home;
-        if (progress >= gathered) return RaySignShape.Of(flower, home.Length - 1, new((progress - gathered) / (1 - gathered)));
-        var share = MotionEase.At("fold", progress / gathered);
-        return Gathers(flower, home.Length - 1).Select((ray, i) => RaySignShape.Blend(shape[i], ray, share)).ToArray();
-    }
-
     // A menu is looked at for a second: only the rainbow, once.
-    public override double IconSeconds => Header;
-    public override RayStroke[] InIcon(Flower flower, int count, double seconds) => Rainbow(flower, count, seconds);
+    public override RayStroke[] InIcon(Flower flower, int count, double seconds) => Rainbow(flower, count, seconds, Lap);
 
-    public override IReadOnlyList<SignTurn> SignTurns { get; } =
-    [
-        new(Shut + Open + Shake, Bud),
-        new(Header, Rainbow),
-        new(Header, Wind),
-        new(Header, Petal),
-    ];
+    public override IReadOnlyList<SignTurn> SignTurns { get; } = [(flower, count, seconds) => Rainbow(flower, count, seconds, Header), Wind, Petal];
 
-    private static double Strength(double seconds) => MotionEase.At("flight", Math.Min(seconds, Header - seconds) / Timings.Get("flight").Seconds);
-
-    public static RayStroke[] Bud(Flower flower, int count, double seconds)
-    {
-        var open = seconds < Shut ? 1 - seconds / Shut : Math.Min(1, (seconds - Shut) / Open);
-        var swing = MotionEase.At("shake", (seconds - Shut - Open) / Shake) * Math.PI / 180;
-        return RaySignShape.Of(flower, count, new(open, swing));
-    }
+    private static double Strength(double seconds, double life) => MotionEase.At("flight", Math.Min(seconds, life - seconds) / Timings.Get("flight").Seconds);
 
     /// <summary>Colors run along the veins from the middle to the edges.</summary>
-    public static RayStroke[] Rainbow(Flower flower, int count, double seconds)
+    public static RayStroke[] Rainbow(Flower flower, int count, double seconds, double life)
     {
-        var strength = Strength(seconds);
+        var strength = Strength(seconds, life);
         return RaySignShape.Of(flower, count).Select(ray => ray.Hero ? ray :
             ray with { Rainbow = strength, Hue = Math.Sqrt(ray.X * ray.X + ray.Y * ray.Y) * .55 - seconds / Lap }).ToArray();
     }
 
     public static RayStroke[] Wind(Flower flower, int count, double seconds) =>
-        RaySignShape.Of(flower, count, new(1, 0, .11 * Strength(seconds) * Math.Sin(Math.Tau * seconds / Lap)));
+        RaySignShape.Of(flower, count, new(1, 0, .11 * Strength(seconds, Header) * Math.Sin(Math.Tau * seconds / Lap)));
 
     /// <summary>A side petal lets go, floats down and fades; when it is gone, it grows again in its place. Then the other one.</summary>
     public static RayStroke[] Petal(Flower flower, int count, double seconds)

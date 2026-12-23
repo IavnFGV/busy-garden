@@ -175,7 +175,8 @@ public static class WindowFlight
         bounds.Inflate(FlightMotion.SignLift, FlightMotion.SignLift);
         var layer = new SceneLayer { Look = window };
         var painter = new RayPainter();
-        var home = RaySignShape.Of(flower, flower.RaysFor(Math.Min(sign.Width, sign.Height) / dpi.DpiScaleX));
+        var size = Math.Min(sign.Width, sign.Height) / dpi.DpiScaleX;
+        var home = RaySignShape.Of(flower, size < 48 ? flower.IconRays : flower.RaysFor(size));
         var icon = origin.Icon == null ? null : Icons.Get(origin.Icon);
         var landing = window.Sign is MenuIconView { Icon: { } id } ? Icons.Get(id) : null;
         var sourceSign = origin.SignBox(source);
@@ -193,7 +194,7 @@ public static class WindowFlight
                     canvas.PushOpacity(frame.WindowOpacity);
                     canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Surface", window), new Pen(SceneLayer.BrushFor("Line", window), 1), RectOf(frame.Window), 8, 8);
                     canvas.Pop();
-                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, SceneLayer.ColorFor("Ink", window));
+                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, SceneLayer.ColorFor("Ink", window), finest: RayPainter.Finest(rays.Length));
                 });
             }, token);
         }

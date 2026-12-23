@@ -1,0 +1,24 @@
+[
+  { "code": "IH", "states": ["дома", "превращается", "в цветке", "возвращается", "встряхивается", "ждёт", "распадается"], "transitions": [
+    {"id": "IH-1", "from": "дома", "to": "превращается", "cause": "U", "event": "sign.on", "timing": "hover"},
+    {"id": "IH-2", "from": "превращается", "to": "в цветке", "cause": "S", "event": "motion.end", "timing": "lap"},
+    {"id": "IH-3", "from": "в цветке", "to": "возвращается", "cause": "S", "event": "motion.end", "timing": "hover"},
+    {"id": "IH-4", "from": "возвращается", "to": "встряхивается", "cause": "S", "event": "motion.end", "timing": "shake"},
+    {"id": "IH-5", "from": "встряхивается", "to": "ждёт", "cause": "S", "event": "motion.end", "timing": "hover-rest"},
+    {"id": "IH-6", "from": "ждёт", "to": "превращается", "cause": "S", "event": "motion.end", "timing": "hover"},
+    {"id": "IH-7", "from": "превращается", "to": "распадается", "cause": "U", "event": "sign.off", "timing": "hover"},
+    {"id": "IH-7", "from": "в цветке", "to": "распадается", "cause": "U", "event": "sign.off", "timing": "hover"},
+    {"id": "IH-7", "from": "возвращается", "to": "распадается", "cause": "U", "event": "sign.off", "timing": "hover"},
+    {"id": "IH-7", "from": "встряхивается", "to": "распадается", "cause": "U", "event": "sign.off", "timing": "hover"},
+    {"id": "IH-7", "from": "ждёт", "to": "распадается", "cause": "U", "event": "sign.off", "timing": "hover"},
+    {"id": "IH-8", "from": "распадается", "to": "дома", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "IH-9", "from": "распадается", "to": "превращается", "cause": "U", "event": "sign.on", "timing": "hover"}
+  ] },
+  { "code": "SG", "states": ["дома", "живёт", "возвращается"], "transitions": [
+    {"id": "SG-1", "from": "дома", "to": "живёт", "cause": "U", "event": "sign.on", "timing": "header-life"},
+    {"id": "SG-2", "from": "живёт", "to": "живёт", "cause": "S", "event": "motion.end", "timing": "header-life"},
+    {"id": "SG-3", "from": "живёт", "to": "возвращается", "cause": "U", "event": "sign.off", "timing": "hover"},
+    {"id": "SG-4", "from": "возвращается", "to": "дома", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "SG-5", "from": "возвращается", "to": "живёт", "cause": "U", "event": "sign.on", "timing": "header-life"}
+  ] }
+]

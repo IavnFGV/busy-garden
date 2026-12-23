@@ -42,94 +42,80 @@ public static class MenuIconMorph
     private static RayStroke[] Shape(Flower flower, RayIcon icon, int count)
     {
         var home = RaySignShape.Of(flower, count);
-        var template = MenuIconShape.Strokes(icon);
-        var shape = Enumerable.Range(0, count).Select(i => template[(int)((long)i * MenuIconShape.BodyCount / count)]).Append(template[^1]).ToArray();
+        var shape = Still(flower, icon, count);
         // A ring goes around like the outlines of the icons do, ray after ray; a flower of lines does not.
-        for (var i = 0; i < shape.Length; i++) shape[i] = shape[i] with { Fill = 0 }; // An icon at rest has the color of the text.
-        if (flower.Ring is null) return RayPairs.Order(FlowerLife.Of(flower).Gathers(flower, count), shape);
+        if (flower.Ring is null) return RayPairs.Order(home, shape);
         var hero = Array.FindIndex(home, r => r.Hero);
         (shape[hero], shape[^1]) = (shape[^1], shape[hero]);
         return shape;
     }
 
-    public static RayStroke[] Frame(Flower flower, RayIcon icon, double progress, RayMotion? policy = null, int count = MenuIconShape.BodyCount)
+    /// <summary>The icon at rest, its rays in no order of a flower: which becomes which takes time to find, and a window has many icons.
+    /// It has the color of the text, and its hero its own, if the flower gives it one.</summary>
+    public static RayStroke[] Still(Flower flower, RayIcon icon, int? count = null) => MenuIconShape.Strokes(icon, count ?? flower.IconRays)
+        .Select(ray => ray with { Fill = ray.Hero && flower.HeroColor != null ? 1 : 0 }).ToArray();
+
+    /// <param name="count">How many rays; without it as many as the flower wants for its icons.</param>
+    public static RayStroke[] Frame(Flower flower, RayIcon icon, double progress, int? count = null)
     {
-        var home = RaySignShape.Of(flower, count);
-        var shape = Shapes.GetOrAdd((flower, icon, count), key => Shape(key.Item1, key.Item2, key.Item3));
+        var rays = count ?? flower.IconRays;
+        var home = RaySignShape.Of(flower, rays);
+        var shape = Shapes.GetOrAdd((flower, icon, rays), key => Shape(key.Item1, key.Item2, key.Item3));
         var life = FlowerLife.Of(flower);
-        var p = life.Ease(policy?.Allows(RayRole.Morph) == false ? 1 : Math.Clamp(progress, 0, 1));
+        var p = life.Ease(Math.Clamp(progress, 0, 1));
         return p <= 0 ? [.. shape] : p >= 1 ? home : life.Turn(flower, shape, home, p);
     }
 }
 
+/// <summary>An icon under the mouse goes round by the table IH: the flower, the icon again, a shake, a rest, and from the start.</summary>
 public sealed class MenuHoverMotion(Flower flower, RayIcon icon, RayMotion policy)
 {
-    private bool hovered;
-    private double entered;
-    private RayStroke[]? previous;
-    private double turned; // How far the icon was on its way when the mouse came or went.
+    private readonly HeroMotion hero = new(MotionHeroes.Get("IH"), "дома", policy);
     private readonly FlowerLife life = FlowerLife.Of(flower);
+    private bool hovered, visited;
+    private RayStroke[] left = []; // What was seen when the mouse came or went.
+
     public void Hover(bool value, double now)
     {
         value &= icon.Blooms;
         if (hovered == value) return;
-        previous = Frame(now);
-        turned = Turned(now);
-        // Nothing to fade if the drawing is just on its way.
-        if (life.SameWayBack && previous.SequenceEqual(MenuIconMorph.Frame(flower, icon, turned, policy))) previous = null;
+        visited = true;
+        left = Frame(now);
         hovered = value;
-        entered = now;
+        hero.Dispatch("U", value ? "sign.on" : "sign.off", now);
     }
 
-    // The way there and back is one way, the mouse only changes the direction.
-    private double Turned(double now) => hovered ? Math.Min(1, turned + Math.Max(0, now - entered) / life.TurnSeconds)
-        : Math.Max(0, turned - Math.Max(0, now - entered) / Timings.Get("hover").Seconds);
-
-    private RayStroke[] SameWay(double now)
+    public bool Moving(double now)
     {
-        var frame = MenuIconMorph.Frame(flower, icon, Turned(now), policy);
-        var t = Math.Max(0, now - entered);
-        if (hovered)
-        {
-            var lived = t - (1 - turned) * life.TurnSeconds;
-            if (lived > 0 && lived < life.IconSeconds && policy.Allows(RayRole.Wave)) frame = life.InIcon(flower, MenuIconShape.BodyCount, lived);
-        }
-        // It was turned back in the middle of its life or of another fade: that fades on the way.
-        var fade = RaySignShape.Smooth(2 * t / Timings.Get("hover").Seconds);
-        return previous == null || fade >= 1 ? frame : frame.Select((ray, i) => RaySignShape.Blend(previous[i], ray, fade)).ToArray();
+        if (!policy.Allows(RayRole.Morph)) return false;
+        hero.Advance(now);
+        return hero.State != "дома";
     }
-
-    public bool Moving(double now) => policy.Allows(RayRole.Morph) && (life.SameWayBack
-        ? hovered ? now - entered < (1 - turned) * life.TurnSeconds + life.IconSeconds : Turned(now) > 0
-        : hovered ? life.Repeats || now - entered < Timings.Get("hover").Seconds + life.IconSeconds
-            : previous != null && now - entered < Timings.Get("hover").Seconds);
 
     public RayStroke[] Frame(double now)
     {
+        if (!visited) return MenuIconMorph.Still(flower, icon);
         var rest = MenuIconMorph.Frame(flower, icon, 0);
         if (!policy.Allows(RayRole.Morph)) return rest;
-        if (life.SameWayBack) return SameWay(now);
-        var hover = Timings.Get("hover").Seconds;
-        var living = life.IconSeconds;
-        var shake = Timings.Get("shake").Seconds;
-        var t = Math.Max(0, now - entered);
-        if (!hovered) return previous is null ? rest : SignMorph.Frame(previous, rest, t / hover, policy, "hover");
-        var cycle = 2 * hover + living + shake + Timings.Get("hover-rest").Seconds;
-        var first = t < cycle;
-        if (life.Repeats) t %= cycle;
-        if (t < hover)
+        hero.Advance(now);
+        var p = hero.Progress(now);
+        var home = RaySignShape.Of(flower, flower.IconRays);
+        switch (hero.State)
         {
-            if (!first || previous == null || previous.SequenceEqual(rest))
-                return MenuIconMorph.Frame(flower, icon, t / hover, policy);
-            return SignMorph.Frame(previous, RaySignShape.Of(flower, MenuIconShape.BodyCount), t / hover, policy, "hover");
+            case "превращается":
+                return hero.TransitionId == "IH-9" ? SignMorph.Frame(left, home, p, policy, "hover") : MenuIconMorph.Frame(flower, icon, p);
+            case "в цветке":
+                return policy.Allows(RayRole.Wave) ? life.InIcon(flower, flower.IconRays, now - hero.Entered) : home;
+            case "возвращается":
+                return MenuIconMorph.Frame(flower, icon, 1 - p);
+            case "встряхивается":
+                var angle = MotionEase.At("shake", p) * Math.PI / 180;
+                return rest.Select(r => r with { X = r.X * Math.Cos(angle) - r.Y * Math.Sin(angle),
+                    Y = r.X * Math.Sin(angle) + r.Y * Math.Cos(angle), Angle = r.Angle + angle }).ToArray();
+            case "распадается":
+                return SignMorph.Frame(left, rest, p, policy, "hover");
+            default:
+                return rest;
         }
-        t -= hover;
-        if (t < living && policy.Allows(RayRole.Wave)) return life.InIcon(flower, MenuIconShape.BodyCount, t);
-        if (t < living || !life.Repeats) return RaySignShape.Of(flower, MenuIconShape.BodyCount);
-        t -= living;
-        if (t < hover) return MenuIconMorph.Frame(flower, icon, 1 - t / hover, policy);
-        var angle = MotionEase.At("shake", (t - hover) / shake) * Math.PI / 180;
-        return rest.Select(r => r with { X = r.X * Math.Cos(angle) - r.Y * Math.Sin(angle),
-            Y = r.X * Math.Sin(angle) + r.Y * Math.Cos(angle), Angle = r.Angle + angle }).ToArray();
     }
 }

@@ -8,7 +8,12 @@ public sealed record MotionHeroDefinition(string Code, IReadOnlyList<string> Sta
     /// <summary>The table of a hero from the program itself: the states and what moves it between them. The rules are in style/motion.md.</summary>
     public static MotionHeroDefinition Parse(string json)
     {
-        var hero = DataFiles.Parse<MotionHeroDefinition>("таблица героя", json);
+        return DataFiles.Parse<MotionHeroDefinition>("таблица героя", json).Check();
+    }
+
+    internal MotionHeroDefinition Check()
+    {
+        var hero = this;
         void Need(bool right, string what) { if (!right) throw new InvalidDataException($"Герой «{hero.Code}»: {what}"); }
         foreach (var state in hero.States) Need(hero.Transitions.Any(t => t.From == state), $"из «{state}» нет выхода");
         foreach (var t in hero.Transitions)
@@ -20,6 +25,14 @@ public sealed record MotionHeroDefinition(string Code, IReadOnlyList<string> Sta
         return hero;
     }
 }
+
+/// <summary>The heroes that every program has, from data/motion.json: IH is an icon under the mouse, SG the flower in the header.</summary>
+public static class MotionHeroes
+{
+    private static readonly Dictionary<string, MotionHeroDefinition> Known = DataFiles.Read<MotionHeroDefinition[]>("motion.json").ToDictionary(hero => hero.Code, hero => hero.Check());
+    public static MotionHeroDefinition Get(string code) => Known.TryGetValue(code, out var hero) ? hero : throw new KeyNotFoundException($"data/motion.json: нет героя «{code}»");
+}
+
 public sealed record HeroFrame(string Code, string State, double Progress, double Position, string? TransitionId);
 
 public class HeroMotion(MotionHeroDefinition definition, string initial, RayMotion policy)
@@ -44,6 +57,15 @@ public class HeroMotion(MotionHeroDefinition definition, string initial, RayMoti
         if (transition is null) return false;
         Enter(transition, now);
         return true;
+    }
+    /// <summary>Takes every S motion.end that is due, each at its own time and not at the time of the frame.</summary>
+    /// <returns>How many there were.</returns>
+    public int Advance(double now)
+    {
+        var steps = 0;
+        // Without the Duration a table that goes round with no time in it would never end.
+        while (policy.Allows(RayRole.Morph) && now >= LastEnd && (Duration > 0 || steps == 0) && Dispatch("S", "motion.end", LastEnd)) steps++;
+        return steps;
     }
     private bool Matches(string from) => from == State || (from.EndsWith(".*", StringComparison.Ordinal) && State.StartsWith(from[..^1], StringComparison.Ordinal));
     private void Enter(MotionTransition transition, double now)

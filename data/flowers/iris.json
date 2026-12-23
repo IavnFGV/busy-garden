@@ -37,6 +37,7 @@
       "bud": [[0, 0.02, 0.22], [6, 0.01, 0.34]]
     }
   ],
+  "iconRays": 216,
   "steps": [
     { "upTo": 100, "rays": 48, "veins": [3, 5, 1], "width": 6, "heroWidth": 6, "folded": 0.9 },
     { "upTo": 150, "rays": 144, "veins": [5, 8, 2], "width": 4.3, "heroWidth": 5.6, "folded": 0.7 },

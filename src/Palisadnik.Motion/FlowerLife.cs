@@ -3,11 +3,11 @@ using Palisadnik.Motion.Data;
 
 namespace Palisadnik.Motion;
 
-/// <summary>One of the things a flower does in the header under the mouse. It starts and ends with the flower at rest.</summary>
-public sealed record SignTurn(double Seconds, Func<Flower, int, double, RayStroke[]> Frame);
+/// <summary>One of the things a flower does in the header under the mouse. It lasts "header-life" and starts and ends with the flower at rest.</summary>
+public delegate RayStroke[] SignTurn(Flower flower, int count, double seconds);
 
 /// <summary>
-/// How one flower comes to life. The library decides when: under the mouse, on the way to a window, animation switched off.
+/// How one flower comes to life. The library decides when, by the tables of data/motion.json: under the mouse, on the way to a window, animation switched off.
 /// The flower decides how. This class itself is a calm flower: an icon gathers into it and it stands still.
 /// Every frame has all the rays of the flower in its own order, and each life starts and ends with the flower at rest.
 /// </summary>
@@ -33,23 +33,10 @@ public class FlowerLife
         return frame;
     }
 
-    /// <summary>The pace of the turn. A flower that has several steps in it keeps the time even and eases each step itself.</summary>
+    /// <summary>The pace of the turn.</summary>
     public virtual double Ease(double progress) => MotionEase.At("menu-morph", progress);
 
-    /// <summary>What the rays of an icon gather into first: they take the shortest way there.</summary>
-    public virtual RayStroke[] Gathers(Flower flower, int count) => RaySignShape.Of(flower, count);
-
-    public virtual double TurnSeconds => Timings.Get("hover").Seconds;
-
-    /// <summary>The mouse went away: true to go back by the same way, false to go straight to the icon.</summary>
-    public virtual bool SameWayBack => false;
-
-    /// <summary>How long it lives in an icon after it has opened. 0: it stands still until the mouse goes away.</summary>
-    public virtual double IconSeconds => 0;
-
-    /// <summary>After its life in an icon the drawing comes back for a moment and everything starts again.</summary>
-    public virtual bool Repeats => false;
-
+    /// <summary>Its life in an icon, for the time "lap": the icon has opened, soon it comes back.</summary>
     public virtual RayStroke[] InIcon(Flower flower, int count, double seconds) => RaySignShape.Of(flower, count);
 
     /// <summary>What it does in the header under the mouse, one after another and round again. The next visit of the mouse starts with the next one.</summary>
@@ -62,16 +49,13 @@ public sealed class DaisyLife : FlowerLife
     private static double Lap => Timings.Get("lap").Seconds;
     private static double Header => Timings.Get("header-life").Seconds;
 
-    public override double IconSeconds => Lap;
-    public override bool Repeats => true;
-
     public override RayStroke[] InIcon(Flower flower, int count, double seconds) => HeaderBloom.Circle(flower, count, seconds / Lap,
         Math.Clamp(Math.Min(seconds, Lap - seconds) / Timings.Get("lap-fade").Seconds, 0, 1));
 
     public override IReadOnlyList<SignTurn> SignTurns { get; } =
     [
-        new(Header, (flower, count, seconds) => HeaderBloom.Circle(flower, count, seconds / Lap, Strength(seconds))),
-        new(Header, (flower, count, seconds) => HeaderBloom.Wind(flower, count, seconds, Strength(seconds))),
+        (flower, count, seconds) => HeaderBloom.Circle(flower, count, seconds / Lap, Strength(seconds)),
+        (flower, count, seconds) => HeaderBloom.Wind(flower, count, seconds, Strength(seconds)),
     ];
 
     private static double Strength(double seconds) => MotionEase.At("hover", Math.Min(seconds, Header - seconds) / Timings.Get("hover").Seconds);

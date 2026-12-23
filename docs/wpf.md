@@ -91,6 +91,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 ```xml
 <Button w:Sign.Icon="settings" Content="Настройки"/>
 <MenuItem w:Sign.Icon="copy" Header="Копировать"/>
+<ListBoxItem w:Sign.Icon="view" Content="Вид"/>
 <Button w:Sign.Icon="delete"/>
 ```
 

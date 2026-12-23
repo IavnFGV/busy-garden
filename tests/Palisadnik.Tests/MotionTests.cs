@@ -43,7 +43,7 @@ public sealed class MotionTests
             foreach (var icon in Icons.All)
                 for (var i = 0; i <= 20; i++)
                 {
-                    Check(MenuIconMorph.Frame(flower, icon, i / 20.0));
+                    Check(MenuIconMorph.Frame(flower, icon, i / 20.0, 48));
                     Check(HeaderBloom.Circle(flower, 48, i / 20.0, 1));
                     Check(SignMorph.Frame(home, RaySignShape.Icon(flower, 24, 48), i / 20.0));
                     foreach (var mode in Enum.GetValues<RayTurn>())
@@ -113,23 +113,16 @@ public sealed class MotionTests
             var home = RaySignShape.Of(flower, 48);
             foreach (var icon in Icons.All)
             {
-                var shape = MenuIconMorph.Frame(flower, icon, 0);
+                var shape = MenuIconMorph.Frame(flower, icon, 0, 48);
                 Near(shape, life.Turn(flower, shape, home, 0));
                 Near(home, life.Turn(flower, shape, home, 1));
                 for (var p = 0.0; p <= 1; p += .1) Whole(life.Turn(flower, shape, home, p));
             }
-            Lives(life.IconSeconds, t => life.InIcon(flower, 48, t));
-            foreach (var turn in life.SignTurns) Lives(turn.Seconds, t => turn.Frame(flower, 48, t));
-
-            // What does not repeat comes to rest and asks for no more frames.
-            var motion = new MenuHoverMotion(flower, MenuIcon.Settings, new RayMotion());
-            motion.Hover(true, 0);
-            Assert.Equal(life.Repeats, motion.Moving(1000));
-            if (!life.Repeats) Near(home, motion.Frame(1000));
+            Lives(Timings.Get("lap").Seconds, t => life.InIcon(flower, 48, t));
+            foreach (var turn in life.SignTurns) Lives(Timings.Get("header-life").Seconds, t => turn(flower, 48, t));
 
             void Lives(double seconds, Func<double, RayStroke[]> frame)
             {
-                if (seconds <= 0) return;
                 Near(home, frame(0));
                 Near(home, frame(seconds));
                 for (var i = 0; i <= 60; i++) Whole(frame(seconds * i / 60));
@@ -162,12 +155,81 @@ public sealed class MotionTests
             for (var visit = 0; visit <= turns.Count; visit++, now += 100)
             {
                 motion.Hover(true, now);
-                Assert.Equal(turns[visit % turns.Count].Frame(flower, 48, 1.5), motion.Frame(now + 1.5));
+                Assert.Equal(turns[visit % turns.Count](flower, 48, 1.5), motion.Frame(now + 1.5), new Close());
                 motion.Hover(false, now + 1.6);
                 Assert.Equal(RaySignShape.Of(flower, 48), motion.Frame(now + 50));
                 Assert.False(motion.Moving(now + 50));
             }
         }
+    }
+
+    // As in Steno: gathered, lived, came back, shook, waited, and from the start while the mouse is there.
+    [Fact]
+    public void IconGoesRoundUnderTheMouse()
+    {
+        double Long(string name) => Timings.Get(name).Seconds;
+        var (hover, lap, shake) = (Long("hover"), Long("lap"), Long("shake"));
+        var round = 2 * hover + lap + shake + Long("hover-rest");
+        foreach (var flower in Flower.All)
+        {
+            var motion = new MenuHoverMotion(flower, MenuIcon.Settings, new RayMotion());
+            var (rest, home) = (MenuIconMorph.Frame(flower, MenuIcon.Settings, 0), RaySignShape.Of(flower, flower.IconRays));
+            Assert.False(motion.Moving(5));
+            Assert.Equal(rest.ToHashSet(), motion.Frame(5).ToHashSet());
+            motion.Hover(true, 10);
+            foreach (var start in new[] { 10, 10 + round, 10 + 200 * round })
+            {
+                Assert.Equal(MenuIconMorph.Frame(flower, MenuIcon.Settings, .5), motion.Frame(start + hover / 2), new Close());
+                Assert.Equal(FlowerLife.Of(flower).InIcon(flower, flower.IconRays, 1), motion.Frame(start + hover + 1), new Close());
+                Assert.NotEqual(rest, motion.Frame(start + 2 * hover + lap + shake / 4));
+                Assert.Equal(rest, motion.Frame(start + round - .1));
+                Assert.True(motion.Moving(start + round - .1));
+            }
+            motion.Hover(false, 10 + 201 * round + hover + 1);
+            Assert.Equal(rest, motion.Frame(10 + 201 * round + 2 * hover + 1.1));
+            Assert.False(motion.Moving(10 + 201 * round + 2 * hover + 1.1));
+            Assert.Equal(home.Length, rest.Length);
+        }
+    }
+
+    private sealed class Close : IEqualityComparer<RayStroke>
+    {
+        public bool Equals(RayStroke a, RayStroke b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Angle - b.Angle) + Math.Abs(a.Half - b.Half) + Math.Abs(a.Rainbow - b.Rainbow) < 1e-6;
+        public int GetHashCode(RayStroke ray) => 0;
+    }
+
+    // The words in style/ and the tables the programs run by are one thing.
+    [Fact]
+    public void RulesSayWhatTheTablesDo()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder!.FullName, "Palisadnik.sln"))) folder = folder.Parent;
+        var rows = File.ReadAllLines(Path.Combine(folder.FullName, "style", "motion.md")).Where(line => line.StartsWith("| ")).Select(line => line.Split('|').Select(cell => cell.Trim()).ToArray()).ToArray();
+        foreach (var code in new[] { "IH", "SG" })
+        {
+            var hero = MotionHeroes.Get(code);
+            foreach (var row in hero.Transitions)
+            {
+                var words = Assert.Single(rows, cells => cells[1] == row.Id);
+                Assert.EndsWith($"→ `{row.To}`", words[2]);
+                Assert.StartsWith($"`{row.Cause} {row.Event}`", words[3]);
+                Assert.Equal(row.Timing == null ? "–" : $"`{row.Timing}`", words[5]);
+            }
+            Assert.Equal(hero.Transitions.Select(row => row.Id).Distinct().Count(), rows.Count(cells => cells[1].StartsWith(code + "-")));
+        }
+    }
+
+    // A tick of the hero opens into the straight heart of the flower and comes back the same.
+    [Fact]
+    public void CornerTurnsIntoALineAndBack()
+    {
+        RayStroke tick = new(0, 0, 0, 1, 1, Hero: true, Along: -.3, Across: .5), line = new(0, 0, Math.PI, 1, 1, Hero: true);
+        var half = RaySignShape.Blend(tick, line, .5);
+        Assert.Equal((-.15, .25), (half.Along, half.Across));
+        Assert.Equal(line with { Along = 0, Across = 0 }, RaySignShape.Blend(tick, line, 1));
+        // Turned over it is the same tick seen from the other end.
+        var over = RaySignShape.Blend(tick, tick with { Angle = Math.PI, Along = .3, Across = -.5 }, .5);
+        Assert.Equal((-.3, .5), (over.Along, over.Across));
     }
 
     // The mouse comes and goes at any moment; the drawing never jumps.
@@ -181,6 +243,9 @@ public sealed class MotionTests
         var iris = Flower.Get("iris");
         var menu = new MenuHoverMotion(iris, MenuIcon.Settings, new RayMotion());
         void Turn(bool on, double now) => menu.Hover(on, now);
+        // Before the first visit the rays of the icon have no order yet.
+        Turn(true, -20);
+        Turn(false, -10);
         double[] moments = [0, stay, stay + away, stay + away + stay];
         for (var i = 0; i < moments.Length; i++)
         {

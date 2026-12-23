@@ -27,10 +27,10 @@ public sealed class RayIcon
     /// <summary>Half the length of a short ray, for a long outline: with the common one it looks pale.</summary>
     public double? Dash { get; init; }
 
-    /// <summary>The body and one hero. The body turns into 48 short rays along its lines.</summary>
+    /// <summary>The body and one hero. The body turns into 48 short rays along its lines, or into more that touch: then the lines are solid.</summary>
     public RayLine[]? Lines { get; init; }
 
-    /// <summary>Instead of lines: 48 ready rays and the hero after them, each x, y, turn from the vertical, half length.</summary>
+    /// <summary>The 48 short rays by hand, if those along the lines are not good enough, and the hero after them; each x, y, turn from the vertical, half length.</summary>
     public double[][]? Rays { get; init; }
 
     /// <summary>The cross and the like stand still under the mouse.</summary>
@@ -41,7 +41,22 @@ public sealed class RayIcon
     internal IconHand Hand { get; set; } = null!;
 
     /// <summary>48 rays of the body and the hero after them; 1 is the radius of the flower.</summary>
-    public DataRay[] Strokes()
+    public DataRay[] Strokes() => Strokes(BodyCount);
+
+    /// <summary>The same drawing of that many rays and the hero after them. More than 48 lie end to end.</summary>
+    public DataRay[] Strokes(int count)
+    {
+        if (count > BodyCount && Lines != null)
+        {
+            var own = Box ?? Hand.Box;
+            var whole = RayLines.Cut(Lines, own, Hand.Width * own.Radius / Hand.Box.Radius, count + 1);
+            return [.. whole.Where(ray => !ray.Hero), whole.Single(ray => ray.Hero) is var ray ? ray with { Width = ray.Width * Hand.HeroScale, Part = RayPart.Stem } : default];
+        }
+        var few = Few();
+        return count == BodyCount ? few : [.. Enumerable.Range(0, count).Select(i => few[(int)((long)i * BodyCount / count)]), few[^1]];
+    }
+
+    private DataRay[] Few()
     {
         var box = Box ?? Hand.Box;
         var (width, scale) = (Hand.Width / Hand.Box.Radius, box.Radius);
@@ -49,8 +64,8 @@ public sealed class RayIcon
             return rays.Select((ray, i) => new DataRay((ray[0] - box.Center[0]) / scale, (ray[1] - box.Center[1]) / scale, ray[2] - Math.PI / 2,
                 ray[3] / scale, Width(i == BodyCount), 0, i == BodyCount ? RayPart.Stem : RayPart.Petal, i == BodyCount)).ToArray();
 
-        var pieces = Lines!.Where(line => !line.Hero).SelectMany(line => line.Mirror ? [line.Points, Mirrored(line.Points)] : new[] { line.Points })
-            .SelectMany(Straight).ToArray();
+        var pieces = Lines!.Where(line => !line.Hero).SelectMany(line => (line.Mirror ? [line.Points, Mirrored(line.Points)] : new[] { line.Points })
+            .SelectMany(points => Straight(points, line.Width))).ToArray();
         var total = pieces.Sum(piece => piece.Length);
         var strokes = new DataRay[BodyCount + 1];
         for (var i = 0; i < BodyCount; i++)
@@ -60,16 +75,15 @@ public sealed class RayIcon
             var t = pieces[k].Length > 0 ? Math.Clamp(at / pieces[k].Length, 0, 1) : 0;
             strokes[i] = Ray(pieces[k], t, (Dash ?? Hand.Dash) / Hand.Box.Radius, false);
         }
-        var points = Lines!.Single(line => line.Hero).Points;
-        var hero = new Piece(points[0][0], points[0][1], points[1][0], points[1][1]);
-        strokes[^1] = Ray(hero, .5, hero.Length / 2 / scale, true);
+        var hero = RayLines.Whole(Lines!.Where(line => line.Hero), box, Hand.Width * scale / Hand.Box.Radius)[0];
+        strokes[^1] = hero with { Width = hero.Width * Hand.HeroScale, Part = RayPart.Stem };
         return strokes;
 
         double Width(bool hero) => hero ? width * Hand.HeroScale : width;
         double[][] Mirrored(double[][] line) => line.Select(p => new[] { 2 * box.Center[0] - p[0], p[1] }).ToArray();
         DataRay Ray(Piece piece, double t, double half, bool hero) => new(
             (piece.X0 + (piece.X1 - piece.X0) * t - box.Center[0]) / scale, (piece.Y0 + (piece.Y1 - piece.Y0) * t - box.Center[1]) / scale,
-            Math.Atan2(piece.Y1 - piece.Y0, piece.X1 - piece.X0), half, Width(hero), 0, hero ? RayPart.Stem : RayPart.Petal, hero);
+            Math.Atan2(piece.Y1 - piece.Y0, piece.X1 - piece.X0), half, piece.Width / scale ?? Width(hero), 0, hero ? RayPart.Stem : RayPart.Petal, hero);
     }
 
     internal RayIcon Check(string file, IconHand hand)
@@ -80,14 +94,15 @@ public sealed class RayIcon
         Need(Enum.IsDefined(Class), "неизвестный класс");
         Need(Box is null or { Center.Length: 2, Radius: > 0 }, "box: нужны center [x, y] и radius больше нуля");
         Need(Dash is null or > 0, "dash больше нуля");
-        Need(Lines is null != Rays is null, "нужно либо lines, либо rays");
+        Need(Lines is not null || Rays is not null, "нужны lines или rays");
         if (Rays is { } rays)
             Need(rays.Length == BodyCount + 1 && rays.All(ray => ray is { Length: 4 } && ray[3] > 0), "rays: 48 лучей и герой, у каждого x, y, поворот, половина длины");
         if (Lines is { } lines)
         {
             Need(lines.All(line => line.Points is { Length: 2 or 3 } points && points.All(p => p is { Length: 2 })), "у линии две или три точки [x, y]");
             Need(lines.Count(line => line.Hero) == 1, "нужен ровно один герой");
-            Need(lines.Single(line => line.Hero) is { Mirror: false, Points.Length: 2 }, "герой – одна прямая линия");
+            Need(lines.Single(line => line.Hero) is { Mirror: false } hero && hero.Points.Length == (hero.Corner ? 3 : 2), "герой – прямая линия или с одним изломом (corner и три точки)");
+            Need(lines.All(line => (line.Hero || !line.Corner) && line.Width is null or > 0), "corner бывает только у героя, width больше нуля");
             Need(lines.All(line => !line.Points[0].SequenceEqual(line.Points[^1])), "у линии совпали концы");
             Need(lines.Length > 1, "кроме героя нужна хотя бы одна линия");
         }
@@ -95,19 +110,19 @@ public sealed class RayIcon
         return this;
     }
 
-    private static IEnumerable<Piece> Straight(double[][] p)
+    private static IEnumerable<Piece> Straight(double[][] p, double? width)
     {
-        if (p.Length == 2) return [new(p[0][0], p[0][1], p[1][0], p[1][1])];
+        if (p.Length == 2) return [new(p[0][0], p[0][1], p[1][0], p[1][1], width)];
         const int parts = 8;
         double[] At(int i)
         {
             var t = (double)i / parts;
             return [.. Enumerable.Range(0, 2).Select(k => (1 - t) * (1 - t) * p[0][k] + 2 * t * (1 - t) * p[1][k] + t * t * p[2][k])];
         }
-        return Enumerable.Range(0, parts).Select(i => (A: At(i), B: At(i + 1))).Select(pair => new Piece(pair.A[0], pair.A[1], pair.B[0], pair.B[1]));
+        return Enumerable.Range(0, parts).Select(i => (A: At(i), B: At(i + 1))).Select(pair => new Piece(pair.A[0], pair.A[1], pair.B[0], pair.B[1], width));
     }
 
-    private readonly record struct Piece(double X0, double Y0, double X1, double Y1)
+    private readonly record struct Piece(double X0, double Y0, double X1, double Y1, double? Width)
     {
         public double Length => Math.Sqrt((X1 - X0) * (X1 - X0) + (Y1 - Y0) * (Y1 - Y0));
     }

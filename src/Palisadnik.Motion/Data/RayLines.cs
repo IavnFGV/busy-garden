@@ -5,8 +5,10 @@ public enum RayPart { Petal, Stem }
 /// <summary>
 /// One ray in radiuses of the drawing, its center at 0,0, y down. Angle is the direction of the ray itself, Half its half length.
 /// Bend is how far the middle of the ray stands off its chord, along (-sin Angle, cos Angle); a straight ray has 0.
+/// Along and Across are the corner of a hero that has one, as of a tick, counted from the middle of the chord the same way.
 /// </summary>
-public readonly record struct DataRay(double X, double Y, double Angle, double Half, double Width, double Bend, RayPart Part, bool Hero);
+public readonly record struct DataRay(double X, double Y, double Angle, double Half, double Width, double Bend, RayPart Part, bool Hero,
+    double Along = 0, double Across = 0);
 
 /// <summary>Where the numbers of a drawing lie: the point that is 0,0 and the length that is 1.</summary>
 public sealed record RayBox
@@ -24,6 +26,12 @@ public sealed record RayLine
     public bool Mirror { get; init; }
 
     public bool Hero { get; init; }
+
+    /// <summary>Only for the hero of an icon: its three points are two straight strokes, as of a tick, and not a curve.</summary>
+    public bool Corner { get; init; }
+
+    /// <summary>Only for an icon: a thicker line, for letters. Without it the width is the common one.</summary>
+    public double? Width { get; init; }
 
     /// <summary>The same line in the bud, if the drawing opens.</summary>
     public double[][]? Bud { get; init; }
@@ -73,8 +81,8 @@ public static class RayLines
         var curves = new List<Curve>();
         foreach (var line in lines)
         {
-            curves.Add(Curve.Of(line.Points, box, width, line.Hero));
-            if (line.Mirror) curves.Add(Curve.Of(line.Points.Select(p => new[] { 2 * box.Center[0] - p[0], p[1] }).ToArray(), box, width, line.Hero));
+            curves.Add(Curve.Of(line.Points, box, line.Width ?? width, line.Hero, line.Corner));
+            if (line.Mirror) curves.Add(Curve.Of(line.Points.Select(p => new[] { 2 * box.Center[0] - p[0], p[1] }).ToArray(), box, line.Width ?? width, line.Hero, line.Corner));
         }
         return curves;
     }
@@ -85,16 +93,16 @@ public static class RayLines
         return turn - Math.Floor(turn);
     }
 
-    private readonly record struct Curve(double X0, double Y0, double Xc, double Yc, double X1, double Y1, double Width, bool Hero)
+    private readonly record struct Curve(double X0, double Y0, double Xc, double Yc, double X1, double Y1, double Width, bool Hero, bool Corner)
     {
         public double Chord => Math.Sqrt((X1 - X0) * (X1 - X0) + (Y1 - Y0) * (Y1 - Y0));
 
-        public static Curve Of(double[][] points, RayBox box, double width, bool hero)
+        public static Curve Of(double[][] points, RayBox box, double width, bool hero, bool corner = false)
         {
             double At(int point, int axis) => (points[point][axis] - box.Center[axis]) / box.Radius;
             var last = points.Length - 1;
             double Middle(int axis) => last == 2 ? At(1, axis) : (At(0, axis) + At(1, axis)) / 2;
-            return new(At(0, 0), At(0, 1), Middle(0), Middle(1), At(last, 0), At(last, 1), width / box.Radius, hero);
+            return new(At(0, 0), At(0, 1), Middle(0), Middle(1), At(last, 0), At(last, 1), width / box.Radius, hero, corner);
         }
 
         public Curve Part(double from, double to)
@@ -114,8 +122,8 @@ public static class RayLines
         {
             var (x, y) = ((X0 + X1) / 2, (Y0 + Y1) / 2);
             var angle = Math.Atan2(Y1 - Y0, X1 - X0);
-            var bend = (-(Xc - x) * Math.Sin(angle) + (Yc - y) * Math.Cos(angle)) / 2;
-            return new(x, y, angle, Chord / 2, Width, bend, RayPart.Petal, Hero);
+            var (along, across) = ((Xc - x) * Math.Cos(angle) + (Yc - y) * Math.Sin(angle), -(Xc - x) * Math.Sin(angle) + (Yc - y) * Math.Cos(angle));
+            return Corner ? new(x, y, angle, Chord / 2, Width, 0, RayPart.Petal, Hero, along, across) : new(x, y, angle, Chord / 2, Width, across / 2, RayPart.Petal, Hero);
         }
     }
 }

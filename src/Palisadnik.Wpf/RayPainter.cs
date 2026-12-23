@@ -16,9 +16,10 @@ public sealed class RayPainter
 
     /// <param name="outline">The color of a drawing in rest. Fill of a ray says how far it is on the way to the palette.</param>
     /// <param name="thinnest">No line is thinner at rest, in units of the window. In a flower the least is 1.</param>
+    /// <param name="finest">The least width of a ray that has the color of the flower. The hero is never thinner than at rest.</param>
     /// <param name="reach">How far the colours go from the middle, in halves of the box: a name is wider than a flower.</param>
     public void Draw(DrawingContext canvas, Rect box, IEnumerable<RayStroke> rays,
-        (Color First, Color Second, Color Hero) palette, Color? outline = null, double reach = 1, double thinnest = 1)
+        (Color First, Color Second, Color Hero) palette, Color? outline = null, double reach = 1, double thinnest = 1, double finest = 1)
     {
         if (box.Width <= 0 || box.Height <= 0) return;
         if (gradient == null || colors != palette || rest != outline || spread != reach)
@@ -61,11 +62,12 @@ public sealed class RayPainter
             using (var path = line.Open())
             {
                 path.BeginFigure(At(-ray.Half, 0), false, false);
-                path.QuadraticBezierTo(At(0, 2 * ray.Bend), At(ray.Half, 0), true, false);
+                if (ray.Across != 0 || ray.Along != 0) path.PolyLineTo([At(ray.Along, ray.Across), At(ray.Half, 0)], true, true);
+                else path.QuadraticBezierTo(At(0, 2 * ray.Bend), At(ray.Half, 0), true, false);
             }
             line.Freeze();
             var fill = still == null ? 1 : Math.Clamp(ray.Fill, 0, 1);
-            var width = Math.Max((thinnest + (1 - thinnest) * fill) / scale, Math.Round(ray.Width, 3));
+            var width = Math.Max((ray.Hero ? thinnest : thinnest + (finest - thinnest) * fill) / scale, Math.Round(ray.Width, 3));
             // The colored ray grows over the still one: two half-transparent ones would let the window through.
             if (fill < 1) Stroke(still!, 1);
             if (fill <= 0) return;
@@ -78,7 +80,7 @@ public sealed class RayPainter
                 var key = (brush, Math.Round(width, 3));
                 if (!pens.TryGetValue(key, out var pen))
                 {
-                    pen = new Pen(brush, key.Item2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                    pen = new Pen(brush, key.Item2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
                     pen.Freeze();
                     pens[key] = pen;
                 }
@@ -94,6 +96,9 @@ public sealed class RayPainter
         }
     }
 
+    /// <summary>In a small box many rays of a whole unit would run together into a spot.</summary>
+    public static double Finest(int rays) => rays > RayIcon.BodyCount + 1 ? .45 : 1;
+
     private Pen RainbowPen(RayStroke ray, double width)
     {
         static Color Mix(Color a, Color b, double p) => Color.FromRgb((byte)Math.Round(a.R + (b.R - a.R) * p), (byte)Math.Round(a.G + (b.G - a.G) * p), (byte)Math.Round(a.B + (b.B - a.B) * p));
@@ -101,7 +106,7 @@ public sealed class RayPainter
         var rainbow = PairColors.Current.RainbowAt(ray.Hue);
         var brush = new SolidColorBrush(Mix(own, Color.FromRgb(rainbow.R, rainbow.G, rainbow.B), Math.Clamp(ray.Rainbow, 0, 1)));
         brush.Freeze();
-        var pen = new Pen(brush, width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var pen = new Pen(brush, width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         pen.Freeze();
         return pen;
     }

@@ -12,18 +12,19 @@
     const last = widths.at(-1);
     return last[1] * last[0] / n;
   };
-  const curve = (points, box, width, hero) => {
+  const curve = (points, box, width, hero, corner) => {
     const p = points.map(q => q.map((v, k) => (v - box.center[k]) / box.radius)), end = p.at(-1);
-    return { p: [p[0], p[2] ? p[1] : p[0].map((v, k) => (v + end[k]) / 2), end], width: width / box.radius, hero: !!hero };
+    return { p: [p[0], p[2] ? p[1] : p[0].map((v, k) => (v + end[k]) / 2), end], width: width / box.radius, hero: !!hero, corner };
   };
   const at = (p, s, t) => [0, 1].map(k => (1 - s) * (1 - t) * p[0][k] + ((1 - s) * t + s * (1 - t)) * p[1][k] + s * t * p[2][k]);
   const chord = ({ p }) => Math.sqrt((p[2][0] - p[0][0]) ** 2 + (p[2][1] - p[0][1]) ** 2);
   const ray = (c, part = 'petal') => {
     const [a, m, b] = c.p, x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    return { x, y, angle, half: chord(c) / 2, width: c.width, bend: (-(m[0] - x) * Math.sin(angle) + (m[1] - y) * Math.cos(angle)) / 2, part, hero: c.hero };
+    const across = -(m[0] - x) * Math.sin(angle) + (m[1] - y) * Math.cos(angle), one = { x, y, angle, half: chord(c) / 2, width: c.width, bend: c.corner ? 0 : across / 2, part, hero: c.hero };
+    return c.corner ? { ...one, along: (m[0] - x) * Math.cos(angle) + (m[1] - y) * Math.sin(angle), across } : one;
   };
   const unfold = (lines, box, width) => lines.flatMap(l =>
-    [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * box.center[0] - x, y])] : [])].map(p => curve(p, box, width, l.hero)));
+    [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * box.center[0] - x, y])] : [])].map(p => curve(p, box, l.width ?? width, l.hero, l.corner)));
   const place = r => { const t = Math.atan2(r.x, -r.y) / TAU - FIRST; return +(t - Math.floor(t)).toFixed(9); };
   // Lines of any drawing, a flower or an icon, as the number of rays asked for.
   window.cutLines = (lines, box, width, count) => {
@@ -104,26 +105,31 @@
   window.flowerIcon = (f, size, pose = REST) => { const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
     if (i.opens && pose !== REST) return drawn(i.lines, i.box, () => i.width).map(line => posed({ line, s: 0, t: 1 }, i.opens, i.box, pose));
     return unfold(i.lines, i.box, i.width).map(c => ray(c)); };
-  // The same as Icons.cs: 48 rays of an icon and its hero.
-  window.iconRays = (set, icon) => {
+  // The same as Icons.cs: the rays of an icon and its hero. The flower says how many: f.iconRays ?? 48.
+  window.iconRays = (set, icon, count = 48) => {
     const box = icon.box ?? set.box, k = box.radius, width = set.width / set.box.radius;
     const pen = hero => ({ width: hero ? width * set.heroScale : width, bend: 0, part: hero ? 'stem' : 'petal', hero });
+    if (count > 48) {
+      const all = cutLines(icon.lines, box, set.width * k / set.box.radius, count + 1), hero = all.find(r => r.hero);
+      return [...all.filter(r => !r.hero), { ...hero, width: hero.width * set.heroScale, part: 'stem' }];
+    }
     if (icon.rays) return icon.rays.map(([x, y, a, half], i) => ({ x: (x - box.center[0]) / k, y: (y - box.center[1]) / k, angle: a - Math.PI / 2, half: half / k, ...pen(i === 48) }));
     const straight = p => p.length === 2 ? [p] : Array.from({ length: 8 }, (_, i) => [i / 8, (i + 1) / 8].map(t => [0, 1].map(j => (1 - t) ** 2 * p[0][j] + 2 * t * (1 - t) * p[1][j] + t * t * p[2][j])));
     const long = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const one = ([a, b], t, half, hero) => ({ x: (a[0] + (b[0] - a[0]) * t - box.center[0]) / k, y: (a[1] + (b[1] - a[1]) * t - box.center[1]) / k,
-      angle: Math.atan2(b[1] - a[1], b[0] - a[0]), half, ...pen(hero) });
-    const pieces = icon.lines.filter(l => !l.hero).flatMap(l => [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * box.center[0] - x, y])] : [])]).flatMap(straight);
-    const total = pieces.reduce((sum, p) => sum + long(p), 0), hero = icon.lines.find(l => l.hero).points;
+    const one = ([a, b, w], t, half, hero) => ({ x: (a[0] + (b[0] - a[0]) * t - box.center[0]) / k, y: (a[1] + (b[1] - a[1]) * t - box.center[1]) / k,
+      angle: Math.atan2(b[1] - a[1], b[0] - a[0]), half, ...pen(hero), ...(w && { width: w / k }) });
+    const pieces = icon.lines.filter(l => !l.hero).flatMap(l => [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * box.center[0] - x, y])] : [])].flatMap(straight).map(p => [...p, l.width]));
+    const total = pieces.reduce((sum, p) => sum + long(p), 0), hero = cutLines(icon.lines.filter(l => l.hero), box, width * k, 1)[0];
     return [...Array.from({ length: 48 }, (_, i) => {
       let at = (i + .5) / 48 * total, n = 0;
       while (n < pieces.length - 1 && at > long(pieces[n])) at -= long(pieces[n++]);
       return one(pieces[n], Math.min(1, at / long(pieces[n])), (icon.dash ?? set.dash) / set.box.radius, false);
-    }), one(hero, .5, long(hero) / 2 / k, true)];
+    }), { ...hero, width: hero.width * set.heroScale, part: 'stem' }];
   };
   // An SVG path of one ray.
   window.rayPath = r => {
     const c = Math.cos(r.angle), s = Math.sin(r.angle), f = v => v.toFixed(4);
+    if (r.across) return `M${f(r.x - c * r.half)} ${f(r.y - s * r.half)}L${f(r.x + c * r.along - s * r.across)} ${f(r.y + s * r.along + c * r.across)} ${f(r.x + c * r.half)} ${f(r.y + s * r.half)}`;
     return `M${f(r.x - c * r.half)} ${f(r.y - s * r.half)}Q${f(r.x - 2 * r.bend * s)} ${f(r.y + 2 * r.bend * c)} ${f(r.x + c * r.half)} ${f(r.y + s * r.half)}`;
   };
   // A ray on its way. It has no head, so it turns a quarter at most; turned over, it bends to the other side.
@@ -131,6 +137,7 @@
     const d = b.angle - a.angle, turn = ((d + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
     const side = Math.cos(d - turn) < 0 ? -1 : 1, mix = (u, v) => u + (v - u) * p, out = { ...b, angle: a.angle + turn * p, bend: mix(a.bend, side * b.bend) };
     for (const k of ['x', 'y', 'half', 'width']) out[k] = mix(a[k], b[k]);
+    for (const k of ['along', 'across']) out[k] = mix(a[k] ?? 0, side * (b[k] ?? 0));
     return out;
   };
 })();

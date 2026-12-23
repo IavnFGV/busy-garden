@@ -44,6 +44,24 @@ public sealed class IconsTests
     }
 
     [Fact]
+    public void ManyRaysMakeSolidLines()
+    {
+        Assert.All(Icons.All, icon =>
+        {
+            Assert.NotNull(icon.Lines);
+            var rays = icon.Strokes(216);
+            Assert.Equal(217, rays.Length);
+            Assert.True(rays[^1].Hero && rays.Count(ray => ray.Hero) == 1);
+            // Every end lies on the end of another ray or is the end of a line of the drawing.
+            (double X, double Y) End(DataRay ray, int side) => (ray.X + side * ray.Half * Math.Cos(ray.Angle), ray.Y + side * ray.Half * Math.Sin(ray.Angle));
+            var ends = rays[..^1].SelectMany(ray => new[] { End(ray, -1), End(ray, 1) }).ToArray();
+            var loose = ends.Where((a, i) => !ends.Where((b, k) => k != i && Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 1e-6).Any()).Count();
+            Assert.True(loose <= 2 * icon.Lines!.Length, $"{icon.Id}: {loose}");
+            Assert.All(rays, ray => Assert.True(Math.Abs(ray.X) < 1.2 && Math.Abs(ray.Y) < 1.2 && ray.Half > 0));
+        });
+    }
+
+    [Fact]
     public void FrameIconsStandStill()
     {
         var policy = new RayMotion();
@@ -60,7 +78,8 @@ public sealed class IconsTests
         var own = Assert.Single(Icons.Register(Own));
         Assert.Same(own, Icons.Get("test-own"));
         Assert.Equal(MenuIconShape.Strokes(MenuIcon.Back)[0].Width, own.Strokes()[0].Width, 9);
-        Assert.Equal(49, MenuIconMorph.Frame(Flower.Get("iris"), own, .5).Length);
+        Assert.Equal(217, MenuIconMorph.Frame(Flower.Get("iris"), own, .5).Length);
+        Assert.Equal(49, MenuIconMorph.Frame(Flower.Get("daisy"), own, .5).Length);
         Assert.Throws<InvalidDataException>(() => Icons.Register(Own));
     }
 
@@ -83,6 +102,8 @@ public sealed class IconsTests
     [InlineData(", \"hero\": true", "")]
     [InlineData("[0, -0.5], [0.5, 0.5]] }", "[0, -0.5], [0.5, 0.5]], \"hero\": true }")]
     [InlineData("\"test-own\"", "\"Своя\"")]
+    [InlineData("\"hero\": true", "\"hero\": true, \"corner\": true")]
+    [InlineData("[0.5, 0.5]] }", "[0.5, 0.5]], \"corner\": true }")]
     public void MistakesAreFound(string right, string wrong) =>
         Assert.Throws<InvalidDataException>(() => Icons.Register(Own.Replace(right, wrong)));
 }
