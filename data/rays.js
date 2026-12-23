@@ -1,4 +1,4 @@
-// The same as RayLines.cs and Flower.cs in src/Palisadnik.Motion/Data: rays of a drawing from its file.
+// The same as RayLines.cs and Flower.cs in src/BusyGarden.Motion/Data: rays of a drawing from its file.
 (() => {
   const TAU = Math.PI * 2, FIRST = .625 - .5 / 24;
   const radial = (a, inner, outer, width, more) => ({ x: Math.sin(a) * (inner + outer) / 2, y: -Math.cos(a) * (inner + outer) / 2,

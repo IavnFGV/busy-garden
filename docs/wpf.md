@@ -1,10 +1,10 @@
 # Окна для Windows
 
-`Palisadnik.Wpf` даёт программе тему, шрифты, стили, окно, меню и три готовые страницы. Всё это видно в витрине:
+`BusyGarden.Wpf` даёт программе тему, шрифты, стили, окно, меню и три готовые страницы. Всё это видно в витрине:
 
 ```
-dotnet run --project gallery/Palisadnik.Gallery                       окно и значок у часов
-dotnet run --project gallery/Palisadnik.Gallery -- --shot <папка>     снимки в обеих темах, без окон на экране
+dotnet run --project gallery/BusyGarden.Gallery                       окно и значок у часов
+dotnet run --project gallery/BusyGarden.Gallery -- --shot <папка>     снимки в обеих темах, без окон на экране
 ```
 
 Данные в витрине выдуманные, в сеть она не ходит.
@@ -36,7 +36,7 @@ Onest лежит внутри библиотеки. Его лицензия са
 
 ## Окно
 ```xml
-<w:PalisadnikWindow ... Title="Настройки" Width="792" Height="592" MinWidth="672" MinHeight="492">
+<w:BusyGardenWindow ... Title="Настройки" Width="792" Height="592" MinWidth="672" MinHeight="492">
 ```
 
 - `Sign` – место цветка или значка, 34 × 34. `HeaderContent` – свои кнопки в шапке.
@@ -63,7 +63,7 @@ window.OpenFrom(button); // или прямоугольник значка у ч
 Обе фразы рядом: в коде `Speech.Of("Проверить", "Check")`, в XAML `{w:Say 'Проверить', 'Check'}`; апостроф внутри – типографский, ’. Язык выбирает сам `Theme.Attach`: первый в списке языков пользователя в Windows, потому что сам Windows у русского человека бывает английским. Выбор из настроек – `Speech.Choose(LanguageChoice.English)` до первого окна; открытые окна язык не меняют, их открывают заново. Программа, которая ещё не переведена, ставит `Speech.Choose(LanguageChoice.Russian)` до `Theme.Attach`, иначе общие страницы окажутся на другом языке. `AboutInfo.Name` – имя без Pocket, страница добавит его сама.
 
 ## Сцена программы
-`SceneLayer` – прозрачный слой поверх окон для своей сцены: не берёт клавиатуру и мышь, его нет в Alt+Tab. `Present(пиксели экрана)` ставит его на место, `Draw(...)` рисует кадр, цвета – `SceneLayer.BrushFor("Raised")` и `Palette`. Место без панели задач – `SceneLayer.WorkArea(точка)`. Слой берут размером со сцену, а не с экран. Пример – черновик подсказки Ириса в `gallery/Palisadnik.Gallery/Iris`.
+`SceneLayer` – прозрачный слой поверх окон для своей сцены: не берёт клавиатуру и мышь, его нет в Alt+Tab. `Present(пиксели экрана)` ставит его на место, `Draw(...)` рисует кадр, цвета – `SceneLayer.BrushFor("Raised")` и `Palette`. Место без панели задач – `SceneLayer.WorkArea(точка)`. Слой берут размером со сцену, а не с экран. Пример – черновик подсказки Ириса в `gallery/BusyGarden.Gallery/Iris`.
 
 ## Значок у часов и меню
 ```csharp

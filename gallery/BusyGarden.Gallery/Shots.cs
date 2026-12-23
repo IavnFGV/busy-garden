@@ -1,0 +1,131 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using BusyGarden.Gallery.Iris;
+using BusyGarden.Motion.Data;
+using BusyGarden.Support;
+using BusyGarden.Wpf;
+using BusyGarden.Wpf.Pages;
+
+namespace BusyGarden.Gallery;
+
+/// <summary>Pictures of everything in both themes, in the usual and in the smallest window. Nothing appears on the screen.</summary>
+internal sealed class Shots(Theme theme, string folder)
+{
+    private const double Scale = 1.5, Outside = -20000;
+
+    internal async Task Make()
+    {
+        Directory.CreateDirectory(folder);
+        Animations.User = false;
+        Speech.Choose(LanguageChoice.English);
+        theme.Choose(ThemeChoice.Light);
+        await Windows("english-small", small: true);
+        await Menus("english");
+        Speech.Choose(LanguageChoice.Russian);
+        foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Dark })
+        {
+            theme.Choose(choice);
+            var name = choice == ThemeChoice.Dark ? "dark" : "light";
+            foreach (var small in new[] { false, true }) await Windows(name + (small ? "-small" : ""), small);
+            await Menus(name);
+            Card(TextHint.Preview("ghbdtn", "привет", 0), $"hint-start-{name}");
+            Card(TextHint.Preview("ghbdtn", "привет", .5), $"hint-middle-{name}");
+            Card(TextHint.Preview("ghbdtn", "привет", 1), $"hint-end-{name}");
+        }
+    }
+
+    private async Task Windows(string name, bool small)
+    {
+        var window = new GalleryWindow(theme) { Left = Outside, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+        if (small) (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
+        window.Show();
+        var names = new[] { "elements", "look", "update", "feedback", "about", "birdhouse" }.Concat(Flower.All.Select(flower => flower.Id)).ToArray();
+        for (var i = 0; i < names.Length; i++)
+        {
+            window.Section = i;
+            await Settle();
+            Save(window, $"{names[i]}-{name}");
+        }
+
+        window.Section = 0;
+        await Settle();
+        Scroller(window)?.ScrollToEnd();
+        await Settle();
+        Save(window, $"elements-end-{name}");
+
+        window.Section = 2;
+        window.UpdateScreen.Preview(new DownloadProgress(118_000_000, 184_000_000));
+        await Settle();
+        Save(window, $"update-download-{name}");
+
+        window.Section = 3;
+        window.FeedbackScreen.Problem("Окно открылось не на том экране, где была кнопка.");
+        window.FeedbackScreen.Add([() => Screenshot.FromBytes(Picture()), () => Screenshot.FromBytes(Picture())]);
+        await Settle();
+        Save(window, $"feedback-filled-{name}");
+        window.CloseForGood();
+    }
+
+    private async Task Menus(string name)
+    {
+        var menu = App.Menu(new Window(), () => { });
+        (menu.Left, menu.Top) = (Outside, 0);
+        menu.Show();
+        await Settle();
+        Save(menu, $"tray-{name}");
+        menu.CloseForGood();
+
+        // An open popup is always put on the screen, so the card is drawn without opening it.
+        Card(ElementsPage.Fill(new ContextMenu()), $"menu-{name}");
+        Card(new ToolTip { Content = "Подсказка: длинный текст переходит на вторую строку и не выходит за ширину карточки" }, $"tooltip-{name}");
+    }
+
+    private void Card(FrameworkElement card, string name)
+    {
+        card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        card.Arrange(new Rect(card.DesiredSize));
+        card.UpdateLayout();
+        Save(card, card.RenderSize, name);
+    }
+
+    private void Save(Window window, string name) => Save((Visual)VisualTreeHelper.GetChild(window, 0), new Size(window.ActualWidth, window.ActualHeight), name);
+
+    private void Save(Visual visual, Size size, string name)
+    {
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(size.Width * Scale), (int)Math.Ceiling(size.Height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        var back = new DrawingVisual();
+        using (var canvas = back.RenderOpen()) // Instead of a desktop: the window is see-through around its corners.
+            canvas.DrawRectangle(theme.Dark ? Brushes.DimGray : Brushes.LightSteelBlue, null, new Rect(size));
+        bitmap.Render(back);
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } };
+        using var file = File.Create(Path.Combine(folder, name + ".png"));
+        encoder.Save(file);
+    }
+
+    private static byte[] Picture() => IconPicture.Png((canvas, size) =>
+    {
+        canvas.DrawRectangle(Brushes.WhiteSmoke, null, new Rect(0, 0, size, size));
+        canvas.DrawRectangle(Brushes.CornflowerBlue, null, new Rect(size * .2, size * .35, size * .6, size * .3));
+    }, 200);
+
+    private static ScrollViewer? Scroller(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer { IsVisible: true, ScrollableHeight: > 0 } found) return found;
+            if (Scroller(child) is { } inner) return inner;
+        }
+        return null;
+    }
+
+    private static async Task Settle()
+    {
+        for (var i = 0; i < 3; i++) await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+    }
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BusyGarden.Wpf.Tests" />
+    <EmbeddedResource Include="Iris\hero.json" LogicalName="iris-hero.json" />
+    <ProjectReference Include="..\..\src\BusyGarden.Wpf\BusyGarden.Wpf.csproj" />
+  </ItemGroup>
+</Project>

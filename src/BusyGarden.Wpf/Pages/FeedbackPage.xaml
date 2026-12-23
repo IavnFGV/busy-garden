@@ -1,0 +1,77 @@
+<UserControl x:Class="BusyGarden.Wpf.Pages.FeedbackPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:w="clr-namespace:BusyGarden.Wpf">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{w:Say 'Написать разработчику', 'Write to the developer'}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
+
+        <StackPanel x:Name="Finished" DockPanel.Dock="Top" Visibility="Collapsed">
+            <TextBlock x:Name="FinishedText" Style="{DynamicResource BodyText}" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Orientation="Horizontal" Margin="-10,10,0,0">
+                <Button x:Name="FileButton" Click="ShowFile" Content="{w:Say 'Показать файл', 'Show the file'}"/>
+                <Button Click="Again" x:Name="AgainButton"/>
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel x:Name="Viewer" Visibility="Collapsed">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="-10,8,0,0">
+                <Button x:Name="ViewerBack" Click="CloseViewer" Content="{w:Say 'Вернуться', 'Back'}"/>
+                <Button Click="RemoveViewed" Content="{w:Say 'Убрать', 'Remove'}"/>
+            </StackPanel>
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                <Image x:Name="ViewerImage" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Border>
+        </DockPanel>
+
+        <Grid x:Name="Page">
+            <Grid.RowDefinitions>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <!-- The form fills the page; in a small window with pictures it is taller and scrolls. -->
+            <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False" SizeChanged="Fit">
+                <Grid x:Name="Form">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border x:Name="Kinds" Style="{DynamicResource ChoicePlate}" Margin="0,0,0,10">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="ProblemChoice" Content="{w:Say 'Проблема', 'Problem'}" IsChecked="True" Style="{DynamicResource Choice}" Checked="Edited"/>
+                            <RadioButton x:Name="IdeaChoice" Content="{w:Say 'Идея', 'Idea'}" Style="{DynamicResource Choice}" Checked="Edited"/>
+                        </UniformGrid>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <TextBox x:Name="MessageBox" Style="{DynamicResource Field}" AcceptsReturn="True" TextChanged="Edited" MinHeight="60"/>
+                        <TextBox x:Name="PreviewBox" Style="{DynamicResource Field}" IsReadOnly="True" FontSize="{DynamicResource NoteSize}" FontFamily="{DynamicResource MonoFont}"
+                                 Visibility="Collapsed" AutomationProperties.Name="{w:Say 'Что уйдёт', 'What will be sent'}"/>
+                    </Grid>
+
+                    <StackPanel x:Name="Below" Grid.Row="2" SizeChanged="Fit">
+                        <StackPanel x:Name="PicturesPanel" Visibility="Collapsed" Margin="0,8,0,0">
+                            <WrapPanel x:Name="PictureList"/>
+                            <TextBlock Text="{w:Say 'Проверьте, что на скриншоте нет личного: его увидит разработчик.', 'Check that the screenshot shows nothing private: the developer will see it.'}" Style="{DynamicResource NoteText}" Foreground="{DynamicResource Ink}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="Notice" Style="{DynamicResource NoteText}" Foreground="{DynamicResource Warning}" Margin="0,6,0,0"
+                                   Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
+                        <WrapPanel Margin="-10,4,0,0">
+                            <Button x:Name="AttachButton" Click="Attach" Style="{DynamicResource Quiet}" Content="{w:Say 'Прикрепить скриншот', 'Attach a screenshot'}"
+                                    ToolTip="{w:Say 'До пяти картинок PNG, JPEG или WebP. Снимок из буфера вставляется по Ctrl+V', 'Up to five PNG, JPEG or WebP pictures. Ctrl+V pastes one from the clipboard'}"
+                                    ToolTipService.ShowOnDisabled="True"/>
+                            <Button x:Name="PreviewButton" Click="TogglePreview" Style="{DynamicResource Quiet}"/>
+                        </WrapPanel>
+                        <StackPanel x:Name="Details">
+                            <TextBlock Text="{w:Say 'Как с вами связаться, если хотите ответ', 'How to reach you, if you want an answer'}" Style="{DynamicResource NoteText}" Margin="0,4,0,4"/>
+                            <TextBox x:Name="ContactBox" Style="{DynamicResource Field}" MaxLength="200" TextChanged="Edited"
+                                     AutomationProperties.Name="{w:Say 'Как с вами связаться, если хотите ответ', 'How to reach you, if you want an answer'}"/>
+                            <TextBlock x:Name="ContentsText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+            <Button x:Name="SendButton" Grid.Row="1" Click="Send" Style="{DynamicResource Primary}" Margin="0,10,0,0"/>
+        </Grid>
+    </DockPanel>
+</UserControl>

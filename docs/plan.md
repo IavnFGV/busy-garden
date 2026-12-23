@@ -3,7 +3,7 @@
 Решение автора от 22 декабря 2026 года. Сначала план, потом зависимости, потом работа по шагам. Карта: [plan.html](plan.html). Состояние шагов меняется в `plan.json`, затем `python scripts/plan.py`.
 
 ## К чему идём
-Программы семейства «Палисадник» читаются как вещи из одной библиотеки: одинаковые правила, цвета, движение, окна, обновление и отзывы. У каждой свой цветок, своя пара цветов и один герой, который показывает её работу.
+Программы семейства «Деловой сад» читаются как вещи из одной библиотеки: одинаковые правила, цвета, движение, окна, обновление и отзывы. У каждой свой цветок, своя пара цветов и один герой, который показывает её работу.
 
 ## Шаги
 <!-- steps -->
@@ -26,6 +26,7 @@
 | 14 | Словарь значков | Общие значки по классам в data/. Кнопка называет только имя значка, а превращение в цветок своей программы получает сама. | Codex | 5, 6 | готово |
 | 15 | Подключение программ | Место для своего движения цветка, инструкция по шагам, страница в витрине у каждого цветка. | Claude | 9 | готово |
 | 16 | Русский и английский | Имена Pocket, оба названия, общие окна на двух языках, правило для подключения. | Claude | 13, 15 | готово |
+| 17 | Деловой сад · Busy Garden | Новое имя семьи везде: тексты, окно, код, снимки, адрес репозитория. | Claude | 16 | готово |
 <!-- /steps -->
 
 Шаги, которые не ждут друг друга, идут одновременно у разных помощников, каждый в своей ветке.
@@ -37,9 +38,9 @@
 | --- | --- |
 | `style/` | общая часть `design/guide.md`, словарь и инварианты `design/motion/model.md` |
 | `data/` | `Palettes.cs`, `Themes/Light.xaml`, `Themes/Dark.xaml`, общие имена из `MotionTimings.cs` и числа, записанные прямо в коде |
-| `Palisadnik.Motion` | `RaySignShape`, `RaySignMotion`, `RayMotion`, `SignMorph`, `MenuIconShape`, `MenuIconMorph`, `RayUnroll`, `HeaderBloom`, `FlightMotion`; из `HandySteno.Motion` – `HeroMotion`, записи переходов, `Breeze` |
-| `Palisadnik.Wpf` | `RaySign`, `RayHover`, `RayFlight`, `MenuIconView`, `DesktopFlight`, `WindowAppear`, `ContextMenus`, `AppIcon`, `TrayMenu`, нужная часть `Native`, `Themes/Styles.xaml` |
-| `Palisadnik.Support` | `overlay/AppSupport` и `src/AppSupport` из Limits Meter |
+| `BusyGarden.Motion` | `RaySignShape`, `RaySignMotion`, `RayMotion`, `SignMorph`, `MenuIconShape`, `MenuIconMorph`, `RayUnroll`, `HeaderBloom`, `FlightMotion`; из `HandySteno.Motion` – `HeroMotion`, записи переходов, `Breeze` |
+| `BusyGarden.Wpf` | `RaySign`, `RayHover`, `RayFlight`, `MenuIconView`, `DesktopFlight`, `WindowAppear`, `ContextMenus`, `AppIcon`, `TrayMenu`, нужная часть `Native`, `Themes/Styles.xaml` |
+| `BusyGarden.Support` | `overlay/AppSupport` и `src/AppSupport` из Limits Meter |
 
 Остаётся в Стенографе: грядка с тремя героями, кольца звука, микрофон, плеер, протокол, цвета собеседников, телефон, камера и динамик из лучей.
 
@@ -50,4 +51,4 @@
 - В `UpdateInstall` имя программы вписано в пути и тексты.
 
 ## Готово, когда
-Витрину посмотрел и утвердил автор, Ирис подключён и собран с закреплённым выпуском Палисадника. Выполнено 23 декабря 2026 года: Палисадник 0.3.0, Pocket Iris 0.7.0. Шаг 12 – по желанию, срока у него нет.
+Витрину посмотрел и утвердил автор, Ирис подключён и собран с закреплённым выпуском Делового сада. Выполнено 23 декабря 2026 года: Деловой сад 0.3.0, Pocket Iris 0.7.0. Шаг 12 – по желанию, срока у него нет.
