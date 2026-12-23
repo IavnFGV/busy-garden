@@ -18,6 +18,7 @@
 ```
 dotnet test BusyGarden.sln
 dotnet run --project gallery/BusyGarden.Gallery -- --shot <папка>   снимки всех элементов, без окон на экране
+python scripts/film.py           снять заново ролик для README, около минуты, нужны Pillow и сборка Release
 python scripts/plan.py           обновить таблицу и карту плана после правки docs/plan.json
 python scripts/data.py           обновить data/data.js после правки data/, формат в docs/data.md
 ```
