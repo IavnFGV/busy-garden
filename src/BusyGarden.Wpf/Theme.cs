@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Microsoft.Win32;
 using BusyGarden.Motion.Data;
 using Palette = BusyGarden.Motion.Data.Colors;
@@ -123,15 +124,37 @@ public sealed class Theme
         {
             shown = now;
             var fresh = Contrast ? ContrastColors() : Colors(Pair, Dark, Flower);
-            var at = colors == null ? -1 : target.MergedDictionaries.IndexOf(colors);
-            if (at < 0) target.MergedDictionaries.Insert(0, fresh);
-            else target.MergedDictionaries[at] = fresh;
-            colors = fresh;
+            var old = colors;
+            Put(old != null && !Contrast && Animations.Allowed ? Flow(old, fresh) : fresh);
             Changed?.Invoke();
         }
         if (icon == IconColors) return;
         icon = IconColors;
         IconChanged?.Invoke();
+    }
+
+    private void Put(ResourceDictionary fresh)
+    {
+        var at = colors == null ? -1 : target.MergedDictionaries.IndexOf(colors);
+        if (at < 0) target.MergedDictionaries.Insert(0, fresh);
+        else target.MergedDictionaries[at] = fresh;
+        colors = fresh;
+    }
+
+    // The table CL: every color goes from what is seen now to the new one. At the end calm brushes take their places.
+    private ResourceDictionary Flow(ResourceDictionary old, ResourceDictionary fresh)
+    {
+        var (flowing, timing) = (new ResourceDictionary(), Moves.Of("CL", "colors.changed"));
+        foreach (string name in fresh.Keys)
+        {
+            var (from, to) = (((SolidColorBrush)old[name]).Color, ((SolidColorBrush)fresh[name]).Color);
+            var brush = new SolidColorBrush(from); // Until the first frame this is what is seen.
+            var move = new ColorAnimation(from, to, TimeSpan.FromSeconds(timing.Seconds)) { EasingFunction = Moves.EaseOf("CL", "colors.changed") };
+            if (name == "Ink") move.Completed += (_, _) => { if (colors == flowing) Put(fresh); };
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, move);
+            flowing[name] = brush;
+        }
+        return flowing;
     }
 
     private static ResourceDictionary Brushes(params (string Name, Rgba Color)[] colors)

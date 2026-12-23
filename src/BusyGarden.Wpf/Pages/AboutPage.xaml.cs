@@ -23,7 +23,11 @@ public partial class AboutPage : UserControl
 
     private const string Family = "Деловой сад";
 
-    public AboutPage() => InitializeComponent();
+    public AboutPage()
+    {
+        InitializeComponent();
+        IsVisibleChanged += (_, _) => { if (IsVisible) Dispatcher.InvokeAsync(() => Moves.ComeOut(NameText), System.Windows.Threading.DispatcherPriority.Loaded); };
+    }
 
     /// <param name="sign">The flower of the program, a view of its own for this page.</param>
     public void Connect(AboutInfo info, FrameworkElement? sign = null)

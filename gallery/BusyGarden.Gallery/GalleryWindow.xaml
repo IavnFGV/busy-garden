@@ -14,7 +14,7 @@
                     <ListBoxItem Content="{w:Say 'Вид', 'Look'}"/>
                     <ListBoxItem AutomationProperties.Name="{w:Say 'Обновление, есть новая версия', 'Update, there is a new version'}">
                         <DockPanel>
-                            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Fill="{DynamicResource Accent}"/>
+                            <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Fill="{DynamicResource Accent}" w:Moves.Dot="True"/>
                             <TextBlock Text="{w:Say 'Обновление', 'Update'}"/>
                         </DockPanel>
                     </ListBoxItem>
@@ -23,7 +23,7 @@
                 </ListBox>
             </DockPanel>
         </Border>
-        <Grid x:Name="Pages" Margin="22,18,14,18">
+        <Grid x:Name="Pages" w:Moves.Pages="True" Margin="22,18,14,18">
             <local:ElementsPage/>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel HorizontalAlignment="Left" MinWidth="240" Margin="0,0,8,0">
