@@ -12,6 +12,7 @@ public sealed class MenuIconView : RayView
 {
     private FrameworkElement? owner;
     private MenuHoverMotion? motion;
+    private LanternIcon? lantern;
     private RayStroke[] frame = [];
     private static readonly DependencyProperty AccentBrush = DependencyProperty.Register(nameof(AccentBrush), typeof(Brush), typeof(MenuIconView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -72,15 +73,23 @@ public sealed class MenuIconView : RayView
     protected override void Reset()
     {
         var icon = Icon is { } name ? Icons.Get(name) : null;
-        motion = icon != null && Flower is { } flower ? new MenuHoverMotion(flower, icon, Policy) : null;
+        lantern = icon != null && Lantern.Of(Flower) is { } light && light.Knows(icon) ? new LanternIcon(light, icon, Policy) : null;
+        motion = lantern == null && icon != null && Flower is { } flower ? new MenuHoverMotion(flower, icon, Policy) : null;
         frame = icon == null ? [] : Flower is { } own ? MenuIconMorph.Still(own, icon) : MenuIconShape.Strokes(icon);
         moving = false;
     }
 
     protected override void UpdateFrame(double now)
     {
+        var hover = owner is { IsEnabled: true } && (hovered || focused);
+        if (lantern != null)
+        {
+            lantern.Hover(hover, now);
+            moving = lantern.Moving(now);
+            return;
+        }
         if (motion == null) return;
-        motion.Hover(owner is { IsEnabled: true } && (hovered || focused), now);
+        motion.Hover(hover, now);
         frame = motion.Frame(now);
         moving = motion.Moving(now);
     }
@@ -93,6 +102,15 @@ public sealed class MenuIconView : RayView
         var ink = (owner as Control)?.Foreground is SolidColorBrush text ? text.Color : ColorOf(InkBrush);
         // On a filled button the flower would be lost in its own color.
         var filled = (owner as Control)?.Background is SolidColorBrush { Opacity: > 0 } back && back.Color == ColorOf(AccentBrush);
+        if (lantern != null)
+        {
+            var (picture, share, turn) = lantern.At(Now, Diameter);
+            var middle = new Point(ActualWidth / 2, ActualHeight / 2);
+            if (turn != 0) dc.PushTransform(new RotateTransform(turn * 180 / Math.PI, middle.X, middle.Y));
+            Lanterns.Draw(dc, middle, Diameter / 2, picture, filled ? new(ink, ink, ink, ink, Flower!.Lantern!) : LanternColors with { Ink = ink }, 1, 1 - share);
+            if (turn != 0) dc.Pop();
+            return;
+        }
         Painter.Draw(dc, new Rect(RenderSize), frame, filled ? (ink, ink, ink) : Palette, ink, thinnest: 1.5, finest: RayPainter.Finest(frame.Length));
     }
 }

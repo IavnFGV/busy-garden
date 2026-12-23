@@ -3,7 +3,7 @@ using BusyGarden.Wpf;
 
 namespace BusyGarden.Gallery;
 
-/// <summary>Everything of the library in one window, with invented data and without the network. --shot folder: pictures and exit; --film folder part parts: frames for README and exit.</summary>
+/// <summary>Everything of the library in one window, with invented data and without the network. --shot folder: pictures and exit, with "frames" only those of the lantern; --film folder part parts: frames for README and exit.</summary>
 public partial class App : Application
 {
     private TrayIcon? tray;
@@ -14,7 +14,7 @@ public partial class App : Application
         var theme = Theme.Attach(this, "iris", "sea");
         if (e.Args is [("--shot" or "--film") and var mode, var folder, .. var part])
         {
-            try { if (mode == "--film") Film.Make(folder, int.Parse(part[0]), int.Parse(part[1])); else await new Shots(theme, folder).Make(); }
+            try { if (mode == "--film") Film.Make(folder, int.Parse(part[0]), int.Parse(part[1])); else await new Shots(theme, folder, part.FirstOrDefault()).Make(); }
             catch (Exception error)
             {
                 Console.Error.WriteLine(error);

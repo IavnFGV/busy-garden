@@ -147,7 +147,7 @@ public sealed class MotionTests
     [Fact]
     public void NextVisitStartsWithTheNextTurn()
     {
-        foreach (var flower in Flower.All)
+        foreach (var flower in Flower.All.Where(flower => flower.Lantern == null)) // A lantern has its own, see LanternTests.
         {
             var turns = FlowerLife.Of(flower).SignTurns;
             var motion = new HeaderBloomMotion(flower, 48, new RayMotion());
@@ -205,7 +205,7 @@ public sealed class MotionTests
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder!.FullName, "BusyGarden.sln"))) folder = folder.Parent;
         var rows = File.ReadAllLines(Path.Combine(folder.FullName, "style", "motion.md")).Where(line => line.StartsWith("| ")).Select(line => line.Split('|').Select(cell => cell.Trim()).ToArray()).ToArray();
-        foreach (var code in new[] { "IH", "SG" })
+        foreach (var code in MotionHeroes.All)
         {
             var hero = MotionHeroes.Get(code);
             foreach (var row in hero.Transitions)

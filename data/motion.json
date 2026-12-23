@@ -20,5 +20,41 @@
     {"id": "SG-3", "from": "живёт", "to": "возвращается", "cause": "U", "event": "sign.off", "timing": "hover"},
     {"id": "SG-4", "from": "возвращается", "to": "дома", "cause": "S", "event": "motion.end", "timing": null},
     {"id": "SG-5", "from": "возвращается", "to": "живёт", "cause": "U", "event": "sign.on", "timing": "header-life"}
+  ] },
+  { "code": "LT", "states": ["горит", "раскрывается", "падает", "прыгает", "прикрывается", "погас", "поднимается", "закрывается", "разгорается", "вздрагивает"], "transitions": [
+    {"id": "LT-1", "from": "горит", "to": "раскрывается", "cause": "W", "event": "work.off", "timing": "husk"},
+    {"id": "LT-2", "from": "раскрывается", "to": "падает", "cause": "S", "event": "motion.end", "timing": "drop"},
+    {"id": "LT-3", "from": "падает", "to": "прыгает", "cause": "S", "event": "motion.end", "timing": "glass"},
+    {"id": "LT-13", "from": "прыгает", "to": "прикрывается", "cause": "S", "event": "motion.end", "timing": "settle"},
+    {"id": "LT-4", "from": "прикрывается", "to": "погас", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "LT-5", "from": "погас", "to": "поднимается", "cause": "W", "event": "work.on", "timing": "magnet"},
+    {"id": "LT-6", "from": "поднимается", "to": "закрывается", "cause": "S", "event": "motion.end", "timing": "settle"},
+    {"id": "LT-7", "from": "закрывается", "to": "разгорается", "cause": "S", "event": "motion.end", "timing": "kindle"},
+    {"id": "LT-8", "from": "разгорается", "to": "горит", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "LT-9", "from": ["раскрывается", "падает", "прыгает", "прикрывается"], "to": "поднимается", "cause": "W", "event": "work.on", "timing": "magnet"},
+    {"id": "LT-10", "from": ["поднимается", "закрывается", "разгорается"], "to": "раскрывается", "cause": "W", "event": "work.off", "timing": "husk"},
+    {"id": "LT-11", "from": "погас", "to": "вздрагивает", "cause": "W", "event": "work.failed", "timing": "shake"},
+    {"id": "LT-12", "from": "вздрагивает", "to": "погас", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "LK", "states": ["стоит", "поворачивается"], "transitions": [
+    {"id": "LK-1", "from": "стоит", "to": "поворачивается", "cause": "U", "event": "page.chosen", "timing": "hover"},
+    {"id": "LK-2", "from": "поворачивается", "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}
+  ] },
+  { "code": "UP", "states": ["дома", "проверяет", "есть", "перестраивается", "качает", "меняет рисунок", "собирается", "готово", "сбой"], "transitions": [
+    {"id": "UP-1", "from": ["дома", "есть", "сбой"], "to": "проверяет", "cause": "U", "event": "check.asked", "timing": "lap"},
+    {"id": "UP-2", "from": "проверяет", "to": "проверяет", "cause": "S", "event": "motion.end", "timing": "lap"},
+    {"id": "UP-3", "from": "проверяет", "to": "есть", "cause": "W", "event": "version.found", "timing": "kindle"},
+    {"id": "UP-4", "from": "проверяет", "to": "дома", "cause": "W", "event": "version.none", "timing": "hover"},
+    {"id": "UP-5", "from": "проверяет", "to": "сбой", "cause": "W", "event": "check.failed", "timing": "shake"},
+    {"id": "UP-6", "from": ["есть", "сбой"], "to": "перестраивается", "cause": "U", "event": "update.asked", "timing": "morph"},
+    {"id": "UP-7", "from": ["перестраивается", "качает", "меняет рисунок"], "to": "есть", "cause": "U", "event": "download.cancelled", "timing": "settle"},
+    {"id": "UP-8", "from": ["перестраивается", "качает", "меняет рисунок"], "to": "собирается", "cause": "W", "event": "download.done", "timing": "morph"},
+    {"id": "UP-9", "from": ["перестраивается", "качает", "меняет рисунок"], "to": "сбой", "cause": "W", "event": "download.failed", "timing": "settle"},
+    {"id": "UP-10", "from": ["собирается", "готово"], "to": "дома", "cause": "S", "event": "app.restarted", "timing": null},
+    {"id": "UP-11", "from": "перестраивается", "to": "качает", "cause": "S", "event": "motion.end", "timing": "drip"},
+    {"id": "UP-12", "from": "качает", "to": "качает", "cause": "S", "event": "motion.end", "timing": "drip"},
+    {"id": "UP-13", "from": "собирается", "to": "готово", "cause": "S", "event": "motion.end", "timing": "kindle"},
+    {"id": "UP-14", "from": "качает", "to": "меняет рисунок", "cause": "T", "event": "drawing.next", "timing": "morph"},
+    {"id": "UP-15", "from": "меняет рисунок", "to": "качает", "cause": "S", "event": "motion.end", "timing": "drip"}
   ] }
 ]

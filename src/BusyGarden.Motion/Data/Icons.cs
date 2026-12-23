@@ -144,7 +144,10 @@ internal sealed record IconHand
 public static class Icons
 {
     private static readonly IconHand Hand = DataFiles.Read<IconHand>("icons.json");
-    private static readonly ConcurrentDictionary<string, RayIcon> Known = Common();
+    private static readonly ConcurrentDictionary<string, RayIcon> Known = Read();
+
+    /// <summary>The box and the pen of the common icons.</summary>
+    internal static (RayBox Box, double Width) Common => (Hand.Box, Hand.Width);
 
     public static IReadOnlyList<RayIcon> All => [.. Known.Values.OrderBy(icon => icon.Class).ThenBy(icon => icon.Id, StringComparer.Ordinal)];
 
@@ -169,7 +172,7 @@ public static class Icons
         return icons;
     }
 
-    private static ConcurrentDictionary<string, RayIcon> Common()
+    private static ConcurrentDictionary<string, RayIcon> Read()
     {
         foreach (var icon in Hand.Icons) icon.Check("data/icons.json", Hand);
         Unique("data/icons.json", Hand.Icons);
