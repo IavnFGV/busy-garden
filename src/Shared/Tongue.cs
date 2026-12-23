@@ -1,10 +1,10 @@
 using System.Globalization;
 
-namespace Palisadnik;
+namespace BusyGarden;
 
 /// <summary>
 /// Both languages of a text side by side, so that none is ever forgotten. The file is a part of each library: they do not know each other.
-/// The language of the process is the only common thing, Palisadnik.Wpf.Speech sets it.
+/// The language of the process is the only common thing, BusyGarden.Wpf.Speech sets it.
 /// </summary>
 internal static class Tongue
 {

@@ -25,5 +25,5 @@ jobs:
         run: python -X utf8 -B scripts/plan.py --check
       - name: The data for pages is fresh
         run: python -X utf8 -B scripts/data.py --check
-      - run: dotnet build Palisadnik.sln -c Release
-      - run: dotnet test Palisadnik.sln -c Release --no-build
+      - run: dotnet build BusyGarden.sln -c Release
+      - run: dotnet test BusyGarden.sln -c Release --no-build
