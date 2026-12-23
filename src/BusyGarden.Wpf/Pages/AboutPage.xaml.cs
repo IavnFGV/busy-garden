@@ -15,7 +15,7 @@ public sealed record AboutInfo(string Name, string Purpose, BuildVersion Version
     public string Licenses { get; init; } = "";
 }
 
-/// <summary>«Ирис · Деловой сад» or Pocket Iris, the version and why the program is called so.</summary>
+/// <summary>«Ирис · Деловой сад» or Busy Iris, the version and why the program is called so.</summary>
 public partial class AboutPage : UserControl
 {
     /// <summary>The flower beside the name; the name is as large as data/type.json says for it.</summary>
@@ -31,7 +31,7 @@ public partial class AboutPage : UserControl
         if (sign != null) (sign.Width, sign.Height) = (SignSize, SignSize);
         SignPlace.Content = sign;
         SignPlace.Visibility = sign != null ? Visibility.Visible : Visibility.Collapsed;
-        var full = !Speech.Russian ? $"Pocket {info.Name}" : info.Name == Family ? Family : $"{info.Name} · {Family}";
+        var full = !Speech.Russian ? $"Busy {info.Name}" : info.Name == Family ? Family : $"{info.Name} · {Family}";
         var mark = TypeScale.Current.Wordmark;
         (NameText.Text, NameText.FontFamily, NameText.FontWeight, NameText.FontSize) =
             (Speech.Russian ? info.Name : full, Fonts.Name, Fonts.Weight(mark.Weight), mark.Size / mark.Sign * SignSize);

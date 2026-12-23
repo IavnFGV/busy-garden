@@ -31,7 +31,7 @@
 
 **Первая программа семьи – [Ирис](https://github.com/IavnFGV/pocket-iris),** он исправляет раскладку. Что дальше: [план](docs/plan.md).
 
-Для сборки нужны Windows и .NET 8 SDK: `dotnet test BusyGarden.sln`.
+Для сборки нужны Windows и .NET 10 SDK: `dotnet test BusyGarden.sln`.
 
 Новая программа: [как подключить по шагам](docs/onboarding.md). Окна для Windows: [справка](docs/wpf.md). Все элементы вживую, окно «Деловой сад»: двойной щелчок по `gallery.cmd`.
 
