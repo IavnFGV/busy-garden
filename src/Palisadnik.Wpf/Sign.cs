@@ -8,7 +8,7 @@ using Palisadnik.Motion.Data;
 namespace Palisadnik.Wpf;
 
 /// <summary>
-/// The icon of a button or of a menu item by its name: w:Sign.Icon="settings". Everything else comes by itself:
+/// The icon of a button, of a menu item or of a section in a list by its name: w:Sign.Icon="settings". Everything else comes by itself:
 /// the drawing, the flower of the program under the mouse, the way back, the tooltip when there are no words.
 /// The rules are in style/icons.md.
 /// </summary>
@@ -30,7 +30,8 @@ public static class Sign
             case MenuItem item:
                 item.Icon = icon == null ? null : new MenuIconView { Icon = icon.Id, Width = Size, Height = Size };
                 break;
-            case ButtonBase button:
+            case ButtonBase or ListBoxItem:
+                var button = (ContentControl)owner;
                 button.ContentTemplate = icon == null ? null : Template(icon.Id);
                 button.Loaded -= Name;
                 if (icon == null) break;
@@ -38,13 +39,13 @@ public static class Sign
                 if (button.IsLoaded) Name(button, new RoutedEventArgs());
                 break;
             default:
-                throw new InvalidOperationException($"Sign.Icon is for buttons and menu items, not for {owner.GetType().Name}.");
+                throw new InvalidOperationException($"Sign.Icon is for buttons, menu items and sections, not for {owner.GetType().Name}.");
         }
     }
 
     private static void Name(object sender, RoutedEventArgs e)
     {
-        var button = (ButtonBase)sender;
+        var button = (ContentControl)sender;
         if (button.Content != null || GetIcon(button) is not { } id) return;
         var name = Icons.Get(id).Title;
         button.ToolTip ??= name;

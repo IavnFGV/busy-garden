@@ -29,7 +29,7 @@ public sealed class MenuIconView : RayView
     protected override void OnConnected()
     {
         for (DependencyObject? at = this; at != null; at = VisualTreeHelper.GetParent(at))
-            if (at is ButtonBase or MenuItem) { owner = (FrameworkElement)at; break; }
+            if (at is ButtonBase or MenuItem or ListBoxItem) { owner = (FrameworkElement)at; break; }
         owner ??= this;
         hovered = owner.IsMouseOver;
         FocusChanged();
@@ -38,6 +38,7 @@ public sealed class MenuIconView : RayView
         owner.IsKeyboardFocusWithinChanged += FocusChanged;
         owner.AddHandler(ButtonBase.ClickEvent, (RoutedEventHandler)Pressed, true);
         owner.AddHandler(MenuItem.ClickEvent, (RoutedEventHandler)Pressed, true);
+        owner.AddHandler(ListBoxItem.SelectedEvent, (RoutedEventHandler)Pressed, true);
         owner.IsEnabledChanged += StateChanged;
     }
 
@@ -49,6 +50,7 @@ public sealed class MenuIconView : RayView
         owner.IsKeyboardFocusWithinChanged -= FocusChanged;
         owner.RemoveHandler(ButtonBase.ClickEvent, (RoutedEventHandler)Pressed);
         owner.RemoveHandler(MenuItem.ClickEvent, (RoutedEventHandler)Pressed);
+        owner.RemoveHandler(ListBoxItem.SelectedEvent, (RoutedEventHandler)Pressed);
         owner.IsEnabledChanged -= StateChanged;
         owner = null;
         hovered = focused = false;

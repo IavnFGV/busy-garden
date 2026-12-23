@@ -197,10 +197,35 @@ public sealed class RayViewTests
             window.Close();
             (Animations.User, RayMotion.Current.System) = (user, system);
         }
-
-        static MenuIconView? Find(DependencyObject at) => at as MenuIconView
-            ?? Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => Find(VisualTreeHelper.GetChild(at, i))).FirstOrDefault(x => x != null);
     });
+
+    // The mouse is on the whole row of a section and not only on its icon; a choice or a click brings the icon back.
+    [Fact]
+    public Task SectionPlaysUntilItIsChosen() => Ui.Run(async () =>
+    {
+        var item = new System.Windows.Controls.ListBoxItem { Content = "Вид" };
+        Sign.SetIcon(item, "view");
+        var window = Ui.Hidden(new Window { Content = new System.Windows.Controls.ListBox { Items = { item } } });
+        var (user, system) = (Animations.User, RayMotion.Current.System);
+        try
+        {
+            (Animations.User, RayMotion.Current.System) = (true, true);
+            await Ui.Settle();
+            var icon = Find(item)!;
+            item.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.MouseEnterEvent });
+            Assert.True(icon.IsAnimating);
+            item.IsSelected = true;
+            await Rest(icon);
+        }
+        finally
+        {
+            window.Close();
+            (Animations.User, RayMotion.Current.System) = (user, system);
+        }
+    });
+
+    private static MenuIconView? Find(DependencyObject at) => at as MenuIconView
+        ?? Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => Find(VisualTreeHelper.GetChild(at, i))).FirstOrDefault(x => x != null);
 
     [Fact]
     public Task FlowerWithoutItsOwnLifeStandsStill() => Ui.Run(async () =>
