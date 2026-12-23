@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using BusyGarden.Motion;
@@ -34,7 +33,7 @@ public abstract class RayView : FrameworkElement
     /// <summary>Without a value it is the flower of the program from Theme.Attach.</summary>
     public Flower? Flower { get => (Flower?)GetValue(FlowerProperty) ?? Theme.Current?.Flower; set => SetValue(FlowerProperty, value); }
 
-    protected static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+    protected static double Now => Animations.Now;
     public bool IsAnimating => ticker.Running;
     public long Frames => ticker.Frames;
     protected RayMotion Policy => RayMotion.Current;

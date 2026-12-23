@@ -131,6 +131,23 @@ public sealed class MovesTests
     });
 
     [Fact]
+    public Task TrayIconFollowsTheLanternAndRests() => Ui.Run(async () =>
+    {
+        var flower = Flower.Get("physalis");
+        await With(true, new Border(), async () =>
+        {
+            var state = new LanternState(true, RayMotion.Current);
+            using var icon = new TrayIcon((_, _) => { }, "x");
+            icon.Follow(flower, state);
+            Assert.False(icon.Playing);
+            state.Work(false, Animations.Now);
+            Assert.True(icon.Playing);
+            for (var i = 0; i < 100 && icon.Playing; i++) await Task.Delay(50);
+            Assert.Equal((false, "погас"), (icon.Playing, state.State));
+        });
+    });
+
+    [Fact]
     public Task HintGoesAway() => Ui.Run(async () =>
     {
         var hint = new TrayHint("x") { Sign = new FlowerSign() };

@@ -101,7 +101,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 
 `FlowerSign` сам берёт цветок программы и цвета темы. В шапке можно включить движение под мышью. `TransformToIcon(size)` и `TransformToFlower()` превращают знак с текущего кадра.
 
-У цветка-фонарика знаку можно дать `Stage`: `new LanternState(on, RayMotion.Current)` показывает работу программы, `LanternHeader` добавляет поворот при смене страницы. Один `Stage` можно отдать нескольким знакам. Значок у часов – `LanternPainter.Icon(flower, () => state.At(now).Pose)`. Страница «Обновление» показывает загрузку фонариком сама.
+У цветка-фонарика знаку можно дать `Stage`: `new LanternState(on, RayMotion.Current)` показывает работу программы, `LanternHeader` добавляет поворот при смене страницы. Один `Stage` можно отдать нескольким знакам. Значок у часов повторяет его: `icon.Follow(theme.Flower, state)`. Время для `Work` и `Failed` – `Animations.Now`. Страница «Обновление» показывает загрузку фонариком сама.
 
 ```xml
 <w:FlowerSign Width="34" Height="34" BloomOnHover="True"/>
