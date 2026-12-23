@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using BusyGarden.Gallery.Iris;
+using BusyGarden.Motion;
 using BusyGarden.Motion.Data;
 using BusyGarden.Wpf;
 
@@ -35,6 +36,8 @@ public sealed class FlowerPage : ScrollViewer
         panel.Children.Add(new FlowerSign { BloomOnHover = true, Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left });
         foreach (var name in new[] { flower.Name, flower.English })
             panel.Children.Add(NameLine(new NameView { Text = name }, Speech.Of("Спрятать в цветок", "Hide in the flower")));
+
+        if (flower.Lantern != null) Lantern(panel);
 
         Add(panel, Speech.Of("Цвета", "Colors"), Speech.Of("Первая пара – от цветка, человек вправе взять любую. Герой свой цвет не меняет.", "The first pair comes from the flower, the user may take any. The hero keeps its color."));
         panel.Children.Add(colors);
@@ -79,6 +82,39 @@ public sealed class FlowerPage : ScrollViewer
             icons.Children.Add(button);
         }
         panel.Children.Add(icons);
+    }
+
+    // What a program shows with a lantern: its work and a download, both by the tables of data/motion.json.
+    private static void Lantern(Panel panel)
+    {
+        static double Now() => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
+        static FlowerSign Big(ILanternStage stage) => new() { BloomOnHover = true, Width = 130, Height = 130, Stage = stage, HorizontalAlignment = HorizontalAlignment.Left };
+        var (state, update, on, share) = (new LanternState(true, RayMotion.Current), new LanternUpdate(RayMotion.Current), true, -1.0);
+
+        Add(panel, Speech.Of("Работа программы", "Work of the program"), Speech.Of("Программа остановилась – ягода выпадает и гаснет. Заработала – магнит тянет её обратно.", "The program has stopped: the berry falls out and goes dark. It works again: a magnet pulls it back."));
+        panel.Children.Add(Big(state));
+        panel.Children.Add(Button(Speech.Of("Выключить или включить", "Turn off or on"), () => state.Work(on = !on, Now())));
+
+        Add(panel, Speech.Of("Загрузка обновления", "Download of an update"), Speech.Of("Сколько золота, столько и скачано. Два рисунка показываются по очереди.", "There is as much gold as has been downloaded. The two drawings take turns."));
+        panel.Children.Add(Big(update));
+        var file = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        file.Tick += (_, _) =>
+        {
+            update.Share(share += .025, Now());
+            if (share < 1) return;
+            file.Stop();
+            update.Done(Now());
+        };
+        panel.Unloaded += (_, _) => file.Stop();
+        panel.Children.Add(Button(Speech.Of("Скачать", "Download"), () =>
+        {
+            if (update.State is "готово" or "собирается") update.Restarted(Now());
+            update.Check(Now());
+            update.Answer(true, Now());
+            update.Download(Now());
+            share = 0;
+            file.Start();
+        }));
     }
 
     // A program has one pair of colors, only the gallery shows several flowers at once.

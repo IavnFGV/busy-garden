@@ -10,6 +10,8 @@ public sealed class FlowerSign : RayView
     /// <summary>As small as an icon it is the same flower an icon turns into.</summary>
     protected override int Count => Flower is { } flower && Diameter < 48 ? flower.IconRays : base.Count;
     private RaySignMotion? morph;
+    private LanternHover? visit;
+    private LanternScene scene;
     private HeaderBloomMotion? bloom;
     private RayStroke[] frame = [];
     private int? icon;
@@ -19,6 +21,27 @@ public sealed class FlowerSign : RayView
     public static readonly DependencyProperty BloomOnHoverProperty = DependencyProperty.Register(nameof(BloomOnHover), typeof(bool),
         typeof(FlowerSign), new PropertyMetadata(false, (d, _) => ((FlowerSign)d).Refresh()));
     public bool BloomOnHover { get => (bool)GetValue(BloomOnHoverProperty); set => SetValue(BloomOnHoverProperty, value); }
+
+    /// <summary>What a lantern shows: the work of the program or a download. Without it the lantern is lit. The flowers of rays do not have it.</summary>
+    public ILanternStage? Stage
+    {
+        get => stage;
+        set
+        {
+            if (stage != null) stage.Changed -= StageChanged;
+            stage = value;
+            if (stage != null && IsLoaded) stage.Changed += StageChanged;
+            Refresh();
+        }
+    }
+    private ILanternStage? stage;
+
+    // It lives longer than the window: a sign that is not shown must not be held by it.
+    private void StageChanged()
+    {
+        if (Dispatcher.CheckAccess()) Refresh();
+        else Dispatcher.InvokeAsync(Refresh);
+    }
 
     public FlowerSign()
     {
@@ -54,13 +77,25 @@ public sealed class FlowerSign : RayView
         Refresh();
     }
 
-    protected override void OnConnected() => hovered = IsMouseOver;
-    protected override void OnDisconnected() => hovered = false;
+    protected override void OnConnected()
+    {
+        hovered = IsMouseOver;
+        if (stage == null) return;
+        stage.Changed -= StageChanged;
+        stage.Changed += StageChanged;
+    }
+
+    protected override void OnDisconnected()
+    {
+        hovered = false;
+        if (stage != null) stage.Changed -= StageChanged;
+    }
 
     protected override void Reset()
     {
         morph = null;
         bloom = null;
+        visit = null;
         frame = Flower is not { } flower ? [] :
             icon is int n ? RaySignShape.Icon(flower, n, Count) :
             !explicitShape && size < 30 ? RaySignShape.Icon(flower, size, Count) : RaySignShape.Of(flower, Count);
@@ -69,6 +104,15 @@ public sealed class FlowerSign : RayView
     protected override void UpdateFrame(double now)
     {
         if (Flower is not { } flower) return;
+        if (Lantern.Of(flower) != null)
+        {
+            scene = stage?.At(now) ?? new(LanternPose.Lit);
+            if (size < 30) return;
+            visit ??= new(Policy);
+            visit.Hover(IsVisible && BloomOnHover && hovered, now);
+            if (scene.Loading == null) scene = scene with { Pose = visit.At(scene.Pose, now) };
+            return;
+        }
         if (morph != null)
         {
             frame = morph.Frame(now);
@@ -81,11 +125,16 @@ public sealed class FlowerSign : RayView
         frame = bloom.Frame(now);
     }
 
-    protected override bool Moving(double now) => morph?.Moving(now) == true || bloom?.Moving(now) == true;
+    protected override bool Moving(double now) => morph?.Moving(now) == true || bloom?.Moving(now) == true || visit?.Moving(now) == true || Lantern.Of(Flower) != null && stage?.Moving(now) == true;
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        if (Lantern.Of(Flower) is { } lantern)
+        {
+            Lanterns.Sign(dc, new Rect(RenderSize), lantern, scene, LanternColors);
+            return;
+        }
         var pad = frame.Any(r => r.Part == RayPart.Stem) ? Math.Min(ActualWidth, ActualHeight) * .12 : 0;
         var box = new Rect(RenderSize);
         box.Inflate(-pad, -pad);

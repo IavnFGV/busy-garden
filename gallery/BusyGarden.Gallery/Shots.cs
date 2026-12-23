@@ -13,13 +13,20 @@ using BusyGarden.Wpf.Pages;
 namespace BusyGarden.Gallery;
 
 /// <summary>Pictures of everything in both themes, in the usual and in the smallest window. Nothing appears on the screen.</summary>
-internal sealed class Shots(Theme theme, string folder)
+internal sealed class Shots(Theme theme, string folder, string? part = null)
 {
     private const double Scale = 1.5, Outside = -20000;
 
     internal async Task Make()
     {
         Directory.CreateDirectory(folder);
+        foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Dark })
+        {
+            theme.Choose(choice);
+            foreach (var flower in Flower.All.Where(flower => flower.Lantern != null))
+                Card(new LanternSheet(flower).Paint(), $"{flower.Id}-frames-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
+        }
+        if (part == "frames") return;
         Animations.User = false;
         Speech.Choose(LanguageChoice.English);
         theme.Choose(ThemeChoice.Light);

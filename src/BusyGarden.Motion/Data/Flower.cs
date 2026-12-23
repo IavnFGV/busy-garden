@@ -91,6 +91,8 @@ public sealed record Flower
     /// <summary>How many rays the flower and an icon that turns into it have. More than the common 48 draw an icon with solid lines.</summary>
     public int IconRays { get; init; } = RayIcon.BodyCount;
     public FlowerOpening? Opens { get; init; }
+    /// <summary>It is a surface with a light inside, see Lantern. Its lines then are only for the places that draw any flower with rays.</summary>
+    public FlowerLantern? Lantern { get; init; }
     public required FlowerStem Stem { get; init; }
     public required FlowerIcon[] Icons { get; init; }
 
@@ -160,6 +162,8 @@ public sealed record Flower
         foreach (var line in flower.Lines ?? []) { Plain(line); Points(line.Points); if (line.Bud is { } bud) Points(bud); }
         Need((flower.Lines ?? []).Count(line => line.Hero) == (flower.Hero == "lines" ? 1 : 0), "hero не сходится с линиями: герой один");
 
+        flower.Lantern?.Check(Need);
+        Need(flower.Lantern is null || flower is { Lines: not null, HeroColor: not null }, "к lantern нужны lines и heroColor");
         Need(flower.Icons.Length > 0 && flower.Icons.Zip(flower.Icons.Skip(1)).All(pair => pair.First.UpTo < pair.Second.UpTo), "icons: нужен хотя бы один рисунок, upTo растёт");
         foreach (var icon in flower.Icons)
         {

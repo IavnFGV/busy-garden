@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using BusyGarden.Motion;
 using BusyGarden.Support;
 
 namespace BusyGarden.Wpf.Pages;
@@ -39,7 +40,16 @@ public partial class UpdatePage : UserControl
     private string? problem;
     private bool deferred, installing, stopped, checking;
 
-    public UpdatePage() => InitializeComponent();
+    private readonly LanternUpdate lantern = new(RayMotion.Current);
+
+    public UpdatePage()
+    {
+        InitializeComponent();
+        LanternSign.Stage = lantern;
+        Loaded += (_, _) => Show(LanternSign, Lantern.Of(LanternSign.Flower) != null);
+    }
+
+    private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
     /// <summary>The result of a check: time to put a dot near «Обновление» or take it away.</summary>
     public event Action? Checked;
@@ -61,6 +71,9 @@ public partial class UpdatePage : UserControl
     {
         source = value;
         Draw();
+        if (value.Checker.State is UpdateState.NotChecked or UpdateState.Checking) return;
+        lantern.Check(Now);
+        Answer();
     }
 
     /// <summary>The page is on the screen: checks once by itself.</summary>
@@ -73,13 +86,17 @@ public partial class UpdatePage : UserControl
     {
         if (source == null || transfer != null || installing) return;
         var check = source.Checker.CheckAsync();
+        lantern.Check(Now);
         Draw();
         await check;
+        Answer();
         if (selected != null && source.Checker.Newest?.Version != selected && !deferred)
             (selected, verified, problem) = (null, null, null);
         Draw();
         Checked?.Invoke();
     }
+
+    private void Answer() => lantern.Answer(source!.Checker.State switch { UpdateState.Available => true, UpdateState.Failed => null, _ => false }, Now);
 
     /// <summary>Call when the program becomes busy or free.</summary>
     public void WorkChanged()
@@ -187,6 +204,7 @@ public partial class UpdatePage : UserControl
             (progress, checking) = (value, value.Checking);
             Report(DownloadState.Running);
         });
+        lantern.Download(Now);
         Report(DownloadState.Running);
         var state = DownloadState.Done;
         try
@@ -217,12 +235,20 @@ public partial class UpdatePage : UserControl
     internal void Preview(DownloadProgress value)
     {
         (selected, transfer, progress) = (source!.Checker.Newest!.Version, new(), value);
+        lantern.Download(Now);
         Report(DownloadState.Running);
     }
 
     private void Report(DownloadState state)
     {
         Draw();
+        switch (state)
+        {
+            case DownloadState.Running: lantern.Share(Share ?? 0, Now); break;
+            case DownloadState.Done: lantern.Done(Now); break;
+            case DownloadState.Paused: lantern.Cancelled(Now); break;
+            default: lantern.Failed(Now); break;
+        }
         Progressed?.Invoke(Share, state);
     }
 

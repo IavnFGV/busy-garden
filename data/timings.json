@@ -31,5 +31,13 @@
   "breeze-lean": { "seconds": 0.15, "ease": "linear", "note": "Инерция направления ветра" },
   "menu-morph": { "seconds": 0.6, "ease": "in-out-cubic", "note": "Превращение значка меню" },
   "flight-preparation": { "seconds": 5, "ease": "linear", "note": "Срок подготовки полёта" },
-  "header-life": { "seconds": 4.8, "ease": "linear", "note": "Жизнь цветка в шапке" }
+  "header-life": { "seconds": 4.8, "ease": "linear", "note": "Жизнь цветка в шапке" },
+  "husk": { "seconds": 0.4, "ease": "smooth", "note": "Чашечка фонарика раскрывается или смыкается" },
+  "settle": { "seconds": 0.75, "ease": "smooth", "note": "Чашечка спокойно смыкается или опускается, одним движением" },
+  "drip": { "seconds": 0.9, "ease": "linear", "note": "Одна капля: набухла, упала и впиталась" },
+  "drop": { "seconds": 0.34, "ease": "in-quad", "note": "Ягода падает свободно, как любой предмет: чем дальше, тем быстрее" },
+  "kindle": { "seconds": 0.6, "ease": "out-cubic", "note": "Свет разгорается" },
+  "glass": { "seconds": 0.65, "ease": "linear", "note": "Три затухающих отскока, как у лампочки; каждый ниже и короче прежнего" },
+  "magnet": { "seconds": 0.7, "ease": "in-expo", "note": "Ягоду тянет магнитом: сначала еле-еле, у самого места мгновенно" },
+  "drawing-rest": { "seconds": 5, "ease": "linear", "note": "Сколько виден один рисунок загрузки, пока не перетечёт в другой" }
 }

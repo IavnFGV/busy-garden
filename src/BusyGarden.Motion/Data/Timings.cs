@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace BusyGarden.Motion.Data;
 
 /// <summary>The curves are written down in docs/data.md. In the file: "out-cubic" and so on.</summary>
-public enum Ease { Linear, Smooth, OutCubic, InCubic, InOutCubic, OutInCubic, Damped }
+public enum Ease { Linear, Smooth, OutCubic, InCubic, InOutCubic, OutInCubic, Damped, InQuad, InExpo }
 
 public sealed record Timing
 {

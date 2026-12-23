@@ -26,6 +26,8 @@ public static class MotionEase
             Ease.InOutCubic => t < .5 ? 4 * t * t * t : 1 - Math.Pow(2 - 2 * t, 3) / 2,
             Ease.OutInCubic => t < .44 ? 1 - Math.Pow(1 - t / .44, 3) : 1 - Math.Pow((t - .44) / .56, 3),
             Ease.Damped => 6 * Math.Pow(1 - t, 2) * Math.Sin(5 * Math.PI * t),
+            Ease.InQuad => t * t,
+            Ease.InExpo => (Math.Pow(2, 7 * t) - 1) / 127,
             _ => t
         };
     }

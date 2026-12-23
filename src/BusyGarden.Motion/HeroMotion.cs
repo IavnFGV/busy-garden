@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BusyGarden.Motion.Data;
 
 namespace BusyGarden.Motion;
@@ -6,10 +7,11 @@ public sealed record MotionTransition(string Id, string From, string To, string 
 public sealed record MotionHeroDefinition(string Code, IReadOnlyList<string> States, IReadOnlyList<MotionTransition> Transitions)
 {
     /// <summary>The table of a hero from the program itself: the states and what moves it between them. The rules are in style/motion.md.</summary>
-    public static MotionHeroDefinition Parse(string json)
-    {
-        return DataFiles.Parse<MotionHeroDefinition>("таблица героя", json).Check();
-    }
+    public static MotionHeroDefinition Parse(string json) => DataFiles.Parse<MotionTable>("таблица героя", json).Hero();
+
+    /// <summary>All heroes of a program from one file.</summary>
+    public static IReadOnlyDictionary<string, MotionHeroDefinition> ParseAll(string json) =>
+        DataFiles.Parse<MotionTable[]>("таблицы героев", json).Select(table => table.Hero()).ToDictionary(hero => hero.Code);
 
     internal MotionHeroDefinition Check()
     {
@@ -20,17 +22,31 @@ public sealed record MotionHeroDefinition(string Code, IReadOnlyList<string> Sta
         {
             Need(hero.States.Contains(t.From) && hero.States.Contains(t.To), $"{t.Id}: неизвестное состояние");
             Need(t.Cause != "" && t.Event != "", $"{t.Id}: нет причины");
+            Need(hero.Transitions.Count(other => (other.From, other.Cause, other.Event) == (t.From, t.Cause, t.Event)) == 1, $"{t.Id}: из «{t.From}» по «{t.Event}» два пути");
             Need(t.Timing is null || Timings.All.ContainsKey(t.Timing), $"{t.Id}: нет времени «{t.Timing}»");
         }
         return hero;
     }
 }
 
-/// <summary>The heroes that every program has, from data/motion.json: IH is an icon under the mouse, SG the flower in the header.</summary>
+/// <summary>A table as it is written in a file: a row may start from several states and say how it looks, so the words and the engine share one file.</summary>
+internal sealed record MotionTable(string Code, string[] States, MotionTable.Row[] Transitions, string? Name = null, string? Where = null)
+{
+    internal sealed record Row(string Id, JsonElement From, string To, string Cause, string Event, string? Timing, string? View = null, string? Still = null)
+    {
+        internal IEnumerable<string> Starts => From.ValueKind == JsonValueKind.Array ? From.EnumerateArray().Select(from => from.GetString() ?? "") : [From.GetString() ?? ""];
+    }
+
+    internal MotionHeroDefinition Hero() =>
+        new MotionHeroDefinition(Code, States, [.. Transitions.SelectMany(row => row.Starts.Select(from => new MotionTransition(row.Id, from, row.To, row.Cause, row.Event, row.Timing)))]).Check();
+}
+
+/// <summary>The heroes that every program has, from data/motion.json: IH is an icon under the mouse, SG the flower in the header, the others are parts of a window.</summary>
 public static class MotionHeroes
 {
-    private static readonly Dictionary<string, MotionHeroDefinition> Known = DataFiles.Read<MotionHeroDefinition[]>("motion.json").ToDictionary(hero => hero.Code, hero => hero.Check());
+    private static readonly Dictionary<string, MotionHeroDefinition> Known = DataFiles.Read<MotionTable[]>("motion.json").Select(table => table.Hero()).ToDictionary(hero => hero.Code);
     public static MotionHeroDefinition Get(string code) => Known.TryGetValue(code, out var hero) ? hero : throw new KeyNotFoundException($"data/motion.json: нет героя «{code}»");
+    public static IReadOnlyCollection<string> All => Known.Keys;
 }
 
 public sealed record HeroFrame(string Code, string State, double Progress, double Position, string? TransitionId);
@@ -42,6 +58,9 @@ public class HeroMotion(MotionHeroDefinition definition, string initial, RayMoti
     public double Entered { get; private set; }
     public double Duration { get; private set; }
     public double Position { get; set; }
+
+    /// <summary>The name of the time of this state, null when it has none.</summary>
+    public string? Timing { get; private set; }
     public double LastEnd => Entered + Duration;
     public bool Complete(double now) => Progress(now) >= 1;
     public double Progress(double now) => Duration == 0 || !policy.Allows(RayRole.Morph) ? 1 : Math.Clamp((now - Entered) / Duration, 0, 1);
@@ -67,12 +86,21 @@ public class HeroMotion(MotionHeroDefinition definition, string initial, RayMoti
         while (policy.Allows(RayRole.Morph) && now >= LastEnd && (Duration > 0 || steps == 0) && Dispatch("S", "motion.end", LastEnd)) steps++;
         return steps;
     }
+
+    /// <summary>Without animation: at once the state where the motion ends. One that goes round stays where it is.</summary>
+    public void Settle(double now)
+    {
+        var seen = new HashSet<string> { State };
+        while (TransitionId != null && Dispatch("S", "motion.end", now) && seen.Add(State)) { }
+    }
+
     private bool Matches(string from) => from == State || (from.EndsWith(".*", StringComparison.Ordinal) && State.StartsWith(from[..^1], StringComparison.Ordinal));
     private void Enter(MotionTransition transition, double now)
     {
         State = transition.To;
         TransitionId = transition.Id;
         Entered = now;
+        Timing = transition.Timing;
         Duration = transition.Timing is null ? 0 : Timings.Get(transition.Timing).Seconds;
     }
 }
