@@ -27,10 +27,10 @@ public sealed class LanguageTests
             Assert.Equal("Почему «Ирис»", About("Ирис").StoryTitle.Text);
             Speech.Choose(LanguageChoice.English);
             var about = About("Iris");
-            Assert.Equal("Pocket Iris. Version 1.2.0, build 3", about.VersionText.Text);
-            Assert.Equal("Why Pocket Iris", about.StoryTitle.Text);
+            Assert.Equal("Busy Iris. Version 1.2.0, build 3", about.VersionText.Text);
+            Assert.Equal("Why Busy Iris", about.StoryTitle.Text);
             Assert.StartsWith("Busy Garden", about.FamilyText.Text);
-            Assert.Equal("Pocket Iris", about.NameText.Text);
+            Assert.Equal("Busy Iris", about.NameText.Text);
             Assert.Equal("1.5 GB", UpdatePage.Size(1_500_000_000));
             Assert.Equal("Settings", Icons.Get("settings").Title);
             Assert.Equal("Animation is off in settings.", BusyGarden.Motion.RayMotion.Current.Reason);

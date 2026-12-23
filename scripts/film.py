@@ -4,7 +4,7 @@ from PIL import Image
 
 SHARE = max(1, (os.cpu_count() or 2) // 2 + 1)
 root = pathlib.Path(__file__).resolve().parent.parent
-gallery = root / 'gallery/BusyGarden.Gallery/bin/Release/net8.0-windows/BusyGarden.Gallery.exe'
+gallery = root / 'gallery/BusyGarden.Gallery/bin/Release/net10.0-windows/BusyGarden.Gallery.exe'
 with tempfile.TemporaryDirectory() as folder:
     parts = [subprocess.Popen([gallery, '--film', folder, str(i), str(SHARE)]) for i in range(SHARE)]
     assert [part.wait(100) for part in parts] == [0] * SHARE, 'the gallery has failed'

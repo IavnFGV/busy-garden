@@ -43,10 +43,11 @@ public sealed class RayIcon
     /// <summary>48 rays of the body and the hero after them; 1 is the radius of the flower.</summary>
     public DataRay[] Strokes() => Strokes(BodyCount);
 
-    /// <summary>The same drawing of that many rays and the hero after them. More than 48 lie end to end.</summary>
+    /// <summary>The same drawing of that many rays and the hero after them. More than 48 lie end to end, and those of thick strokes always do.</summary>
     public DataRay[] Strokes(int count)
     {
-        if (count > BodyCount && Lines != null)
+        // Thick strokes need even ends, so their rays touch in any number.
+        if (Lines != null && (count > BodyCount || count == BodyCount && Rays == null && Lines.All(line => line.Width != null)))
         {
             var own = Box ?? Hand.Box;
             var whole = RayLines.Cut(Lines, own, Hand.Width * own.Radius / Hand.Box.Radius, count + 1);

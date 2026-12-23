@@ -64,7 +64,7 @@ public sealed record Flower
     public required string Id { get; init; }
     public required string Name { get; init; }
 
-    /// <summary>The same flower in English, without the word Pocket.</summary>
+    /// <summary>The same flower in English, without the word Busy.</summary>
     public required string English { get; init; }
 
     /// <summary>The name in the language of the program.</summary>
