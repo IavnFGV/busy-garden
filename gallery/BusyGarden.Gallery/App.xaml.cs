@@ -4,7 +4,7 @@ using BusyGarden.Wpf;
 
 namespace BusyGarden.Gallery;
 
-/// <summary>Everything of the library in one window, with invented data and without the network. --shot folder: pictures and exit, with "frames" only those of the lantern; --film folder part parts: frames for README and exit.</summary>
+/// <summary>Everything of the library in one window, with invented data and without the network. --shot folder: pictures and exit, with "frames" only the sheets of flowers; --film folder part parts: frames for README and exit.</summary>
 public partial class App : Application
 {
     private TrayIcon? tray;

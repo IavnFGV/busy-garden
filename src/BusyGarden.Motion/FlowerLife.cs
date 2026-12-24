@@ -15,7 +15,7 @@ public delegate RayStroke[] SignTurn(Flower flower, int count, double seconds);
 public class FlowerLife
 {
     private static readonly FlowerLife Calm = new();
-    private static readonly ConcurrentDictionary<string, FlowerLife> Lives = new() { ["daisy"] = new DaisyLife(), ["iris"] = new IrisLife() };
+    private static readonly ConcurrentDictionary<string, FlowerLife> Lives = new() { ["daisy"] = new DaisyLife(), ["iris"] = new IrisLife(), ["eyebright"] = new EyebrightLife() };
 
     public static FlowerLife Of(Flower flower) => Lives.GetValueOrDefault(flower.Id, Calm);
 

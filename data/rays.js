@@ -140,4 +140,98 @@
     for (const k of ['along', 'across']) out[k] = mix(a[k] ?? 0, side * (b[k] ?? 0));
     return out;
   };
+  // The same as Eye.cs: a flower with two heroes, a yellow eye and one lid over it. A pose is { open, x, y }: open 1 is the eye at rest, x and y from -1 to 1 are where it looks.
+  // A picture is chains of points in the units of the flower; reach is half of the side of its square.
+  const CALM = { open: 1, x: 0, y: 0 }, STEPS = 16, PIECES = 13, mixed = (a, b, p) => a.map((v, k) => blend(v, b[k], p));
+  const far = (a, b) => Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])), clamp = v => Math.min(1, Math.max(0, v));
+  const sampled = (q, n) => { const at = quad(q); return Array.from({ length: n + 1 }, (_, i) => at(i / n)); };
+  const chop = (q, n) => { const p = sampled(q, n); return p.slice(1).map((b, i) => [p[i], b]); };
+  const along = chain => Array.from({ length: STEPS + 1 }, (_, i) => { const t = i / STEPS * chain.length, k = Math.min(chain.length - 1, Math.floor(t)); return quad(chain[k])(t - k); });
+  const eyeShape = (f, at, { open, x, y }) => {
+    const k = 1 / f.box.radius, peak = blend(at.spot + 1, 3 - at.top, open), edge = 36 * open * (1 - open), more = at.spot - at.pupil - 3;
+    const lid = sampled([[-at.half * k, (at.y + edge) * k], [0, (at.y + 2 * peak - edge) * k], [at.half * k, (at.y + edge) * k]], STEPS);
+    return { spot: [x * 3 * k, (at.y + y * 3) * k, at.spot * k], pupil: [x * (3 + more) * k, (at.y + y * (3 + more * .8)) * k, at.pupil * k], lid };
+  };
+  // The eye is seen only below the lid. On the way to an icon this edge goes up and lets the eye out.
+  const veil = (lid, up) => [[-3, lid[0][1] - up], ...lid.map(([x, y]) => [x, y - up]), [3, lid.at(-1)[1] - up], [3, 3], [-3, 3]];
+  const rim = f => { const c = f.box.center, own = f.lines.filter(l => !l.hero).map(l => l.points), other = own.toReversed().map(l => l.toReversed().map(([x, y]) => [2 * c[0] - x, y]));
+    return [...own, ...other].flatMap(l => chop(l.map(q => q.map((v, k) => (v - c[k]) / f.box.radius)), PIECES)); };
+  const chains = pieces => { const all = []; for (const [a, b] of pieces) { if (!all.length || far(a, all.at(-1).at(-1)) > .002) all.push([a]); all.at(-1).push(b); } return all; };
+  const pen = (f, at, size) => f.eye.pen * at.reach * 2 / size;
+  window.eyePicture = (f, size, pose = CALM) => {
+    const at = f.eye.sizes.find(s => size <= s.upTo) ?? f.eye.sizes.at(-1), e = eyeShape(f, at, pose);
+    const thick = at.drawing === 'rim' ? Math.max(at.width / f.box.radius, pen(f, at, size)) : at.width / f.box.radius, one = r => sampled([[-1, 0], [0, 2 * r.bend], [1, 0]].map(([a, b]) =>
+      [r.x + Math.cos(r.angle) * a * r.half - Math.sin(r.angle) * b, r.y + Math.sin(r.angle) * a * r.half + Math.cos(r.angle) * b]), 2);
+    const icon = f.icons.find(i => size <= i.upTo) ?? f.icons.at(-1);
+    const lines = at.drawing === 'rim' ? chains(rim(f)).map(points => ({ points, width: thick })) : at.drawing === 'veins' ? flowerRays(f, f.steps.at(-1).rays).filter(r => !r.hero && r.part !== 'stem').map(r => ({ points: one(r), width: r.width }))
+      : icon.lines.filter(l => !l.hero).flatMap(l => [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * icon.box.center[0] - x, y])] : [])])
+        .map(l => ({ points: sampled(l.map(q => q.map((v, k) => (v - icon.box.center[k]) / icon.box.radius)), STEPS), width: icon.width / icon.box.radius }));
+    return { reach: at.reach, share: 1, lines, gold: { spot: e.spot, hole: [...e.pupil.slice(0, 2), 0] }, pupil: e.pupil, dark: 1, lid: { points: e.lid, width: thick }, veil: veil(e.lid, 0) };
+  };
+  // How an icon falls apart: the ring or the hero of the icon is the eye, one line is the lid, the rest becomes the edge of the petals.
+  const parts = (f, set, icon) => {
+    const box = icon.box ?? set.box, c = box.center, to = q => q.map((v, k) => (v - c[k]) / box.radius), edge = rim(f), hero = icon.lines.find(l => l.hero);
+    const all = icon.lines.filter(l => !l.hero).flatMap(l => [l.points, ...(l.mirror ? [l.points.map(([x, y]) => [2 * c[0] - x, y])] : [])]);
+    const long = l => far(l[0], l.at(-1)), straight = all.filter(l => l.length === 2);
+    const own = f.eye.icons[icon.id] ?? { lid: [(straight.length ? straight : all).reduce((a, b) => long(b) > long(a) + 1e-9 ? b : a)] }, lid = along(own.lid), ring = own.ring;
+    const beside = q => lid.slice(1).some((b, i) => { const a = lid[i], d = far(a, b), t = d ? clamp(((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (d * d)) : 0; return far(q, mixed(a, b, t)) < .01; });
+    const taken = l => { const p = sampled(l, 4); return p.every(beside) || !!ring && p.every(q => far(q, ring) < ring[2] + .01); };
+    const left = own.lines ?? [...all, ...(ring ? [hero.points] : [])].filter(l => !taken(l)), hidden = !left.length, middle = ring ?? [...mixed(hero.points[0], hero.points.at(-1), .5), .02];
+    const around = Array.from({ length: STEPS + 1 }, (_, i) => [middle[0] + middle[2] * Math.cos(i * TAU / STEPS), middle[1] + middle[2] * Math.sin(i * TAU / STEPS)]);
+    const lines = (hidden ? around.slice(1).map((b, i) => [around[i], b]) : left).map(l => l.map(to)), total = lines.reduce((sum, l) => sum + long(l), 0);
+    let done = 0, given = 0, best = Infinity, body;
+    const thread = lines.flatMap(l => { done += long(l); const upTo = Math.floor(done / total * edge.length + .5), n = upTo - given; given = upTo; return n ? chop(l, n) : []; });
+    // The start and the direction are those of the shortest way to the petals.
+    for (const way of [thread, thread.toReversed().map(([a, b]) => [b, a])]) for (let shift = 0; shift < edge.length; shift++) {
+      let sum = 0;
+      for (let i = 0; i < edge.length; i += 2) { const a = way[(i + shift) % edge.length][0], b = edge[i][0]; sum += (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]); }
+      if (sum < best - 1e-9) [best, body] = [sum, edge.map((_, i) => way[(i + shift) % edge.length])];
+    }
+    const dashes = (own.dashes ?? []).map(l => { const from = l.map(to), near = edge.map(q => q[0]).reduce((a, b) => far(b, from[0]) < far(a, from[0]) - 1e-9 ? b : a); return [from, [near, near]]; });
+    const thick = icon.lines.find(l => !l.hero && l.width)?.width;
+    return { edge, body, hidden, dashes, ring: ring && [...to(ring.slice(0, 2)), ring[2] / box.radius], line: iconRays(set, icon, 216).at(-1), lid: lid.map(to), width: thick ? thick / box.radius : set.width / set.box.radius, thick: !!thick };
+  };
+  const known = new WeakMap();
+  // From the icon at 0 to the flower at 1, already through an ease.
+  window.eyeIcon = (f, set, icon, p, size, pose = CALM) => {
+    if (!known.has(icon)) known.set(icon, parts(f, set, icon));
+    const own = known.get(icon), at = f.eye.sizes.find(s => s.drawing === 'rim'), e = eyeShape(f, at, pose), least = pen(f, at, size);
+    const thin = Math.max(own.width, least), full = Math.max(at.width / f.box.radius, least), width = blend(thin, full, p), gold = own.thick ? Math.max(own.line.width, least) : thin * f.eye.heroScale;
+    const between = ([a, b], [c, d], p) => [mixed(a, c, p), mixed(b, d, p)], out = { reach: at.reach, share: p, dark: 1 };
+    out.lines = [...(own.hidden && p <= 0 ? [] : chains(own.body.map((q, i) => between(q, own.edge[i], p))).map(points => ({ points, width }))),
+      ...(p < .8 ? own.dashes.map(([a, b]) => ({ points: between(a, b, p / .8), width: thin })) : [])];
+    if (own.ring) {
+      const [x, y, r] = own.ring, hole = [blend(x, e.pupil[0], p), blend(y, e.pupil[1], p), blend(Math.max(0, r - gold / 2), e.pupil[2], p)];
+      out.gold = { spot: [blend(x, e.spot[0], p), blend(y, e.spot[1], p), blend(r + gold / 2, e.spot[2], p)], hole };
+      out.pupil = [hole[0], hole[1], Math.min(hole[2], e.pupil[2] * Math.min(1, p / .6) + (p > .6 ? hole[2] * (p - .6) : 0))];
+      out.dark = clamp(p * 2 - .8);
+    } else {
+      const h = rayBlend({ ...own.line, width: gold }, { x: e.spot[0], y: e.spot[1], angle: own.line.angle, half: .0005, width: e.spot[2] * 2, bend: 0 }, p), seen = Math.max(0, (p - .4) / .6);
+      const spot = (a, b) => [h.x + Math.cos(h.angle) * a - Math.sin(h.angle) * b, h.y + Math.sin(h.angle) * a + Math.cos(h.angle) * b];
+      out.gold = { line: { points: [spot(-h.half, 0), spot(h.along, h.across), spot(h.half, 0)], width: h.width } };
+      out.pupil = [blend(h.x, e.pupil[0], seen), blend(h.y, e.pupil[1], seen), Math.min(h.width / 2, e.pupil[2]) * seen];
+    }
+    out.lid = { points: own.lid.map((q, i) => mixed(q, e.lid[i], p)), width };
+    out.veil = veil(e.lid, 4 * (1 - p));
+    return out;
+  };
+  // Keys of a life: [share of the time, open, x, y].
+  window.eyeLife = (keys, t) => {
+    let i = 0;
+    while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+    const [a, b] = [keys[i], keys[i + 1]], [open, x, y] = mixed(a.slice(1), b.slice(1), smooth((t - a[0]) / (b[0] - a[0])));
+    return { open, x, y };
+  };
+  let clips = 0;
+  // Colors: first and second of the program, hero, ink of the text, pupil; turn is in degrees.
+  window.eyeSvg = (picture, size, colors, turn = 0) => {
+    const { reach: r, share, lines, gold, pupil, dark, lid } = picture, id = 'eye' + clips++, f = v => v.toFixed(4), way = p => 'M' + p.map(q => q.map(f).join(' ')).join('L');
+    const parse = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), tint = (a, b, p) => `rgb(${mixed(parse(a), parse(b), p).map(Math.round).join()})`;
+    const line = (l, paint) => `<path d="${way(l.points)}" fill="none" stroke="${paint}" stroke-width="${f(l.width)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const round = ([x, y, r]) => r > 0 ? `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z` : '';
+    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="-1" y1="0" x2="1" y2="0"><stop stop-color="${tint(colors.ink, colors.first, share)}"/><stop offset="1" stop-color="${tint(colors.ink, colors.second, share)}"/></linearGradient>` +
+      `<clipPath id="${id}c"><path d="${way(picture.veil)}Z"/></clipPath></defs><g transform="rotate(${f(turn)})">${lines.map(l => line(l, `url(#${id})`)).join('')}<g clip-path="url(#${id}c)">` +
+      (gold.line ? line(gold.line, colors.hero) : `<path fill-rule="evenodd" fill="${colors.hero}" d="${round(gold.spot)}${round(gold.hole)}"/>`) +
+      (pupil[2] > 0 ? `<path fill="${tint(colors.ink, colors.pupil, dark)}" d="${round(pupil)}"/>` : '') + `</g>${line(lid, `url(#${id})`)}</g></svg>`;
+  };
 })();

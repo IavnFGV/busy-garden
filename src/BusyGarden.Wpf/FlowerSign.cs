@@ -10,8 +10,6 @@ public sealed class FlowerSign : RayView
     /// <summary>As small as an icon it is the same flower an icon turns into.</summary>
     protected override int Count => Flower is { } flower && Diameter < 48 ? flower.IconRays : base.Count;
     private RaySignMotion? morph;
-    private LanternHover? visit;
-    private LanternScene scene;
     private HeaderBloomMotion? bloom;
     private RayStroke[] frame = [];
     private int? icon;
@@ -22,8 +20,8 @@ public sealed class FlowerSign : RayView
         typeof(FlowerSign), new PropertyMetadata(false, (d, _) => ((FlowerSign)d).Refresh()));
     public bool BloomOnHover { get => (bool)GetValue(BloomOnHoverProperty); set => SetValue(BloomOnHoverProperty, value); }
 
-    /// <summary>What a lantern shows: the work of the program or a download. Without it the lantern is lit. The flowers of rays do not have it.</summary>
-    public ILanternStage? Stage
+    /// <summary>What a lantern or an eye shows: the work of the program or a download. Without it the lantern is lit and the eye open. The flowers of rays do not have it.</summary>
+    public IFlowerStage? Stage
     {
         get => stage;
         set
@@ -34,7 +32,7 @@ public sealed class FlowerSign : RayView
             Refresh();
         }
     }
-    private ILanternStage? stage;
+    private IFlowerStage? stage;
 
     // It lives longer than the window: a sign that is not shown must not be held by it.
     private void StageChanged()
@@ -96,7 +94,7 @@ public sealed class FlowerSign : RayView
     {
         morph = null;
         bloom = null;
-        visit = null;
+        Live?.Rest();
         frame = Flower is not { } flower ? [] :
             icon is int n ? RaySignShape.Icon(flower, n, Count) :
             !explicitShape && size < 30 ? RaySignShape.Icon(flower, size, Count) : RaySignShape.Of(flower, Count);
@@ -105,13 +103,9 @@ public sealed class FlowerSign : RayView
     protected override void UpdateFrame(double now)
     {
         if (Flower is not { } flower) return;
-        if (Lantern.Of(flower) != null)
+        if (Live is { } live)
         {
-            scene = stage?.At(now) ?? new(LanternPose.Lit);
-            if (size < 30) return;
-            visit ??= new(Policy);
-            visit.Hover(IsVisible && BloomOnHover && hovered, now);
-            if (scene.Loading == null) scene = scene with { Pose = visit.At(scene.Pose, now) };
+            live.Update(stage, size < 30 ? null : IsVisible && BloomOnHover && hovered, Policy, now);
             return;
         }
         if (morph != null)
@@ -126,14 +120,14 @@ public sealed class FlowerSign : RayView
         frame = bloom.Frame(now);
     }
 
-    protected override bool Moving(double now) => morph?.Moving(now) == true || bloom?.Moving(now) == true || visit?.Moving(now) == true || Lantern.Of(Flower) != null && stage?.Moving(now) == true;
+    protected override bool Moving(double now) => morph?.Moving(now) == true || bloom?.Moving(now) == true || Live?.Moving(stage, now) == true;
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        if (Lantern.Of(Flower) is { } lantern)
+        if (Live is { } live)
         {
-            Lanterns.Sign(dc, new Rect(RenderSize), lantern, scene, LanternColors);
+            live.Sign(dc, new Rect(RenderSize), Look);
             return;
         }
         var pad = frame.Any(r => r.Part == RayPart.Stem) ? Math.Min(ActualWidth, ActualHeight) * .12 : 0;

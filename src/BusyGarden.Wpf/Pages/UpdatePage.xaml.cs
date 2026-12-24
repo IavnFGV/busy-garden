@@ -49,10 +49,20 @@ public partial class UpdatePage : UserControl
     public UpdatePage()
     {
         InitializeComponent();
-        LanternSign.Stage = lantern;
-        Loaded += (_, _) => Show(LanternSign, Lantern.Of(LanternSign.Flower) != null);
+        LiveFlower.Stage = lantern;
+        Loaded += (_, _) => ShowFlower();
         Texts.Follow(this, Draw);
-        IsVisibleChanged += (_, _) => ShowDaily(); // The settings may have changed meanwhile.
+        IsVisibleChanged += (_, _) => // The settings may have changed meanwhile.
+        {
+            ShowFlower();
+            ShowDaily();
+        };
+    }
+
+    private void ShowFlower()
+    {
+        Show(LiveFlower, LiveSign.Of(LiveFlower.Flower) != null);
+        LiveFlower.Width = LiveFlower.Height = Lantern.Of(LiveFlower.Flower) != null ? 120 : 72; // The eye tells nothing here: more place for the words.
     }
 
     private void ShowDaily()

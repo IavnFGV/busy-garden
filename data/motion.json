@@ -57,6 +57,13 @@
     {"id": "UP-14", "from": "качает", "to": "меняет рисунок", "cause": "T", "event": "drawing.next", "timing": "morph"},
     {"id": "UP-15", "from": "меняет рисунок", "to": "качает", "cause": "S", "event": "motion.end", "timing": "drip"}
   ] },
+  { "code": "OC", "states": ["дремлет", "смотрит", "моргает"], "transitions": [
+    {"id": "OC-1", "from": "дремлет", "to": "смотрит", "cause": "W", "event": "chat.waits", "timing": "hover"},
+    {"id": "OC-2", "from": ["смотрит", "моргает"], "to": "моргает", "cause": "W", "event": "chat.waits", "timing": "shake"},
+    {"id": "OC-3", "from": "моргает", "to": "смотрит", "cause": "S", "event": "motion.end", "timing": null},
+    {"id": "OC-4", "from": ["смотрит", "моргает"], "to": "смотрит", "cause": "W", "event": "chat.answered", "timing": "hover"},
+    {"id": "OC-5", "from": ["смотрит", "моргает"], "to": "дремлет", "cause": "W", "event": "chats.quiet", "timing": "settle"}
+  ] },
   { "code": "PG", "states": ["стоит", "меняется"], "transitions": [
     {"id": "PG-1", "from": ["стоит", "меняется"], "to": "меняется", "cause": "U", "event": "page.chosen", "timing": "bar"},
     {"id": "PG-2", "from": "меняется", "to": "стоит", "cause": "S", "event": "motion.end", "timing": null}

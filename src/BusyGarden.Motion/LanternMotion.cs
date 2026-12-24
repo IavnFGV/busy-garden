@@ -10,13 +10,9 @@ public readonly record struct LanternScene(LanternPose Pose)
 }
 
 /// <summary>The lantern of a program shows its work: the poses come from the tables of the program. Every sign with it shows the same.</summary>
-public interface ILanternStage
+public interface ILanternStage : IFlowerStage
 {
     LanternScene At(double now);
-    bool Moving(double now);
-
-    /// <summary>Something has begun: the signs start to ask for frames.</summary>
-    event Action? Changed;
 }
 
 /// <summary>The lantern under the mouse goes by the table SG. In turn it sways, its light runs along the veins and the berry looks out of the husk.</summary>

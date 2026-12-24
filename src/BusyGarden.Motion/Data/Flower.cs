@@ -93,6 +93,9 @@ public sealed record Flower
     public FlowerOpening? Opens { get; init; }
     /// <summary>It is a surface with a light inside, see Lantern. Its lines then are only for the places that draw any flower with rays.</summary>
     public FlowerLantern? Lantern { get; init; }
+
+    /// <summary>It has two heroes, an eye and its lid, see Eye. The hero among the rays is then the eye and the stem its pupil, for the places that draw any flower with rays.</summary>
+    public FlowerEye? Eye { get; init; }
     public required FlowerStem Stem { get; init; }
     public required FlowerIcon[] Icons { get; init; }
 
@@ -137,7 +140,7 @@ public sealed record Flower
         bool IsOpening(FlowerOpening? opens) => opens is { Throat.Length: 2, Bud.Length: 2 };
         void Points(double[][] points) =>
             Need(points.Length is 2 or 3 && points.All(point => point.Length == 2), "у линии две или три точки [x, y]");
-        void Plain(RayLine line) => Need(!line.Corner && line.Width is null, "corner и width у линии бывают только в значках");
+        void Plain(RayLine line) => Need(!line.Corner && line.Width is null, "corner у линии бывает только в значках, width – ещё у героя мелкого рисунка");
 
         Need(!string.IsNullOrWhiteSpace(flower.Name) && !string.IsNullOrWhiteSpace(flower.English), "нужны оба имени: name и english");
         Need(flower.Hero is "stem" or "lines", "hero: «stem» или «lines»");
@@ -163,12 +166,13 @@ public sealed record Flower
         Need((flower.Lines ?? []).Count(line => line.Hero) == (flower.Hero == "lines" ? 1 : 0), "hero не сходится с линиями: герой один");
 
         flower.Lantern?.Check(Need);
+        flower.Eye?.Check(flower, Need);
         Need(flower.Lantern is null || flower is { Lines: not null, HeroColor: not null }, "к lantern нужны lines и heroColor");
         Need(flower.Icons.Length > 0 && flower.Icons.Zip(flower.Icons.Skip(1)).All(pair => pair.First.UpTo < pair.Second.UpTo), "icons: нужен хотя бы один рисунок, upTo растёт");
         foreach (var icon in flower.Icons)
         {
             Need(IsBox(icon.Box) && icon.Width > 0, "icons: нужны box и width");
-            foreach (var line in icon.Lines) { Plain(line); Points(line.Points); if (line.Bud is { } bud) Points(bud); }
+            foreach (var line in icon.Lines) { Plain(line.Hero ? line with { Width = null } : line); Points(line.Points); if (line.Bud is { } bud) Points(bud); }
             Need(icon.Opens is null || IsOpening(icon.Opens), "icons: у opens нужны throat и bud");
             Need(icon.Lines.Count(line => line.Hero) == 1, "icons: в каждом рисунке один герой");
         }
