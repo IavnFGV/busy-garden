@@ -57,6 +57,10 @@ public class DataTests
             Readable(theme.Ink, Over(pair.Tint, ground));
         }
         Readable(pair.OnAccent, pair.Accent);
+        // Lines of an icon in these colors, also under the mouse: a drawing needs less than a text.
+        foreach (var ground in new[] { theme.Surface with { A = 255 }, theme.Raised, Over(theme.Line, theme.Surface with { A = 255 }) })
+            foreach (var ink in new[] { pair.Accent, pair.Others, theme.Record, theme.Warning })
+                Assert.True(Contrast(ink, ground) >= 3, $"{id}, {(dark ? "dark" : "light")}: icon {ink} on {ground} is {Contrast(ink, ground):0.00}");
 
         void Readable(Rgba text, Rgba ground) =>
             Assert.True(Contrast(text, ground) >= 4.5, $"{id}, {(dark ? "dark" : "light")}: {text} on {ground} is {Contrast(text, ground):0.00}");

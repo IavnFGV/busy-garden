@@ -75,6 +75,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 ```
 
 - Картинку рисует программа, цвета `IconColors` уже подобраны под панель задач. Та же функция годится для `Window.Icon`: `IconPicture.ForWindow(draw)`; обновлять её по `theme.IconChanged`.
+- Знак в меню сам встаёт над значками пунктов, имя – над их словами. Отступы не подгонять.
 - Состояние меняет `icon.Update(...)` и `menu.SetState(...)`. При выходе нужен `icon.Dispose()`, иначе значок повиснет.
 - Контекстное меню: `ContextMenus.Create(element)`, добавить `MenuItem` и открыть. Для кнопки – `ContextMenus.ForButton(button)`.
 
@@ -95,7 +96,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 <Button w:Sign.Icon="delete"/>
 ```
 
-Общие значки – в `data/icons.json`, все видны в витрине на странице любого цветка. Свои программа добавляет до первого окна: `Icons.Register(json)`, заменить общий – `Icons.Register(json, "settings")`. Имени нет в словаре – ошибка сразу при создании окна. Правила – в `style/icons.md`.
+Общие значки – в `data/icons.json`, все видны в витрине на странице любого цветка. Свои программа добавляет до первого окна: `Icons.Register(json)`, заменить общий – `Icons.Register(json, "settings")`. Свой цвет – `"color": "Record"` у значка. Имени нет в словаре – ошибка сразу при создании окна. Правила – в `style/icons.md`.
 
 ## Живой цветок
 

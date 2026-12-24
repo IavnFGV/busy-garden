@@ -51,9 +51,9 @@ public static class MenuIconMorph
     }
 
     /// <summary>The icon at rest, its rays in no order of a flower: which becomes which takes time to find, and a window has many icons.
-    /// It has the color of the text, and its hero its own, if the flower gives it one.</summary>
+    /// It has the color of the text or its own, and its hero the color of the flower or of the program. Only in an icon with its own color a hero without one is like the rest.</summary>
     public static RayStroke[] Still(Flower flower, RayIcon icon, int? count = null) => MenuIconShape.Strokes(icon, count ?? flower.IconRays)
-        .Select(ray => ray with { Fill = ray.Hero && flower.HeroColor != null ? 1 : 0 }).ToArray();
+        .Select(ray => ray with { Fill = ray.Hero && (flower.HeroColor != null || icon.Color == null) ? 1 : 0 }).ToArray();
 
     /// <param name="count">How many rays; without it as many as the flower wants for its icons.</param>
     public static RayStroke[] Frame(Flower flower, RayIcon icon, double progress, int? count = null)

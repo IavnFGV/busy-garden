@@ -202,7 +202,7 @@ public static class WindowFlight
                         Fly(canvas, RectOf(frame.Sign), t);
                         return;
                     }
-                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, SceneLayer.ColorFor("Ink", window), finest: RayPainter.Finest(rays.Length));
+                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, SceneLayer.ColorFor((t < .5 ? icon : landing)?.Color?.ToString() ?? "Ink", window), finest: RayPainter.Finest(rays.Length));
                 });
             }, token);
         }

@@ -119,7 +119,18 @@ public sealed class MotionTests
                 for (var p = 0.0; p <= 1; p += .1) Whole(life.Turn(flower, shape, home, p));
             }
             Lives(Timings.Get("lap").Seconds, t => life.InIcon(flower, 48, t));
-            foreach (var turn in life.SignTurns) Lives(Timings.Get("header-life").Seconds, t => turn(flower, 48, t));
+            for (var i = 0; i < life.SignTurns.Count; i++)
+            {
+                var (turn, petals) = (life.SignTurns[i], flower.Id == "daisy" && i == 0);
+                Lives(Timings.Get(life.SignTiming(i)).Seconds, t =>
+                {
+                    var frame = turn(flower, 48, t);
+                    // Only the petals the daisy drops are more than the flower has, and they are never quite solid.
+                    Assert.True(petals || frame.Length == home.Length);
+                    Assert.All(frame[home.Length..], ray => Assert.True(!ray.Hero && ray.Opacity is >= 0 and < 1 && ray.Half > 0 && Math.Abs(ray.X) < 2 && Math.Abs(ray.Y) < 2));
+                    return i == 0 && t > 0 && t < Timings.Get(life.SignTiming(i)).Seconds ? frame[..home.Length] : frame;
+                });
+            }
 
             void Lives(double seconds, Func<double, RayStroke[]> frame)
             {
@@ -155,12 +166,42 @@ public sealed class MotionTests
             for (var visit = 0; visit <= turns.Count; visit++, now += 100)
             {
                 motion.Hover(true, now);
-                Assert.Equal(turns[visit % turns.Count](flower, 48, 1.5), motion.Frame(now + 1.5), new Close());
+                Assert.Equal(turns[visit % turns.Count](flower, 48, 1.2), motion.Frame(now + 1.2), new Close());
                 motion.Hover(false, now + 1.6);
                 Assert.Equal(RaySignShape.Of(flower, 48), motion.Frame(now + 50));
                 Assert.False(motion.Moving(now + 50));
             }
         }
+    }
+
+    // The order and the times the author has chosen: petals, a bud, the tail goes round, the wind.
+    [Fact]
+    public void DaisyDropsPetalsAndGoesOnAfterItsOwnTime()
+    {
+        var daisy = Flower.Get("daisy");
+        var turns = FlowerLife.Of(daisy).SignTurns;
+        var motion = new HeaderBloomMotion(daisy, 48, new RayMotion());
+        motion.Hover(true, 0);
+        var starts = new[] { 0, 2, 6.8, 11.6, 16.4, 18.4 };
+        for (var i = 0; i < starts.Length; i++)
+            foreach (var t in new[] { .7, 1.3 })
+                Assert.Equal(turns[i % 4](daisy, 48, t), motion.Frame(starts[i] + t), new Close());
+        Assert.Equal(4, turns.Count);
+        Assert.Equal(49 + 16, turns[0](daisy, 48, 1.2).Length); // Two petals of eight rays are in the air.
+        Assert.All(turns.Skip(1), turn => Assert.Equal(49, turn(daisy, 48, 1.2).Length));
+
+        // The mouse goes while they fall: they fade from where they are.
+        var visit = new HeaderBloomMotion(daisy, 48, new RayMotion());
+        visit.Hover(true, 0);
+        var seen = visit.Frame(1);
+        Assert.True(seen.Length > 49);
+        visit.Hover(false, 1);
+        Assert.Equal(seen, visit.Frame(1), new Close());
+        Assert.All(visit.Frame(1.3)[49..].Zip(seen[49..]), pair => Assert.True(pair.First.Opacity < pair.Second.Opacity));
+        Assert.Equal(RaySignShape.Of(daisy, 48), visit.Frame(2));
+
+        // Any size of the flower has whole petals.
+        foreach (var count in new[] { 24, 72 }) Assert.Equal(count + 1 + count / 3, turns[0](daisy, count, 1.2).Length);
     }
 
     // As in Steno: gathered, lived, came back, shook, waited, and from the start while the mouse is there.

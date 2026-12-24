@@ -16,10 +16,11 @@ public sealed class MenuIconView : RayView
     private RayStroke[] frame = [];
     private static readonly DependencyProperty AccentBrush = DependencyProperty.Register(nameof(AccentBrush), typeof(Brush), typeof(MenuIconView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    private static readonly DependencyProperty OwnBrush = DependencyProperty.Register(nameof(OwnBrush), typeof(Brush), typeof(MenuIconView),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     private bool moving, hovered, focused;
 
     public MenuIconView() => SetResourceReference(AccentBrush, "Accent");
-
 
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(nameof(Icon), typeof(string),
         typeof(MenuIconView), new PropertyMetadata(null, (d, _) => { var view = (MenuIconView)d; view.Reset(); view.Refresh(); }));
@@ -76,6 +77,8 @@ public sealed class MenuIconView : RayView
         lantern = icon != null && Lantern.Of(Flower) is { } light && light.Knows(icon) ? new LanternIcon(light, icon, Policy) : null;
         motion = lantern == null && icon != null && Flower is { } flower ? new MenuHoverMotion(flower, icon, Policy) : null;
         frame = icon == null ? [] : Flower is { } own ? MenuIconMorph.Still(own, icon) : MenuIconShape.Strokes(icon);
+        if (icon?.Color is { } color) SetResourceReference(OwnBrush, color.ToString());
+        else ClearValue(OwnBrush);
         moving = false;
     }
 
@@ -102,6 +105,7 @@ public sealed class MenuIconView : RayView
         var ink = (owner as Control)?.Foreground is SolidColorBrush text ? text.Color : ColorOf(InkBrush);
         // On a filled button the flower would be lost in its own color.
         var filled = (owner as Control)?.Background is SolidColorBrush { Opacity: > 0 } back && back.Color == ColorOf(AccentBrush);
+        if (!filled && GetValue(OwnBrush) is SolidColorBrush own) ink = own.Color;
         if (lantern != null)
         {
             var (picture, share, turn) = lantern.At(Now, Diameter);

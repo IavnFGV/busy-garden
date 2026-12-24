@@ -84,6 +84,22 @@ public sealed class IconsTests
     }
 
     [Fact]
+    public void ColorsOfAnIconAtRest()
+    {
+        var red = Assert.Single(Icons.Register(Own.Replace("\"test-own\"", "\"test-red\", \"color\": \"Record\"")));
+        var usual = Icons.Get("settings");
+        Assert.Equal((IconColor.Record, null), (red.Color, usual.Color));
+        foreach (var flower in Flower.All)
+        {
+            var hero = MenuIconMorph.Still(flower, usual).Single(ray => ray.Hero);
+            Assert.Equal(1, hero.Fill); // The hero is seen in every icon, also of a flower that gives it no color.
+            Assert.All(MenuIconMorph.Still(flower, usual).Where(ray => !ray.Hero), ray => Assert.Equal(0, ray.Fill));
+            Assert.Equal(flower.HeroColor == null ? 0 : 1, MenuIconMorph.Still(flower, red).Single(ray => ray.Hero).Fill);
+            Assert.All(MenuIconMorph.Frame(flower, red, 1), ray => Assert.Equal(1, ray.Fill));
+        }
+    }
+
+    [Fact]
     public void ReplacementMustBeNamed()
     {
         // Its own icon: other tests of this process look at the common ones.
@@ -99,6 +115,8 @@ public sealed class IconsTests
     [Theory]
     [InlineData("\"action\"", "\"other\"")]
     [InlineData("\"Проба\"", "\"\"")]
+    [InlineData("\"action\"", "\"action\", \"color\": \"Red\"")]
+    [InlineData("\"action\"", "\"action\", \"color\": 9")]
     [InlineData(", \"hero\": true", "")]
     [InlineData("[0, -0.5], [0.5, 0.5]] }", "[0, -0.5], [0.5, 0.5]], \"hero\": true }")]
     [InlineData("\"test-own\"", "\"Своя\"")]

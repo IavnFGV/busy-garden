@@ -100,7 +100,10 @@ public class HeroMotion(MotionHeroDefinition definition, string initial, RayMoti
         State = transition.To;
         TransitionId = transition.Id;
         Entered = now;
-        Timing = transition.Timing;
-        Duration = transition.Timing is null ? 0 : Timings.Get(transition.Timing).Seconds;
+        Timing = Starts(transition);
+        Duration = Timing is null ? 0 : Timings.Get(Timing).Seconds;
     }
+
+    /// <summary>A transition begins. Returns the name of its time: the one of the table, unless the hero has several lives.</summary>
+    protected virtual string? Starts(MotionTransition transition) => transition.Timing;
 }

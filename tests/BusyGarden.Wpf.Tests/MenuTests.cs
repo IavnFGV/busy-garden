@@ -58,6 +58,24 @@ public class MenuTests
         Assert.Equal(after, sent);
     }
 
+    // The author has noticed that the flower stood aside from the icons.
+    [Fact]
+    public void TrayMenuKeepsTheSignOverTheIcons() => Ui.Run(() =>
+    {
+        var menu = new TrayMenu("Образец") { Unwatched = true, Sign = new FlowerSign() };
+        menu.Items = [new("Начать", () => { }) { Icon = "start" }, new("Настройки", () => { }) { Icon = "settings", Dot = "новая версия" }];
+        Ui.Hidden(menu);
+        double Left(System.Windows.FrameworkElement at) => at.TransformToAncestor(menu.Card).Transform(new()).X;
+        var sign = Left(menu.SignPlace) + menu.SignPlace.ActualWidth / 2;
+        foreach (var row in menu.List.Children.OfType<Button>().Select(button => (DockPanel)button.Content))
+        {
+            var (icon, words) = (row.Children.OfType<MenuIconView>().Single(), row.Children.OfType<TextBlock>().Single());
+            Assert.Equal(Left(icon) + icon.ActualWidth / 2, sign, .5);
+            Assert.Equal(Left(words), Left(menu.NameText), .5);
+        }
+        menu.CloseForGood();
+    });
+
     [Fact]
     public void TrayMenuShowsWhatTheProgramGives() => Ui.Run(() =>
     {

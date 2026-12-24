@@ -7,8 +7,9 @@
         PreviewKeyDown="Key" Deactivated="Away" KeyboardNavigation.TabNavigation="Cycle">
     <Border x:Name="Card" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12" Padding="8">
         <StackPanel>
+            <!-- The middle of the sign is over the middles of the icons, the name over their words: MenuTests. -->
             <DockPanel Margin="4,2,4,6">
-                <ContentPresenter x:Name="SignPlace" Width="34" Height="34" Margin="-4,0,6,0" Visibility="Collapsed"/>
+                <ContentPresenter x:Name="SignPlace" Width="34" Height="34" Margin="1,0,3,0" Visibility="Collapsed"/>
                 <TextBlock x:Name="NameText" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
             <Border x:Name="StateBox" Background="{DynamicResource Raised}" CornerRadius="9" Padding="12,8" Margin="0,0,0,8" Visibility="Collapsed">
