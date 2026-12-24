@@ -598,7 +598,7 @@
                         </Border>
                         <Border Margin="16" CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}"
                                 BorderThickness="1" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <DockPanel>
+                            <AdornerDecorator><DockPanel>
                                 <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                                     <DockPanel x:Name="PART_Header" Height="51" Background="Transparent">
                                         <Button x:Name="PART_Close" DockPanel.Dock="Right" Margin="0,0,8,0" Width="36" Padding="0" VerticalAlignment="Center"
@@ -615,8 +615,8 @@
                                                    TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
                                 </Border>
-                                <AdornerDecorator><ContentPresenter/></AdornerDecorator>
-                            </DockPanel>
+                                <ContentPresenter/>
+                            </DockPanel></AdornerDecorator>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>

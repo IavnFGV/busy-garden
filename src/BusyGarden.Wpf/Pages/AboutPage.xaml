@@ -2,8 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:w="clr-namespace:BusyGarden.Wpf">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="0,0,8,0">
+    <!-- 10 on the left: the frame of a focused quiet button must not be cut. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-10,0,0,0">
+        <StackPanel Margin="10,0,8,0">
             <!-- A long name gets smaller and is never cut. -->
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">

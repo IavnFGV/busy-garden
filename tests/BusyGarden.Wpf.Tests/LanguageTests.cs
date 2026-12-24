@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Markup;
 using BusyGarden.Motion.Data;
 using BusyGarden.Support;
@@ -94,6 +96,31 @@ public sealed class LanguageTests
             Assert.NotEqual(russian, First());
         }
         finally { Speech.Choose(LanguageChoice.Russian); window.Close(); }
+    });
+
+    /// <summary>The frame of the keyboard is drawn in the layer above a button. No focus is taken here: a test must not catch the keys of a person.</summary>
+    [Fact]
+    public async Task FrameOfTheKeyboardHasRoom() => await Ui.Run(async () =>
+    {
+        var app = new AppInfo("sample", "example/sample", "Sample", Path.Combine(Path.GetTempPath(), "busy-garden-wpf-tests"), new BuildVersion(1, 2, 0, 3), null);
+        var (feedback, about) = (new FeedbackPage(), new AboutPage());
+        feedback.Connect(new Feedback(app, new Journal(app)), "Журнал.");
+        about.Connect(new AboutInfo("Ирис", "Дело.", app.Version, "Легенда.") { Links = [("Код", new Uri("https://example.com"))] }, new FlowerSign());
+        var pages = new UniformGrid { Rows = 1, Margin = new Thickness(20), Children = { feedback, about } };
+        var window = Ui.Hidden(new BusyGardenWindow { Width = 1200, Height = 700, CanHide = true, Content = pages });
+        try
+        {
+            await Ui.Settle();
+            Button[] buttons = [(Button)window.Template.FindName("PART_Close", window), (Button)window.Template.FindName("PART_Hide", window), feedback.AttachButton, about.LinkList.Children.OfType<Button>().First()];
+            foreach (var button in buttons)
+            {
+                var layer = AdornerLayer.GetAdornerLayer(button);
+                Assert.NotNull(layer);
+                var place = button.TransformToVisual(layer).TransformBounds(new Rect(button.RenderSize));
+                Assert.True(place.Width > 0 && new Rect(layer.RenderSize).Contains(place), $"{AutomationProperties.GetName(button)} {button.Content}: {place} in {layer.RenderSize}");
+            }
+        }
+        finally { window.Close(); }
     });
 
     /// <summary>Every key of the code is in the dictionaries, none is left over, and no phrase has stayed in the code.</summary>
