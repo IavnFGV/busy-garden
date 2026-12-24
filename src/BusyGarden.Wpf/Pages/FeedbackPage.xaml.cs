@@ -88,8 +88,10 @@ public partial class FeedbackPage : UserControl
     internal byte[] Report() => report ??= feedback!.Build(ProblemChoice.IsChecked == true, MessageBox.Text, ContactBox.Text,
         [.. pictures.Select(picture => picture.Data)]);
 
-    private void Attach(object sender, RoutedEventArgs e) =>
-        Add([.. Screenshot.Pick(Window.GetWindow(this)!).Select(path => (Func<Screenshot>)(() => Screenshot.FromFile(path)))]);
+    private void Attach(object sender, RoutedEventArgs e) => Attach(Screenshot.Pick(Window.GetWindow(this)!));
+
+    /// <summary>Pictures from files, as if the user had picked them: a program may offer one it has made itself.</summary>
+    public void Attach(IEnumerable<string> paths) => Add([.. paths.Select(path => (Func<Screenshot>)(() => Screenshot.FromFile(path)))]);
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
