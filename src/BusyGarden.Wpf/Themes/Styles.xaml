@@ -12,6 +12,17 @@
         </Setter>
     </Style>
 
+    <!-- Accent on the fill Accent is not seen: at the main button the frame goes inside, in the color of its text. -->
+    <Style x:Key="FocusInside">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="4" BorderBrush="{DynamicResource OnAccent}" BorderThickness="2" CornerRadius="5"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="Icon" TargetType="Path">
         <Setter Property="Stroke" Value="{DynamicResource Ink}"/>
         <Setter Property="StrokeThickness" Value="1.6"/>
@@ -159,6 +170,7 @@
 
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusInside}"/>
         <Setter Property="Background" Value="{DynamicResource Accent}"/>
         <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -174,9 +186,6 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource OnAccent}"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource OnAccent}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -598,7 +607,7 @@
                         </Border>
                         <Border Margin="16" CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}"
                                 BorderThickness="1" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <DockPanel>
+                            <AdornerDecorator><DockPanel>
                                 <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                                     <DockPanel x:Name="PART_Header" Height="51" Background="Transparent">
                                         <Button x:Name="PART_Close" DockPanel.Dock="Right" Margin="0,0,8,0" Width="36" Padding="0" VerticalAlignment="Center"
@@ -615,8 +624,8 @@
                                                    TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
                                 </Border>
-                                <AdornerDecorator><ContentPresenter/></AdornerDecorator>
-                            </DockPanel>
+                                <ContentPresenter/>
+                            </DockPanel></AdornerDecorator>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
