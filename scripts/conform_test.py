@@ -61,6 +61,16 @@ class Conform(unittest.TestCase):
         rows = self.check(files={'src/App/Ink.cs': 'Color.FromRgb(1, 2, 3);\nColor.FromArgb(90, 120, 110, 240);'})
         self.assertIn('Ink.cs:1, src/App/Ink.cs:2', rows['look-names'][1])
 
+    def test_window_flies_to_the_clock_and_back(self):
+        self.assertEqual(self.check()['tray-flight'][0], conform.NO)
+        settings = {'src/App/Settings.cs': 'settings.OpenFrom(near);'}
+        self.assertEqual(self.check(files=settings)['tray-flight'][0], conform.LOOK)
+        board = 'WindowFrame.Follow(this);\nvoid OnClosing(CancelEventArgs e) { e.Cancel = true; Dispatcher.BeginInvoke(Hide); }'
+        self.assertEqual(self.check(files=settings | {'src/App/Board.cs': board})['tray-flight'], (conform.NO, 'окно прячется без полёта к часам, нужен FrameFlight: src/App/Board.cs:1'))
+        self.assertIn('свой полёт', self.check(files=settings | {'src/App/Board.cs': board + 'OwnFlight.Leave(this);'})['tray-flight'][1])
+        board = board.replace('Hide)', '() => FrameFlight.Hide(this, sign, near))')
+        self.assertEqual(self.check(files=settings | {'src/App/Board.cs': board})['tray-flight'][0], conform.LOOK)
+
     def test_exception_needs_reason_and_word_of_the_author(self):
         head = '| Правило | Почему | Разрешено |\n| --- | --- | --- |\n'
         broken = {'src/App/App.cs': 'Theme.Attach(this, "iris"); new TrayIcon(a, b);'}
