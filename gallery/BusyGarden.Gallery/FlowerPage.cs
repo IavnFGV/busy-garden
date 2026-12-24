@@ -38,6 +38,7 @@ public sealed class FlowerPage : ScrollViewer
             panel.Children.Add(NameLine(new NameView { Text = name }, Speech.Text("flower.hide-name")));
 
         if (flower.Lantern != null) Lantern(panel);
+        if (flower.Eye != null) Board(panel, flower);
 
         Add(panel, Speech.Text("flower.colors"), Speech.Text("flower.colors-about"));
         panel.Children.Add(colors);
@@ -114,6 +115,82 @@ public sealed class FlowerPage : ScrollViewer
             share = 0;
             file.Start();
         }));
+    }
+
+    /// <summary>For the pictures: one chat waits, and the board is on the screen. Null for a flower without an eye.</summary>
+    internal Action? ShowBoard { get; private set; }
+
+    // What a program shows with an eye: invented chats around it, a click makes one wait or answers it. The table is OC of data/motion.json.
+    private void Board(Panel panel, Flower flower)
+    {
+        var place = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
+        var sign = new FlowerSign { BloomOnHover = true, Width = 130, Height = 130, Margin = new Thickness(8, 0, 8, 8) };
+        var chats = new[] { Speech.Text("board.chat-1"), Speech.Text("board.chat-2"), Speech.Text("board.chat-3") };
+        var cards = new Dictionary<string, Button>();
+        var state = new EyeState(flower, RayMotion.Current, id =>
+        {
+            if (!cards[id].IsLoaded) return default;
+            var way = Middle(cards[id]) - Middle(sign);
+            return (way.X, way.Y);
+        });
+        var clock = new EyeState(flower, RayMotion.Current); // Near the clock there is nowhere to look: the same chats, only the lid.
+        void Answer(string chat)
+        {
+            state.Answered(chat, Animations.Now);
+            clock.Answered(chat, Animations.Now);
+        }
+        Point Middle(FrameworkElement at) => at.TranslatePoint(new Point(at.ActualWidth / 2, at.ActualHeight / 2), place);
+        void Tell(string chat)
+        {
+            var waits = state.Waiting.Contains(chat);
+            cards[chat].Content = $"{chat}\n{(waits ? Speech.Text("board.waits") : Speech.Text("board.works"))}";
+            ((Border)cards[chat].Parent).SetResourceReference(Border.BackgroundProperty, waits ? "Tint" : "Raised");
+        }
+        foreach (var width in new[] { 120.0, double.NaN, 120 }) place.ColumnDefinitions.Add(new() { Width = double.IsNaN(width) ? GridLength.Auto : new(width) });
+        for (var i = 0; i < 2; i++) place.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        foreach (var (chat, i) in chats.Select((chat, i) => (chat, i)))
+        {
+            var card = cards[chat] = new Button { Height = 56, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var edge = new Border { Child = card, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center };
+            edge.SetResourceReference(Border.BorderBrushProperty, "Line");
+            card.Click += (_, _) =>
+            {
+                if (state.Waiting.Contains(chat)) Answer(chat);
+                else
+                {
+                    state.Waits(chat, Animations.Now);
+                    clock.Waits(chat, Animations.Now);
+                }
+                Tell(chat);
+            };
+            Grid.SetColumn(edge, i == 0 ? 0 : i == 1 ? 2 : 1);
+            Grid.SetRow(edge, i == 2 ? 1 : 0);
+            place.Children.Add(edge);
+            Tell(chat);
+        }
+        Grid.SetColumn(sign, 1);
+        place.Children.Add(sign);
+        sign.Stage = state;
+
+        Add(panel, Speech.Text("board.title"), Speech.Text("board.about"));
+        var title = panel.Children[^1];
+        ShowBoard = () =>
+        {
+            cards[chats[1]].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            ScrollToVerticalOffset(title.TranslatePoint(new Point(), panel).Y - 40);
+        };
+        panel.Children.Add(place);
+        panel.Children.Add(Button(Speech.Text("board.answer-all"), () =>
+        {
+            foreach (var chat in state.Waiting.Reverse().ToArray()) Answer(chat);
+            foreach (var chat in chats) Tell(chat);
+        }));
+
+        Add(panel, Speech.Text("clock.title"), Speech.Text("clock.about"));
+        var small = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+        foreach (var size in new[] { 16, 20, 24, 32, 48 })
+            small.Children.Add(new FlowerSign { Width = size, Height = size, Stage = clock, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center });
+        panel.Children.Add(small);
     }
 
     // A program has one pair of colors, only the gallery shows several flowers at once.

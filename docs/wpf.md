@@ -126,6 +126,19 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 
 У цветка-фонарика знаку можно дать `Stage`: `new LanternState(on, RayMotion.Current)` показывает работу программы, `LanternHeader` добавляет поворот при смене страницы. Один `Stage` можно отдать нескольким знакам. Значок у часов повторяет его: `icon.Follow(theme.Flower, state)`. Время для `Work` и `Failed` – `Animations.Now`. Страница «Обновление» показывает загрузку фонариком сама.
 
+У Очанки свой `Stage`, `EyeState`: программа говорит, кто ждёт человека, а глаз смотрит туда или дремлет. Значок у часов – отдельный `EyeState` без последнего ответа: смотреть там некуда, видно одно веко. На странице «Обновление» глаз просто смотрит, о загрузке говорит полоса.
+
+```csharp
+var board = new EyeState(theme.Flower, RayMotion.Current, id => ВСторонуКарточки(id)); // вектор от глаза к карточке, она уже на месте
+var clock = new EyeState(theme.Flower, RayMotion.Current);
+sign.Stage = board;
+icon.Follow(theme.Flower, clock);
+board.Waits(chat, Animations.Now);    // чат задал вопрос; то же для clock
+board.Answered(chat, Animations.Now); // ответили
+```
+
+Чужой `Stage` знак не слушает. Кадры глаз и фонарик просят, только пока движутся. Для `Window.Icon` – `EyePainter.Icon(theme.Flower, () => EyePose.Calm)`. Фонарик и глаз окна рисуют одним путём, `LiveSign`; цветок из лучей рисует `RayPainter`.
+
 ```xml
 <w:FlowerSign Width="34" Height="34" BloomOnHover="True"/>
 ```

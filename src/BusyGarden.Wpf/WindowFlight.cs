@@ -178,10 +178,9 @@ public static class WindowFlight
         var size = Math.Min(sign.Width, sign.Height) / dpi.DpiScaleX;
         var home = RaySignShape.Of(flower, size < 48 ? flower.IconRays : flower.RaysFor(size));
         var icon = origin.Icon == null ? null : Icons.Get(origin.Icon);
-        var lantern = Lantern.Of(flower) is { } light && (origin.Icon == null || light.Knows(Icons.Get(origin.Icon))) ? light : null;
-        var pose = (window.Sign as FlowerSign)?.Stage?.At(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency) is { Loading: null } scene ? scene.Pose : LanternPose.Lit;
-        var lanterns = new LanternPainter();
         var landing = window.Sign is MenuIconView { Icon: { } id } ? Icons.Get(id) : null;
+        var live = LiveSign.Of(flower) is { } own && own.Flies(icon, landing) ? own : null;
+        live?.Update((window.Sign as FlowerSign)?.Stage, null, RayMotion.Current, Animations.Now);
         var sourceSign = origin.SignBox(source);
         try
         {
@@ -197,27 +196,17 @@ public static class WindowFlight
                     canvas.PushOpacity(frame.WindowOpacity);
                     canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Surface", window), new Pen(SceneLayer.BrushFor("Line", window), 1), RectOf(frame.Window), 8, 8);
                     canvas.Pop();
-                    if (lantern != null && landing == null)
+                    var ink = SceneLayer.ColorFor((t < .5 ? icon : landing)?.Color?.ToString() ?? "Ink", window);
+                    if (live != null)
                     {
-                        Fly(canvas, RectOf(frame.Sign), t);
+                        live.Fly(canvas, RectOf(frame.Sign), icon, landing, t, size, LiveSign.Look.Of(layer.Palette, SceneLayer.ColorFor("Ink", window)), ink);
                         return;
                     }
-                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, SceneLayer.ColorFor((t < .5 ? icon : landing)?.Color?.ToString() ?? "Ink", window), finest: RayPainter.Finest(rays.Length));
+                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, ink, finest: RayPainter.Finest(rays.Length));
                 });
             }, token);
         }
         finally { layer.Close(); }
-
-        // The icon opens into the lantern in the first half of the way, in the second it takes the size it has in the header.
-        void Fly(DrawingContext canvas, Rect box, double t)
-        {
-            var (first, second, hero) = layer.Palette;
-            var colors = new LanternPainter.Colors(first, second, hero, SceneLayer.ColorFor("Ink", window), flower.Lantern!);
-            var middle = new Point(box.X + box.Width / 2, box.Y + box.Height / 2);
-            if (icon == null) lanterns.Sign(canvas, box, lantern, new(pose), colors);
-            else if (t < .5) lanterns.Draw(canvas, middle, box.Width / 2, lantern.Icon(icon, FlightMotion.MenuMorph(t), pose, size), colors, 1 - (1 - pose.Light) * t * 2, 1 - FlightMotion.MenuMorph(t));
-            else lanterns.Land(canvas, box, lantern, pose, colors, RaySignShape.Smooth(t * 2 - 1), size);
-        }
     }
 
     private static FlightBox Box(Rect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);

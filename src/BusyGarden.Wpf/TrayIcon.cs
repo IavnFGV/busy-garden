@@ -17,7 +17,7 @@ public sealed class TrayIcon : IDisposable
     private readonly uint taskbarCreated = RegisterWindowMessage("TaskbarCreated");
     private DrawIcon draw;
     private string tip;
-    private ILanternStage? stage;
+    private IFlowerStage? stage;
     private IntPtr icon;
     private readonly TrayClicks clicks = new(GetDoubleClickTime());
     private bool disposed;
@@ -52,11 +52,11 @@ public sealed class TrayIcon : IDisposable
         else Tell();
     }
 
-    /// <summary>A lantern shows here what it shows in the windows. While it moves, the icon is drawn again and again; at rest it costs nothing.</summary>
-    public void Follow(Flower flower, ILanternStage stage)
+    /// <summary>A lantern or an eye shows here what it shows in the windows. While it moves, the icon is drawn again and again; at rest it costs nothing.</summary>
+    public void Follow(Flower flower, IFlowerStage stage)
     {
         if (this.stage != null) this.stage.Changed -= StageChanged;
-        (this.stage, draw) = (stage, LanternPainter.Icon(flower, () => stage.At(Animations.Now).Pose));
+        (this.stage, draw) = (stage, LiveSign.Tray(flower, stage));
         stage.Changed += StageChanged;
         StageChanged();
     }

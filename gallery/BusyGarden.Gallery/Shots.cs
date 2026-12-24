@@ -10,6 +10,7 @@ using BusyGarden.Motion.Data;
 using BusyGarden.Support;
 using BusyGarden.Wpf;
 using BusyGarden.Wpf.Pages;
+using Colors = BusyGarden.Motion.Data.Colors;
 
 namespace BusyGarden.Gallery;
 
@@ -24,10 +25,15 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Dark })
         {
             theme.Choose(choice);
-            foreach (var flower in Flower.All.Where(flower => FlowerLife.Of(flower).SignTurns.Count > 0))
+            foreach (var flower in Flower.All.Where(flower => flower.Eye == null && FlowerLife.Of(flower).SignTurns.Count > 0))
                 Card(new TurnSheet(flower, choice == ThemeChoice.Dark), $"{flower.Id}-turns-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
             foreach (var flower in Flower.All.Where(flower => flower.Lantern != null))
                 Card(new LanternSheet(flower).Paint(), $"{flower.Id}-frames-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
+            foreach (var flower in Flower.All.Where(flower => flower.Eye != null))
+            {
+                Card(new EyeSheet(flower).Paint(), $"{flower.Id}-frames-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
+                Card(new TraySheet(flower, choice == ThemeChoice.Dark), $"{flower.Id}-clock-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
+            }
         }
         if (part == "frames") return;
         Animations.User = false;
@@ -60,6 +66,25 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
             await Settle();
             Save(window, $"{names[i]}-{name}");
         }
+
+        foreach (var page in window.FlowerPages.Where(page => page.ShowBoard != null))
+        {
+            window.Section = names.Length - Flower.All.Count + window.FlowerPages.ToList().IndexOf(page);
+            await Settle();
+            page.ShowBoard!();
+            await Settle();
+            Save(window, $"{RayView.GetFlower(page)!.Id}-board-{name}");
+            // As in the program of this flower.
+            var flower = RayView.GetFlower(page)!;
+            RayView.SetFlower(window.UpdateScreen, flower);
+            var colors = Theme.Colors(Colors.Current.Pair(flower.Pair ?? flower.Id), theme.Dark, flower);
+            window.UpdateScreen.Resources.MergedDictionaries.Add(colors);
+            window.Section = 2;
+            await Settle();
+            Save(window, $"{flower.Id}-update-{name}");
+            window.UpdateScreen.Resources.MergedDictionaries.Remove(colors);
+        }
+        window.UpdateScreen.ClearValue(RayView.FlowerProperty);
 
         window.Section = 0;
         await Settle();

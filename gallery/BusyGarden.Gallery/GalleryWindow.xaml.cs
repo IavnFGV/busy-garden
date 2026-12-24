@@ -46,6 +46,8 @@ public partial class GalleryWindow : BusyGardenWindow
 
     internal int Section { get => Sections.SelectedIndex; set => Sections.SelectedIndex = value; }
 
+    internal IEnumerable<FlowerPage> FlowerPages => Pages.Children.OfType<FlowerPage>();
+
     private void Select(object sender, SelectionChangedEventArgs e)
     {
         if (e.Source != Sections) return;

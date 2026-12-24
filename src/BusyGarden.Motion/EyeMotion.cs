@@ -3,13 +3,9 @@ using BusyGarden.Motion.Data;
 namespace BusyGarden.Motion;
 
 /// <summary>The eye of a program shows its work. Every sign with it shows the same.</summary>
-public interface IEyeStage
+public interface IEyeStage : IFlowerStage
 {
     EyePose At(double now);
-    bool Moving(double now);
-
-    /// <summary>Something has begun: the signs start to ask for frames.</summary>
-    event Action? Changed;
 }
 
 /// <summary>An icon under the mouse becomes the flower by the same table IH as in any other: it looks to the sides, blinks and comes back.</summary>

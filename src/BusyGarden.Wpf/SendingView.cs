@@ -43,10 +43,9 @@ public sealed class SendingView : RayView
         var shake = hero.State == "вздрагивает" ? MotionEase.At("shake", hero.Progress(now)) * .07 : 0;
         var middle = new Point(ActualWidth / 2 + (shake + 1.6 * pose.Fly) * size, ActualHeight / 2 - 1.2 * pose.Fly * size);
         canvas.PushOpacity(1 - pose.Fly);
-        if (Lantern.Of(flower) is { } lantern && lantern.Knows(Envelope))
-            Lanterns.Draw(canvas, middle, size / 2, lantern.Icon(Envelope, open, LanternPose.Lit, size), LanternColors, 1, pose.Fold);
-        else
-            Painter.Draw(canvas, new Rect(middle.X - size / 2, middle.Y - size / 2, size, size), MenuIconMorph.Frame(flower, Envelope, open), Palette, ColorOf(InkBrush), thinnest: 1.5);
+        var box = new Rect(middle.X - size / 2, middle.Y - size / 2, size, size);
+        if (Live?.Unfold(canvas, box, Envelope, open, Look) != true)
+            Painter.Draw(canvas, box, MenuIconMorph.Frame(flower, Envelope, open), Palette, ColorOf(InkBrush), thinnest: 1.5);
         canvas.Pop();
     }
 }

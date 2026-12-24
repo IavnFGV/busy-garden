@@ -17,11 +17,11 @@ public abstract class RayView : FrameworkElement
     private static readonly DependencyProperty HeroBrush = ColorProperty("HeroBrush");
     protected static readonly DependencyProperty InkBrush = ColorProperty("InkBrush");
     protected readonly RayPainter Painter = new();
-    private LanternPainter? lanterns;
+    private LiveSign? live;
 
-    /// <summary>For a flower that is a lantern; the others are drawn by Painter.</summary>
-    private protected LanternPainter Lanterns => lanterns ??= new();
-    private protected LanternPainter.Colors LanternColors => new(ColorOf(FirstBrush), ColorOf(SecondBrush), ColorOf(HeroBrush), ColorOf(InkBrush), Flower!.Lantern!);
+    /// <summary>For a flower that is a lantern or an eye; the others are drawn by Painter.</summary>
+    private protected LiveSign? Live => ReferenceEquals(live?.Flower, Flower) ? live : live = LiveSign.Of(Flower);
+    private protected LiveSign.Look Look => LiveSign.Look.Of(Palette, ColorOf(InkBrush));
 
     public static readonly DependencyProperty FlowerProperty = DependencyProperty.RegisterAttached(nameof(Flower), typeof(Flower),
         typeof(RayView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits, Changed));

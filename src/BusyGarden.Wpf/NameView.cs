@@ -53,9 +53,9 @@ public class NameView : RayView
     protected virtual void DrawSign(DrawingContext canvas, Rect box)
     {
         if (Flower is not { } flower) return;
-        if (Lantern.Of(flower) is { } lantern)
+        if (Live is { } live)
         {
-            Lanterns.Sign(canvas, box, lantern, new(LanternPose.Lit), LanternColors);
+            live.Sign(canvas, box, Look);
             return;
         }
         box.Inflate(-box.Width * .12, -box.Height * .12); // Place for the stem, the same as in FlowerSign.

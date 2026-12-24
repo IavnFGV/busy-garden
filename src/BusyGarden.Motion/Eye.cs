@@ -82,7 +82,7 @@ public sealed class Eye
     /// <param name="size">The side of the square it is drawn in, in units of the window: a small one has fewer and thicker lines.</param>
     public EyePicture Draw(EyePose pose, double size)
     {
-        var at = spec.Sizes.FirstOrDefault(own => size <= own.UpTo) ?? spec.Sizes[^1];
+        var at = At(size);
         var (look, width) = (See(at, pose), at.Width / flower.Box!.Radius);
         if (at.Drawing == EyeDrawing.Rim) width = Math.Max(width, Pen(at, size));
         return new()
@@ -96,6 +96,24 @@ public sealed class Eye
             },
         };
     }
+
+    /// <summary>The way from the flower an icon has opened into, at 0, to the one of this size, at 1.</summary>
+    public EyePicture Land(EyePose pose, double progress, double size)
+    {
+        var (to, look, p) = (Draw(pose, size), See(middle, pose), Math.Clamp(progress, 0, 1));
+        var scale = to.Reach / middle.Reach;
+        EyeDisc Own(EyeDisc disc) => new(disc.X * scale, disc.Y * scale, disc.Radius * scale);
+        var lid = look.Lid.Zip(to.Lid.Points, (a, b) => Mix((a.X * scale, a.Y * scale), b, p)).ToArray();
+        var thin = Math.Max(middle.Width / flower.Box!.Radius, Pen(middle, size)) * scale;
+        return to with
+        {
+            // The veins come at once: the edge of the petals has no place for them on the way.
+            Lines = [.. to.Lines.Select(line => line with { Width = At(size).Drawing == EyeDrawing.Veins ? line.Width : Mix(thin, line.Width, p) })],
+            Gold = to.Gold with { Spot = Mix(Own(look.Spot), to.Gold.Spot, p) }, Pupil = Mix(Own(look.Pupil), to.Pupil, p), Lid = new(lid, Mix(thin, to.Lid.Width, p)), Veil = Veil(lid, 0),
+        };
+    }
+
+    private EyeSize At(double size) => spec.Sizes.FirstOrDefault(own => size <= own.UpTo) ?? spec.Sizes[^1];
 
     internal Look Rest(EyePose pose) => See(middle, pose);
 
