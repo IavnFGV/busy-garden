@@ -53,6 +53,15 @@ class Patrol(unittest.TestCase):
             self.assertEqual(patrol.judged('Вот.\n```json\n' + json.dumps(said) + '\n```', folder), said[:1])
             with self.assertRaises(ValueError): patrol.judged('Не знаю', folder)
 
+    def test_model_is_told_what_was_declined(self):
+        rows = [('net-told', patrol.conform.NO, 'нет', 'Сказано')]
+        said = patrol.task('.', rows, [], [one('feedback-journal', 'b.cs', why='Там готовые фразы')])
+        self.assertIn('- feedback-journal, b.cs: Там готовые фразы', said)
+        for program in json.loads((patrol.conform.GARDEN / 'docs/family.json').read_text('utf-8')):
+            for no in program.get('declined', []):
+                self.assertIn(no['rule'], {name for name, *_ in patrol.conform.rules()})
+                self.assertTrue(no['where'] and no['why'])
+
     def test_same_code_is_not_read_twice_and_a_refusal_keeps_the_old(self):
         with tempfile.TemporaryDirectory() as folder:
             reader = mock.Mock(return_value=[one('net-told')])
