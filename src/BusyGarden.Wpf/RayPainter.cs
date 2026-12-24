@@ -58,12 +58,23 @@ public sealed class RayPainter
             var along = new Vector(Math.Cos(ray.Angle), Math.Sin(ray.Angle));
             var across = new Vector(-along.Y, along.X);
             Point At(double a, double b) => new Point(ray.X, ray.Y) + along * a + across * b;
-            var line = new StreamGeometry();
+            // A wedge or a fan is a filled shape. An open one may be as thin as many rays, or its wedges would run together.
+            var shaped = RayShape.Needed(ray);
+            var line = new StreamGeometry { FillRule = FillRule.Nonzero };
             using (var path = line.Open())
             {
-                path.BeginFigure(At(-ray.Half, 0), false, false);
-                if (ray.Across != 0 || ray.Along != 0) path.PolyLineTo([At(ray.Along, ray.Across), At(ray.Half, 0)], true, true);
-                else path.QuadraticBezierTo(At(0, 2 * ray.Bend), At(ray.Half, 0), true, false);
+                if (shaped)
+                    foreach (var figure in RayShape.Of(ray, (thinnest + (Fine - thinnest) * (ray.Hero ? Math.Abs(ray.Fan) : still == null ? 1 : Math.Clamp(ray.Fill, 0, 1))) / scale))
+                    {
+                        path.BeginFigure(new Point(figure[0].X, figure[0].Y), true, true);
+                        path.PolyLineTo([.. figure.Skip(1).Select(p => new Point(p.X, p.Y))], false, false);
+                    }
+                else
+                {
+                    path.BeginFigure(At(-ray.Half, 0), false, false);
+                    if (ray.Across != 0 || ray.Along != 0) path.PolyLineTo([At(ray.Along, ray.Across), At(ray.Half, 0)], true, true);
+                    else path.QuadraticBezierTo(At(0, 2 * ray.Bend), At(ray.Half, 0), true, false);
+                }
             }
             line.Freeze();
             var fill = still == null ? 1 : Math.Clamp(ray.Fill, 0, 1);
@@ -90,14 +101,15 @@ public sealed class RayPainter
             void Line(Pen pen, double share)
             {
                 if (share < 1) canvas.PushOpacity(share);
-                canvas.DrawGeometry(null, pen, line);
+                canvas.DrawGeometry(shaped ? pen.Brush : null, shaped ? null : pen, line);
                 if (share < 1) canvas.Pop();
             }
         }
     }
 
     /// <summary>In a small box many rays of a whole unit would run together into a spot.</summary>
-    public static double Finest(int rays) => rays > RayIcon.BodyCount + 1 ? .45 : 1;
+    public static double Finest(int rays) => rays > RayIcon.BodyCount + 1 ? Fine : 1;
+    private const double Fine = .45;
 
     private Pen RainbowPen(RayStroke ray, double width)
     {

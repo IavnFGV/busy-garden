@@ -5,12 +5,14 @@ namespace BusyGarden.Motion;
 /// <param name="Rainbow">How much of the color comes from the rainbow of the family instead of the colors of the program.</param>
 /// <param name="Hue">The place in the rainbow, it goes round.</param>
 /// <param name="Along">The corner of a hero, as of a tick, from the middle of the ray along it; Across is to the side. Both 0: no corner.</param>
+/// <param name="Taper">How much wider the end is than the start.</param>
+/// <param name="Fan">How far the ray is open into its Blades, see RayShape. Below zero they are turned over.</param>
 public readonly record struct RayStroke(double X, double Y, double Angle, double Half, double Width,
     double Bend = 0, RayPart Part = RayPart.Petal, bool Hero = false, double Opacity = 1, double Fill = 1, double Rainbow = 0, double Hue = 0,
-    double Along = 0, double Across = 0)
+    double Along = 0, double Across = 0, double Taper = 0, double Fan = 0, DataRay[]? Blades = null)
 {
-    public RayStroke(DataRay ray) : this(ray.X, ray.Y, ray.Angle, ray.Half, ray.Width, ray.Bend, ray.Part, ray.Hero, Along: ray.Along, Across: ray.Across) { }
-    public DataRay Ray => new(X, Y, Angle, Half, Width, Bend, Part, Hero, Along, Across);
+    public RayStroke(DataRay ray) : this(ray.X, ray.Y, ray.Angle, ray.Half, ray.Width, ray.Bend, ray.Part, ray.Hero, Along: ray.Along, Across: ray.Across, Taper: ray.Taper, Fan: ray.Fan, Blades: ray.Blades) { }
+    public DataRay Ray => new(X, Y, Angle, Half, Width, Bend, Part, Hero, Along, Across, Taper, Fan, Blades);
 }
 
 public static class MotionEase
@@ -39,8 +41,9 @@ public static class RaySignShape
     public static RayStroke[] Of(Flower flower, int count, FlowerPose pose) => flower.Rays(count, pose).Select(ray => new RayStroke(ray)).ToArray();
     public static RayStroke[] Icon(Flower flower, int size, int count)
     {
-        var icon = flower.Icons.FirstOrDefault(item => size <= item.UpTo) ?? flower.Icons[^1];
         var home = Of(flower, count);
+        if (flower.OwnAt(size)) return home;
+        var icon = flower.Icons.FirstOrDefault(item => size <= item.UpTo) ?? flower.Icons[^1];
         var rays = RayLines.Cut(icon.Lines, icon.Box, icon.Width, count + 1).Select(ray => new RayStroke(ray)).ToArray();
         if (flower.Ring is null) return RayPairs.Order(home, rays);
         var hero = Array.FindIndex(rays, ray => ray.Hero);
@@ -69,7 +72,8 @@ public static class RaySignShape
             X = Mix(source.X, to.X, p), Y = Mix(source.Y, to.Y, p), Angle = source.Angle + turn * p,
             Half = Mix(source.Half, to.Half, p), Width = Mix(source.Width, to.Width, p),
             Bend = Mix(source.Bend, side * to.Bend, p), Along = Mix(source.Along, side * to.Along, p), Across = Mix(source.Across, side * to.Across, p), Opacity = Mix(source.Opacity, to.Opacity, p), Fill = Mix(source.Fill, to.Fill, p),
-            Rainbow = Mix(source.Rainbow, to.Rainbow, p), Hue = to.Rainbow > 0 ? to.Hue : source.Hue
+            Rainbow = Mix(source.Rainbow, to.Rainbow, p), Hue = to.Rainbow > 0 ? to.Hue : source.Hue,
+            Taper = Mix(source.Taper, side * to.Taper, p), Fan = Mix(source.Fan, side * to.Fan, p), Blades = to.Blades ?? source.Blades
         };
     }
 

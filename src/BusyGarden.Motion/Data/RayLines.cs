@@ -6,9 +6,11 @@ public enum RayPart { Petal, Stem }
 /// One ray in radiuses of the drawing, its center at 0,0, y down. Angle is the direction of the ray itself, Half its half length.
 /// Bend is how far the middle of the ray stands off its chord, along (-sin Angle, cos Angle); a straight ray has 0.
 /// Along and Across are the corner of a hero that has one, as of a tick, counted from the middle of the chord the same way.
+/// Taper is how much wider the ray is at its end than at its start, Width is then the one in the middle.
+/// Fan above zero says the ray is drawn as its Blades, told in its half lengths; at 1 the fan is open, at 0 it is closed into the ray itself.
 /// </summary>
 public readonly record struct DataRay(double X, double Y, double Angle, double Half, double Width, double Bend, RayPart Part, bool Hero,
-    double Along = 0, double Across = 0);
+    double Along = 0, double Across = 0, double Taper = 0, double Fan = 0, DataRay[]? Blades = null);
 
 /// <summary>Where the numbers of a drawing lie: the point that is 0,0 and the length that is 1.</summary>
 public sealed record RayBox

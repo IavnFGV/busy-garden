@@ -14,7 +14,7 @@ public static class RayUnroll
         raw = policy?.Allows(RayRole.Morph) == false ? 1 : Math.Clamp(raw, 0, 1);
         var home = RaySignShape.Of(flower, place.Count);
         RayStroke Scale(RayStroke r) => r with { X = place.X + r.X * radius, Y = place.Cy + r.Y * radius,
-            Half = r.Half * radius, Width = r.Width * radius, Bend = r.Bend * radius };
+            Half = r.Half * radius, Width = r.Width * radius, Bend = r.Bend * radius, Taper = r.Taper * radius };
         var slots = Enumerable.Range(0, place.Count).Select(i => (i + .5) / place.Count).ToArray();
         var rays = slots.Select((u, i) =>
         {
@@ -26,7 +26,7 @@ public static class RayUnroll
             };
             var h = height(u);
             var dest = home[i] with { X = place.Start + place.Span * u, Y = place.Y - h, Angle = Math.PI / 2,
-                Half = h, Width = place.Thin, Bend = 0 };
+                Half = h, Width = place.Thin, Bend = 0, Taper = 0 };
             var source = Scale(home[i]);
             var ray = RaySignShape.Blend(source, dest, p);
             if (p <= 0 || p >= 1) return ray;
@@ -48,7 +48,7 @@ public static class RayUnroll
             };
         }).ToArray();
         var stem = RaySignShape.Blend(Scale(home[^1]), home[^1] with { X = place.Knob ?? place.Start,
-            Y = place.Y + 16.5, Angle = Math.PI / 2, Half = 3.5, Width = 4, Bend = 0 }, MotionEase.At("morph", raw));
+            Y = place.Y + 16.5, Angle = Math.PI / 2, Half = 3.5, Width = 4, Bend = 0, Taper = 0, Fan = 0 }, MotionEase.At("morph", raw));
         return new(rays, slots, stem, raw);
     }
 }
