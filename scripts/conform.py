@@ -178,6 +178,17 @@ def tray_open(p):
     return need(p.find(r'\.OpenAsked \+='), 'двойной щелчок не подключён: OpenAsked')
 
 
+def tray_flight(p):
+    """A window that is only hidden by the cross has to fly. Whether every other window does, is seen in the code."""
+    hidden = {n: text for n, text in p.code.items() if 'WindowFrame.Follow(' in text and re.search(r'\bOnClosing\(|\bClosing \+=', text) and re.search(r'\bHide\b', text) and not re.search(r'\w*Flight\.\w+\(', text)}
+    bad = p.find(r'\bWindowFrame\.Follow\(', hidden)
+    if bad: return NO, 'окно прячется без полёта к часам, нужен FrameFlight: ' + some(bad)
+    own = p.find(r'\b(?!Window|Frame)\w+Flight\.\w+\(')
+    if own: return LOOK, 'свой полёт вместо общего, сравнить: ' + some(own, 3)
+    flies = p.find(r'\.OpenFrom\(|\b(?:Window|Frame)Flight\.Open\(')
+    return (LOOK, f'полёт есть: {some(flies, 3)}; проверить остальные окна, которые открывают от часов') if flies else (NO, 'окна открываются без полёта: нет OpenFrom и FrameFlight')
+
+
 def update_daily(p):
     place = p.find(r'\bUpdateSchedule\b')
     if place: return need(p.find(r'\.Start\(\)') and place, 'UpdateSchedule есть, но Start не вызван')
@@ -226,7 +237,7 @@ CHECKS = {
     'look-names': look_names, 'look-no-emoji': lambda p: free(p.find(EMOJI.pattern), 'эмодзи'),
     'words-service': words_service, 'words-languages': words_languages, 'motion-spec': motion_spec,
     'motion-times': lambda p: free(p.find(r'new (?:Double|Color|Thickness)Animation\b|Duration="0:'), 'своё движение, проверить время', LOOK),
-    'tray-open': tray_open,
+    'tray-open': tray_open, 'tray-flight': tray_flight,
     'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
     'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
