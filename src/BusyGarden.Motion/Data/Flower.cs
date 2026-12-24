@@ -73,7 +73,7 @@ public sealed record Flower
     /// <summary>The first colors of the program from data/colors.json, if their name is not the name of the flower. The user may take any others.</summary>
     public string? Pair { get; init; }
 
-    /// <summary>"stem", or "lines" when a line says it itself.</summary>
+    /// <summary>"stem", "lines" when a line says it itself, or "fan" for a petal of the fan.</summary>
     public required string Hero { get; init; }
 
     /// <summary>Without it the hero has the color of the rays.</summary>
@@ -88,6 +88,9 @@ public sealed record Flower
     public FlowerPetal[]? Petals { get; init; }
     public FlowerStep[]? Steps { get; init; }
 
+    /// <summary>Petals of wedges. It has no stem: the last ray is the petal that is the hero. Lines then are what stands in the middle.</summary>
+    public FlowerFan? Fan { get; init; }
+
     /// <summary>How many rays the flower and an icon that turns into it have. More than the common 48 draw an icon with solid lines.</summary>
     public int IconRays { get; init; } = RayIcon.BodyCount;
     public FlowerOpening? Opens { get; init; }
@@ -96,7 +99,7 @@ public sealed record Flower
 
     /// <summary>It has two heroes, an eye and its lid, see Eye. The hero among the rays is then the eye and the stem its pupil, for the places that draw any flower with rays.</summary>
     public FlowerEye? Eye { get; init; }
-    public required FlowerStem Stem { get; init; }
+    public FlowerStem? Stem { get; init; }
     public required FlowerIcon[] Icons { get; init; }
 
     public static Flower Get(string id) => All.FirstOrDefault(flower => flower.Id == id)
@@ -105,7 +108,8 @@ public sealed record Flower
     public static Flower Parse(string name, string json) => Check(name, DataFiles.Parse<Flower>(name, json));
 
     /// <summary>How many rays a flower of this size has, without the stem: a big one has more veins.</summary>
-    public int RaysFor(double size) => Steps == null ? RayIcon.BodyCount : (Steps.FirstOrDefault(step => size <= step.UpTo) ?? Steps[^1]).Rays;
+    public int RaysFor(double size) => Fan is { } fan ? (fan.Steps.FirstOrDefault(step => size <= step.UpTo) ?? fan.Steps[^1]).Rays
+        : Steps == null ? RayIcon.BodyCount : (Steps.FirstOrDefault(step => size <= step.UpTo) ?? Steps[^1]).Rays;
 
     /// <summary>It has a bud and opens out of it.</summary>
     public bool HasBud => Petals != null;
@@ -116,6 +120,7 @@ public sealed record Flower
     /// <summary>The same rays in another pose. A flower without a bud has only one.</summary>
     public DataRay[] Rays(int count, FlowerPose pose)
     {
+        if (Fan != null) return FanDrawing.Of(this, count);
         var petals = Petals != null ? PetalDrawing.Of(this, count).Rays(pose)
             : Ring is { } ring ? Around(ring, count) : RayLines.Cut(Lines!, Box!, Width!.Value, count);
         return [.. petals, StemRay()];
@@ -124,11 +129,15 @@ public sealed record Flower
     /// <summary>For every ray but the stem: -1 and 1 for the left and the right side petal, otherwise 0.</summary>
     public IReadOnlyList<int> Sides(int count) => Petals != null ? PetalDrawing.Of(this, count).Sides : new int[count];
 
+    /// <summary>A flower with a fan has its own drawing for every size, so its icons are only for the smallest ones.</summary>
+    internal bool OwnAt(double size) => Fan != null && size > Icons[^1].UpTo;
+
     /// <summary>The drawing for a small size, in halves of the icon: its edges are at -1 and 1.</summary>
     public DataRay[] Icon(int size) => Icon(size, FlowerPose.Rest);
 
     public DataRay[] Icon(int size, FlowerPose pose)
     {
+        if (OwnAt(size)) return Rays(RaysFor(size), pose);
         var icon = Icons.FirstOrDefault(item => size <= item.UpTo) ?? Icons[^1];
         return icon.Opens != null && pose != FlowerPose.Rest ? PetalDrawing.Of(icon).Rays(pose) : RayLines.Whole(icon.Lines, icon.Box, icon.Width);
     }
@@ -143,8 +152,8 @@ public sealed record Flower
         void Plain(RayLine line) => Need(!line.Corner && line.Width is null, "corner у линии бывает только в значках, width – ещё у героя мелкого рисунка");
 
         Need(!string.IsNullOrWhiteSpace(flower.Name) && !string.IsNullOrWhiteSpace(flower.English), "нужны оба имени: name и english");
-        Need(flower.Hero is "stem" or "lines", "hero: «stem» или «lines»");
-        Need(flower.Ring is null != (flower.Lines is null && flower.Petals is null), "нужно либо ring, либо lines или petals");
+        Need(flower.Hero is "stem" or "lines" or "fan", "hero: «stem», «lines» или «fan»");
+        Need(flower.Ring is null != (flower.Lines is null && flower.Petals is null && flower.Fan is null), "нужно либо ring, либо lines, petals или fan");
         Need(flower.Ring is null || flower.Ring is { Slots: > 0, Widths.Length: > 0 } && flower.Ring.Widths.All(pair => pair.Length == 2), "ring: неверные slots или widths");
         Need(flower.Box is null || IsBox(flower.Box), "box: нужны center [x, y] и radius больше нуля");
         Need(flower.Lines is null || flower.Box is not null && flower.Width > 0, "к lines нужны box и width");
@@ -158,13 +167,19 @@ public sealed record Flower
         }
         Need(flower.IconRays >= RayIcon.BodyCount, "iconRays: не меньше 48");
         if (flower.Petals is null) Need(flower.Steps is null && flower.Opens is null, "steps и opens бывают только с petals");
-        Need(flower.Stem.Points is null
-            ? flower.Stem is { Turn: not null, From: not null, To: not null, Width: > 0 }
-            : flower.Box is not null && (flower.Stem.Width ?? flower.Width) > 0, "stem: нужны turn, from, to, width или points вместе с box и width");
-        if (flower.Stem.Points is { } stem) Points(stem);
+        Need(flower.Stem is null == (flower.Fan is not null), "нужно одно из двух: stem или fan");
+        if (flower.Stem is { } stem)
+        {
+            Need(stem.Points is null
+                ? stem is { Turn: not null, From: not null, To: not null, Width: > 0 }
+                : flower.Box is not null && (stem.Width ?? flower.Width) > 0, "stem: нужны turn, from, to, width или points вместе с box и width");
+            if (stem.Points is { } points) Points(points);
+        }
         foreach (var line in flower.Lines ?? []) { Plain(line); Points(line.Points); if (line.Bud is { } bud) Points(bud); }
         Need((flower.Lines ?? []).Count(line => line.Hero) == (flower.Hero == "lines" ? 1 : 0), "hero не сходится с линиями: герой один");
 
+        Need(flower.Hero == "fan" == (flower.Fan is not null) && (flower.Fan is null || flower is { Petals: null, Lantern: null, Eye: null, Box: not null, Width: > 0 }), "к fan нужны hero «fan», box и width, без petals, lantern и eye");
+        flower.Fan?.Check(flower, Need);
         flower.Lantern?.Check(Need);
         flower.Eye?.Check(flower, Need);
         Need(flower.Lantern is null || flower is { Lines: not null, HeroColor: not null }, "к lantern нужны lines и heroColor");
@@ -196,7 +211,7 @@ public sealed record Flower
         }
     }
 
-    private DataRay StemRay() => Stem.Points is { } points
+    private DataRay StemRay() => Stem!.Points is { } points
         ? RayLines.Whole([new() { Points = points, Hero = Hero == "stem" }], Box!, Stem.Width ?? Width!.Value)[0] with { Part = RayPart.Stem }
         : Radial(Math.Tau * Stem.Turn!.Value, Stem.From!.Value, Stem.To!.Value, Stem.Width!.Value, RayPart.Stem, Hero == "stem");
 }

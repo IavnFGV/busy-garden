@@ -93,8 +93,33 @@
     return lines.flatMap((line, k) => Array.from({ length: cuts[k] }, (_, j) => ({ line, s: j / cuts[k], t: (j + 1) / cuts[k] }))).map(piece => [piece, posed(piece, f.opens, f.box, REST)])
       .sort(([, a], [, b]) => place(a) - place(b) || a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2).map(([piece]) => posed(piece, f.opens, f.box, pose));
   };
-  window.flowerCount = (f, size) => f.steps ? (f.steps.find(s => size <= s.upTo) ?? f.steps.at(-1)).rays : 48;
+  // Petals of wedges, the same as FlowerFan.cs. The petal that is the hero is one ray, its wedges are blades told in its half lengths.
+  const fanRays = (f, count) => {
+    const fan = f.fan, step = fan.steps.findLast(s => s.rays <= count) ?? fan.steps[0], length = step.to - step.from;
+    const wedge = (turn, k) => {
+      const side = 2 * k / (step.lines - 1) - 1, from = step.from + (k % 2 ? length * fan.late : 0), to = step.to - length * fan.short * Math.abs(side) ** fan.round;
+      return t => { const r = from + (to - from) * t, u = (r - step.from) / length, spread = (1 - u) ** 2 * fan.spread[0] + 2 * u * (1 - u) * fan.spread[1] + u * u * fan.spread[2], a = turn + side * spread;
+        return [Math.sin(a) * r, -Math.cos(a) * r, 2 * r * spread / (step.lines - 1) * fan.ink]; };
+    };
+    const plain = r => t => { const l = (2 * t - 1) * r.half, h = 4 * t * (1 - t) * r.bend; return [r.x + Math.cos(r.angle) * l - Math.sin(r.angle) * h, r.y + Math.sin(r.angle) * l + Math.cos(r.angle) * h, r.width]; };
+    const piece = (at, s, t) => { const [a, m, b] = [s, (s + t) / 2, t].map(at), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      return { x, y, angle, half: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, width: (a[2] + b[2]) / 2, bend: -(m[0] - x) * Math.sin(angle) + (m[1] - y) * Math.cos(angle), part: 'petal', hero: false, taper: b[2] - a[2] }; };
+    const each = Array.from({ length: step.lines }, (_, k) => k), turn = i => TAU * i / fan.petals;
+    const lines = [...Array.from({ length: fan.petals }, (_, i) => i).filter(i => i !== fan.hero).flatMap(i => each.map(k => wedge(turn(i), k))), ...unfold(f.lines ?? [], f.box, f.width).map(c => plain(ray(c)))];
+    const cuts = lines.map(() => 1), long = lines.map(at => { const [a, b] = [at(0), at(1)]; return Math.hypot(b[0] - a[0], b[1] - a[1]); });
+    for (let spare = count - lines.length; spare > 0; spare--) {
+      let best = 0;
+      for (let k = 1; k < cuts.length; k++) if (long[k] / cuts[k] > long[best] / cuts[best] + 1e-9) best = k;
+      cuts[best]++;
+    }
+    const petals = lines.flatMap((at, k) => Array.from({ length: cuts[k] }, (_, j) => piece(at, j / cuts[k], (j + 1) / cuts[k]))).sort((a, b) => place(a) - place(b) || a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2);
+    const a = turn(fan.hero), middle = (step.from + step.to) / 2, half = length / 2;
+    const blades = each.map(k => wedge(Math.PI / 2, k)).map(at => piece(t => { const [x, y, w] = at(t); return [(x - middle) / half, y / half, w / half]; }, 0, 1));
+    return [...petals, { x: Math.sin(a) * middle, y: -Math.cos(a) * middle, angle: a - Math.PI / 2, half, width: blades[Math.floor(step.lines / 2)].width * half, bend: 0, part: 'stem', hero: true, taper: 0, fan: 1, blades }];
+  };
+  window.flowerCount = (f, size) => f.fan ? (f.fan.steps.find(s => size <= s.upTo) ?? f.fan.steps.at(-1)).rays : f.steps ? (f.steps.find(s => size <= s.upTo) ?? f.steps.at(-1)).rays : 48;
   window.flowerRays = (f, count, pose = REST) => {
+    if (f.fan) return fanRays(f, count);
     const g = f.ring, s = f.stem, hero = f.hero === 'stem';
     const petals = g ? Array.from({ length: count }, (_, i) => {
       const a = TAU * g.turn + TAU * ((i + .5) / count - .5 / g.slots), crest = (.5 + .5 * Math.cos(g.crests * a)) ** g.crestPower;
@@ -102,7 +127,8 @@
     }) : f.petals ? petalRays(f, count, pose) : cutLines(f.lines, f.box, f.width, count);
     return [...petals, s.points ? ray(curve(s.points, f.box, s.width ?? f.width, hero), 'stem') : radial(TAU * s.turn, s.from, s.to, s.width, { part: 'stem', hero })];
   };
-  window.flowerIcon = (f, size, pose = REST) => { const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
+  // A flower with a fan has its own drawing for every size, so its icons are only for the smallest ones.
+  window.flowerIcon = (f, size, pose = REST) => { if (f.fan && size > f.icons.at(-1).upTo) return flowerRays(f, flowerCount(f, size)); const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
     if (i.opens && pose !== REST) return drawn(i.lines, i.box, () => i.width).map(line => posed({ line, s: 0, t: 1 }, i.opens, i.box, pose));
     return unfold(i.lines, i.box, i.width).map(c => ray(c)); };
   // The same as Icons.cs: the rays of an icon and its hero. The flower says how many: f.iconRays ?? 48.
@@ -132,12 +158,37 @@
     if (r.across) return `M${f(r.x - c * r.half)} ${f(r.y - s * r.half)}L${f(r.x + c * r.along - s * r.across)} ${f(r.y + s * r.along + c * r.across)} ${f(r.x + c * r.half)} ${f(r.y + s * r.half)}`;
     return `M${f(r.x - c * r.half)} ${f(r.y - s * r.half)}Q${f(r.x - 2 * r.bend * s)} ${f(r.y + 2 * r.bend * c)} ${f(r.x + c * r.half)} ${f(r.y + s * r.half)}`;
   };
+  // The outlines of a wedge or a fan, the same as RayShape.cs: all of them are one shape, filled where any of them is.
+  const ribbon = (way, angle) => {
+    const last = way.length - 1, to = i => { const a = way[Math.max(0, i - 1)], b = way[Math.min(last, i + 1)], x = b[0] - a[0], y = b[1] - a[1]; return Math.abs(x) + Math.abs(y) < 1e-12 ? angle : Math.atan2(y, x); };
+    const side = (i, turn) => [way[i][0] + Math.cos(to(i) + turn) * way[i][2] / 2, way[i][1] + Math.sin(to(i) + turn) * way[i][2] / 2], cap = (i, turn) => [1, 2, 3, 4, 5].map(j => side(i, Math.PI * j / 6 + turn));
+    return [...way.map((_, i) => side(i, -Math.PI / 2)), ...cap(last, -Math.PI / 2), ...way.map((_, i) => side(last - i, Math.PI / 2)), ...cap(0, Math.PI / 2)];
+  };
+  const ribbons = (r, least) => {
+    const c = Math.cos(r.angle), s = Math.sin(r.angle), at = (t, l, h) => [r.x + c * l - s * h, r.y + s * l + c * h, Math.max(least, r.width + (r.taper ?? 0) * (t - .5))];
+    if (r.along || r.across) { const m = at(.5, r.along ?? 0, r.across ?? 0); return [ribbon([at(0, -r.half, 0), m], r.angle), ribbon([m, at(1, r.half, 0)], r.angle)]; }
+    return [ribbon(Array.from({ length: 9 }, (_, i) => i / 8).map(t => at(t, (2 * t - 1) * r.half, 4 * t * (1 - t) * r.bend)), r.angle)];
+  };
+  window.rayShape = (r, least = 0) => {
+    if (!r.fan) return ribbons(r, least);
+    const open = Math.abs(r.fan), side = r.fan < 0 ? -1 : 1, k = r.half, c = Math.cos(r.angle), s = Math.sin(r.angle), mix = (line, own) => line + (own * k - line) * open;
+    return r.blades.flatMap(b => { const x = open * side * b.x * k, y = open * side * b.y * k;
+      return ribbons({ x: r.x + c * x - s * y, y: r.y + s * x + c * y, angle: r.angle + b.angle * open, half: mix(r.half, b.half), width: mix(r.width, b.width), bend: mix(r.bend, side * b.bend),
+        along: (r.along ?? 0) * (1 - open), across: (r.across ?? 0) * (1 - open), taper: mix(r.taper ?? 0, side * b.taper) }, least); });
+  };
+  // Any ray as SVG: a line of one width is a stroke, a wedge or a fan is a filled shape.
+  window.raySvg = (r, paint) => r.taper || r.fan ? `<path d="${rayShape(r).map(p => 'M' + p.map(q => q.map(v => v.toFixed(4)).join(' ')).join('L') + 'Z').join('')}" fill="${paint}"/>`
+    : `<path d="${rayPath(r)}" fill="none" stroke="${paint}" stroke-width="${r.width}" stroke-linecap="round"/>`;
   // A ray on its way. It has no head, so it turns a quarter at most; turned over, it bends to the other side.
   window.rayBlend = (a, b, p) => {
     const d = b.angle - a.angle, turn = ((d + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
     const side = Math.cos(d - turn) < 0 ? -1 : 1, mix = (u, v) => u + (v - u) * p, out = { ...b, angle: a.angle + turn * p, bend: mix(a.bend, side * b.bend) };
     for (const k of ['x', 'y', 'half', 'width']) out[k] = mix(a[k], b[k]);
     for (const k of ['along', 'across']) out[k] = mix(a[k] ?? 0, side * (b[k] ?? 0));
+    if (a.taper || b.taper || a.fan || b.fan) {
+      for (const k of ['taper', 'fan']) out[k] = mix(a[k] ?? 0, side * (b[k] ?? 0));
+      out.blades = b.blades ?? a.blades;
+    }
     return out;
   };
   // The same as Eye.cs: a flower with two heroes, a yellow eye and one lid over it. A pose is { open, x, y }: open 1 is the eye at rest, x and y from -1 to 1 are where it looks.

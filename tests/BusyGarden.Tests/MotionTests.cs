@@ -155,10 +155,31 @@ public sealed class MotionTests
         }
     }
 
+    // Flowers that have no life of their own yet. A flower that gets one leaves this list, a flower that loses it is a mistake.
+    private static readonly string[] Calm = ["forget-me-not"];
+
+    [Fact]
+    public void CalmFlowersStandStill()
+    {
+        Assert.Equal(Calm, Flower.All.Where(flower => flower.Lantern == null && FlowerLife.Of(flower).SignTurns.Count == 0).Select(flower => flower.Id));
+        foreach (var flower in Calm.Select(Flower.Get))
+        {
+            var home = RaySignShape.Of(flower, 48);
+            var motion = new HeaderBloomMotion(flower, 48, new RayMotion());
+            foreach (var over in new[] { true, false, true })
+            {
+                motion.Hover(over, 10);
+                Assert.False(motion.Moving(10.1));
+                Assert.Equal(home, motion.Frame(10.1));
+            }
+        }
+    }
+
     [Fact]
     public void NextVisitStartsWithTheNextTurn()
     {
-        foreach (var flower in Flower.All.Where(flower => flower.Lantern == null)) // A lantern has its own, see LanternTests.
+        // A lantern has its own, see LanternTests.
+        foreach (var flower in Flower.All.Where(flower => flower.Lantern == null && !Calm.Contains(flower.Id)))
         {
             var turns = FlowerLife.Of(flower).SignTurns;
             var motion = new HeaderBloomMotion(flower, 48, new RayMotion());
