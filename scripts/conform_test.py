@@ -7,9 +7,10 @@ import conform
 STORY = next(line.split('** ', 1)[1] for line in (conform.GARDEN / 'style/flowers.md').read_text('utf-8').splitlines() if line.startswith('**Ирис.**'))
 GOOD = {
     'src/App/App.csproj': '<Project><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF></Project>',
-    'src/App/App.cs': '''Theme.Attach(this, "iris"); tray = new TrayIcon(draw, Speech.Of("Ирис: исправляет (почти всё)", "Busy Iris"));
+    'src/App/App.cs': '''Theme.Attach(this, "iris"); tray = new TrayIcon(draw, Speech.Text("tray.name")); Speech.Load(typeof(App).Assembly);
 tray.OpenAsked += Open; var schedule = new UpdateSchedule(checker, () => on); schedule.Start(); // просто слова
 var a = new UpdateSource(app, checker) { Daily = () => on, DailyChosen = x => on = x };''',
+    'src/App/texts/ru.json': '{"tray.name": "Ирис: исправляет (почти всё)", "view.reset": "Вернуть как было"}', 'src/App/texts/en.json': '{"tray.name": "Busy Iris", "view.reset": "Reset"}',
     'README.md': f'# Ирис\n## Почему Ирис\n\n{STORY}\n\nИрис растёт в [Деловом саду](https://example.com).\n',
     'README.en.md': '# Busy Iris\n## Why Iris\n',
     '.github/workflows/ci.yml': 'on:\n  push:\n',
@@ -30,7 +31,7 @@ class Conform(unittest.TestCase):
 
     def test_good_program_passes(self):
         rows = self.check()
-        for name in ('garden-theme', 'garden-dotnet', 'readme-why', 'readme-languages', 'tray-open', 'update-daily', 'update-off', 'look-names', 'words-languages', 'release-ci'):
+        for name in ('garden-theme', 'garden-dotnet', 'readme-why', 'readme-languages', 'tray-open', 'update-daily', 'update-off', 'look-names', 'words-service', 'words-languages', 'settings-reset', 'release-ci'):
             self.assertEqual(rows[name][0], conform.OK, (name, rows[name]))
 
     def test_broken_places_are_named(self):
@@ -40,6 +41,15 @@ class Conform(unittest.TestCase):
         self.assertEqual(rows['words-languages'][0], conform.LOOK)
         self.assertIn('src/App/App.cs:3', rows['words-languages'][1])
         for name in ('tray-open', 'update-daily', 'update-off', 'readme-why', 'readme-languages'): self.assertEqual(rows[name][0], conform.NO, name)
+
+    def test_texts_live_in_dictionaries(self):
+        code = GOOD['src/App/App.cs']
+        rows = self.check(files={'src/App/App.cs': code + '\nSpeech.Of("Да", "Yes");'})
+        self.assertEqual(rows['words-service'], (conform.NO, 'фразы в коде, а не в словаре, мест 1: src/App/App.cs:4'))
+        self.assertIn('no.key', self.check(files={'src/App/App.cs': code + 'Speech.Text("no.key")'})['words-service'][1])
+        rows = self.check(files={'src/App/texts/en.json': '{"tray.name": "Busy Iris"}'})
+        self.assertEqual(rows['words-languages'], (conform.NO, 'только в одном словаре: view.reset'))
+        self.assertEqual(self.check(files={'src/App/texts/en.json': '{'})['words-service'][0], conform.NO)
 
     def test_exception_needs_reason_and_word_of_the_author(self):
         head = '| Правило | Почему | Разрешено |\n| --- | --- | --- |\n'
