@@ -4,5 +4,6 @@
   { "name": "Ирис", "repo": "IavnFGV/pocket-iris", "task": 12, "declined": [
     { "rule": "name-font", "where": "src/LayoutFixer/Screens/MainWindow.cs", "why": "Заголовок окна рисует общее BusyGardenWindow, он обычным Onest. Проверено 24.12.2026" } ] },
   { "name": "Физалис", "repo": "IavnFGV/LockBlock", "task": 3, "declined": [
-    { "rule": "words-languages", "where": "src/LockBlock/MainWindow.cs", "why": "«Русский» и English в выборе языка всегда на своём языке, так сказано в правиле. Проверено 24.12.2026" } ] }
+    { "rule": "words-languages", "where": "src/LockBlock/MainWindow.cs", "why": "«Русский» и English в выборе языка всегда на своём языке, так сказано в правиле. Проверено 24.12.2026" } ] },
+  { "name": "Очанка", "repo": "IavnFGV/busy-eyebright", "task": 3 }
 ]
