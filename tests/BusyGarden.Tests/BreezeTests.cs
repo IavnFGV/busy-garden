@@ -68,6 +68,34 @@ public class BreezeTests
     }
 
     [Fact]
+    public void HeldWindGoesOnAndThenSettles()
+    {
+        var wind = new Breeze();
+        double now = 5, largest = 0;
+        for (int i = 0; i < 180; i++)
+        {
+            now += Frame;
+            wind.Hold(.4, now);
+            wind.Advance(now);
+            if (i > 120) largest = Math.Max(largest, Math.Abs(wind.At(0, 0, 80)));
+        }
+        Assert.InRange(largest, .1, .4);
+        Assert.False(wind.Blowing(now + 1 + Frame));
+
+        var still = new Breeze(new RayMotion { User = false });
+        still.Hold(.4, now);
+        Assert.False(still.Blowing(now));
+    }
+
+    [Fact]
+    public void NothingBendsBeyondTheEdge()
+    {
+        var (wind, _, _) = Wave(900);
+        Assert.Equal(0, wind.At(80 * Breeze.Edge, 0, 80));
+        Assert.NotEqual(0, wind.At(80 * (Breeze.Edge - .1), 0, 80));
+    }
+
+    [Fact]
     public void CalmStopsAtOnce()
     {
         var (wind, _, now) = Wave(900);
