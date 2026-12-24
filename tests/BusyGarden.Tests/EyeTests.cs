@@ -68,6 +68,20 @@ public sealed class EyeTests
         Assert.True(doze[8].Y < doze[0].Y - .05);
     }
 
+    // Up to 20 points the lid dozes lower, open and closed stay the same, and it never jumps on the way.
+    [Theory]
+    [InlineData(16)]
+    [InlineData(20)]
+    public void SmallEyeDozesLower(int size)
+    {
+        double Lid(double open) { var eye = Drawn.Draw(new(open), size); return (eye.Lid.Points[8].Y - eye.Gold.Spot.Y) / eye.Gold.Spot.Radius; }
+        var small = Eyebright with { Eye = Eyebright.Eye! with { Sizes = [.. Eyebright.Eye.Sizes.Select(own => own with { Drowsy = null })] } };
+        foreach (var open in new[] { 0.0, 1 }) Assert.Equal(Eye.Of(small)!.Draw(new(open), size).Lid.Points, Drawn.Draw(new(open), size).Lid.Points);
+        Assert.True(Lid(Drawn.Drowsy.Open) > (Eye.Of(small)!.Draw(Drawn.Drowsy, size) is var common ? (common.Lid.Points[8].Y - common.Gold.Spot.Y) / common.Gold.Spot.Radius : 0) + .1);
+        for (var i = 0; i < 100; i++) Assert.InRange(Lid(i / 100.0) - Lid((i + 1) / 100.0), 0, .1);
+        Assert.NotEqual(Drawn.Draw(EyePose.Calm, 20).Lines.Count, Drawn.Draw(EyePose.Calm, 24).Lines.Count);
+    }
+
     [Fact]
     public void EyeIsSeenOnlyBelowTheLid()
     {

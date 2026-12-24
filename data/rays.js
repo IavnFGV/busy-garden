@@ -147,7 +147,8 @@
   const sampled = (q, n) => { const at = quad(q); return Array.from({ length: n + 1 }, (_, i) => at(i / n)); };
   const chop = (q, n) => { const p = sampled(q, n); return p.slice(1).map((b, i) => [p[i], b]); };
   const along = chain => Array.from({ length: STEPS + 1 }, (_, i) => { const t = i / STEPS * chain.length, k = Math.min(chain.length - 1, Math.floor(t)); return quad(chain[k])(t - k); });
-  const eyeShape = (f, at, { open, x, y }) => {
+  const eyeShape = (f, at, { open: lids, x, y }) => {
+    const all = f.eye.drowsy, low = at.drowsy ?? all, open = low === all ? lids : lids <= all ? lids * low / all : low + (lids - all) * (1 - low) / (1 - all);
     const k = 1 / f.box.radius, peak = blend(at.spot + 1, 3 - at.top, open), edge = 36 * open * (1 - open), more = at.spot - at.pupil - 3;
     const lid = sampled([[-at.half * k, (at.y + edge) * k], [0, (at.y + 2 * peak - edge) * k], [at.half * k, (at.y + edge) * k]], STEPS);
     return { spot: [x * 3 * k, (at.y + y * 3) * k, at.spot * k], pupil: [x * (3 + more) * k, (at.y + y * (3 + more * .8)) * k, at.pupil * k], lid };

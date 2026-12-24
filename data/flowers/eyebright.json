@@ -59,11 +59,13 @@
   "stem": { "points": [[99.95, 93], [100.05, 93]], "width": 20 },
   "icons": [
     {
-      "upTo": 16, "box": { "center": [8, 8], "radius": 8 }, "width": 1.35,
+      "upTo": 20, "box": { "center": [8, 8], "radius": 8 }, "width": 1.2,
       "lines": [
-        { "points": [[8, 2.4], [5, -2], [4.2, 4.2]], "mirror": true },
-        { "points": [[4.2, 4.2], [-3.4, 7.4], [4.8, 11.3]], "mirror": true },
-        { "points": [[4.8, 11.3], [3.5, 17.5], [8, 14.4]], "mirror": true },
+        { "points": [[8.0, 3.3], [7.41, -0.18], [3.59, 2.13]], "mirror": true },
+        { "points": [[3.59, 2.13], [0.21, 5.05], [3.34, 6.69]], "mirror": true },
+        { "points": [[3.34, 6.69], [-0.15, 6.17], [0.87, 10.52]], "mirror": true },
+        { "points": [[0.87, 10.52], [2.6, 14.63], [5.12, 12.16]], "mirror": true },
+        { "points": [[5.12, 12.16], [3.55, 15.32], [8.0, 15.7]], "mirror": true },
         { "points": [[7.99, 7.84], [8.01, 7.84]], "width": 5.4, "hero": true }
       ]
     },
@@ -88,7 +90,7 @@
     "pen": 1.6,
     "heroScale": 1.25,
     "sizes": [
-      { "upTo": 16, "drawing": "icon", "reach": 1, "y": -1.6, "spot": 27, "pupil": 11, "half": 35, "top": 28, "width": 12 },
+      { "upTo": 20, "drawing": "icon", "reach": 1, "y": 2, "spot": 31, "pupil": 11, "half": 36, "top": 34, "width": 12, "drowsy": 0.5 },
       { "upTo": 48, "drawing": "icon", "reach": 1, "y": -8, "spot": 24, "pupil": 10.5, "half": 33, "top": 24, "width": 10.4 },
       { "upTo": 100, "drawing": "rim", "reach": 1.16, "y": -10, "spot": 23, "pupil": 10, "half": 34, "top": 25, "width": 6 },
       { "upTo": 4096, "drawing": "veins", "reach": 1.2, "y": -10, "spot": 23, "pupil": 10, "half": 34, "top": 25, "width": 4 }
