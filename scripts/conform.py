@@ -33,6 +33,7 @@ class Program:
         away = {'bin', 'obj', '.git', 'node_modules', 'dist', 'runtime'}
         self.files = [n for n in names if not away & set(n.split('/')) and not (self.garden and (n + '/').startswith(self.garden + '/')) and (self.folder / n).is_file()]
         self.code = {n: self.read(n) for n in self.files if n.endswith(('.cs', '.xaml')) and not re.search(r'(^|/)[^/]*tests?[^/]*/', n, re.I)}
+        self.texts = {n: self.read(n) for n in self.files if re.search(r'(^|/)texts/[a-z]{2}\.json$', n)}
         self.projects = {n: self.read(n) for n in self.files if n.endswith('.csproj')}
         self.windows = any('<UseWPF>true' in text for text in self.projects.values())
         self.tray = bool(self.find(r'\bnew (TrayIcon|NotifyIcon)\b|\bShell_NotifyIcon'))
@@ -54,7 +55,16 @@ class Program:
                 if not text[start:match.start()].lstrip().startswith(('//', '<!--')): found.append(f'{name}:{line}')
         return list(dict.fromkeys(found))
 
-    def says(self, words): return bool(self.find(re.escape(words)))
+    def says(self, words): return bool(self.find(re.escape(words)) or self.find(re.escape(words), self.texts))
+
+    def dictionary(self, language):
+        """All keys of one language. A broken file is a broken rule, not a broken check."""
+        keys = {}
+        for name, text in self.texts.items():
+            if not name.endswith(f'texts/{language}.json'): continue
+            try: keys |= json.loads(text)
+            except ValueError: pass
+        return keys
 
 
 def some(places, count=6): return ', '.join(places[:count]) + (f' и ещё {len(places) - count}' if len(places) > count else '')
@@ -132,14 +142,26 @@ def look_names(p):
     return free(colours + letters, 'числом или мимо имён')
 
 
+def words_service(p):
+    ru, en = p.dictionary('ru'), p.dictionary('en')
+    if not ru or not en: return NO, 'нет словарей texts/ru.json и texts/en.json'
+    old = p.find(r'\bSpeech\.Of\(|\{w:Say ')
+    if old: return NO, f'фразы в коде, а не в словаре, мест {len(old)}: {some(old)}'
+    used = {key for text in p.code.values() for key in re.findall(r'\bSpeech\.Text\(\s*"([^"]+)"|\{w:Text ([\w.-]+)\}', text) for key in key if key}
+    lost = sorted(used - set(ru))
+    return (NO, 'ключей нет в словаре: ' + some(lost)) if lost else need(p.find(r'\bSpeech\.Load\('), 'словари не подключены: Speech.Load')
+
+
 def words_languages(p):
+    ru, en = p.dictionary('ru'), p.dictionary('en')
+    if set(ru) != set(en): return NO, 'только в одном словаре: ' + some(sorted(set(ru) ^ set(en)))
     alone = []
     for name, text in p.code.items():
         # A phrase stands inside the call, however many lines it takes.
         covered = [m.span() for m in re.finditer(r"Speech\.Of\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\{w:Say [^}]*\}|<!--.*?-->|^\s*//.*?$", text, re.S | re.M)]
         for match in re.finditer(r'"[^"\n]*[А-Яа-яЁё][^"\n]*"', text):
             if not any(a <= match.start() < b for a, b in covered): alone.append(f'{name}:{text.count(chr(10), 0, match.start()) + 1}')
-    return free(list(dict.fromkeys(alone)), 'русские слова без пары рядом', LOOK)
+    return free(list(dict.fromkeys(alone)), 'русские слова прямо в коде', LOOK)
 
 
 def motion_spec(p):
@@ -197,7 +219,7 @@ CHECKS = {
     'garden-version': garden_version, 'garden-no-copy': garden_no_copy, 'garden-dotnet': garden_dotnet, 'garden-theme': garden_theme,
     'name-approved': name_approved, 'readme-why': readme_why, 'readme-languages': readme_languages,
     'look-names': look_names, 'look-no-emoji': lambda p: free(p.find(EMOJI.pattern), 'эмодзи'),
-    'words-languages': words_languages, 'motion-spec': motion_spec,
+    'words-service': words_service, 'words-languages': words_languages, 'motion-spec': motion_spec,
     'motion-times': lambda p: free(p.find(r'new (?:Double|Color|Thickness)Animation\b|Duration="0:'), 'своё движение, проверить время', LOOK),
     'tray-open': tray_open,
     'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-daily': update_daily,
@@ -206,7 +228,7 @@ CHECKS = {
     'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key,
     'settings-same': settings_same,
     'settings-kept': lambda p: need(p.find('LocalApplicationData|LOCALAPPDATA'), 'не видно папки в %LOCALAPPDATA%'),
-    'settings-reset': lambda p: need(p.find('Вернуть как было'), 'нет «Вернуть как было»'),
+    'settings-reset': lambda p: need(p.says('Вернуть как было') and ['есть'], 'нет «Вернуть как было»'),
     'net-told': net_told, 'release-ci': release_ci, 'release-build': release_build,
     'release-installer': lambda p: need([n for n in p.files if n.endswith('.iss')], 'нет установщика'), 'release-licences': release_licences,
 }

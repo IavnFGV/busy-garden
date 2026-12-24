@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
 using BusyGarden.Motion.Data;
 using BusyGarden.Support;
 using BusyGarden.Wpf.Pages;
@@ -37,6 +39,35 @@ public sealed class LanguageTests
         }
         finally { Speech.Choose(LanguageChoice.Russian); }
     });
+
+    [Fact]
+    public void TextsComeFromDictionariesAndFollowTheLanguage() => Ui.Run(() =>
+    {
+        Texts.Load("""{ "test.check": "Проверить", "test.version": "Версия {0}, {1:0.0}" }""", """{ "test.check": "Check", "test.version": "Version {0}, {1:0.0}" }""");
+        var words = (TextBlock)XamlReader.Parse("""
+            <TextBlock xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:w="clr-namespace:BusyGarden.Wpf;assembly=BusyGarden.Wpf" Text="{w:Text test.check}"/>
+            """);
+        var changed = 0;
+        void Count() => changed++;
+        Speech.Changed += Count;
+        try
+        {
+            Assert.Equal("Проверить", words.Text);
+            Assert.Equal("Версия 2, 1,5", Speech.Text("test.version", 2, 1.5));
+            Speech.Choose(LanguageChoice.English);
+            Assert.Equal("Check", words.Text); // The same window, not a new one.
+            Assert.Equal("Version 2, 1.5", Speech.Text("test.version", 2, 1.5));
+            Assert.Equal(1, changed);
+            Assert.Equal("test.forgotten", Speech.Text("test.forgotten"));
+        }
+        finally { Speech.Changed -= Count; Speech.Choose(LanguageChoice.Russian); }
+    });
+
+    [Theory]
+    [InlineData("""{ "a": "Да", "b": "Нет" }""", """{ "a": "Yes" }""")]
+    [InlineData("""{ "a": "Записей: {0}" }""", """{ "a": "Records" }""")]
+    [InlineData("""{ "a": "Да" }""", """{ "a": "" }""")]
+    public void ForgottenTranslationIsRefused(string russian, string english) => Assert.Throws<FormatException>(() => Texts.Load(russian, english));
 
     private static AboutPage About(string name)
     {
