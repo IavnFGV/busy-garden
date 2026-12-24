@@ -107,10 +107,10 @@ public sealed class Feedback
         return string.Join("\n\n", zip.Entries.Select(entry =>
         {
             if (entry.FullName.StartsWith(Pictures, StringComparison.Ordinal))
-                return Tongue.Of($"{entry.FullName}\n(картинка, {Math.Max(1, entry.Length / 1000)} КБ)", $"{entry.FullName}\n(picture, {Math.Max(1, entry.Length / 1000)} KB)");
+                return Tongue.Text("garden.feedback.picture", entry.FullName, Math.Max(1, entry.Length / 1000));
             using var reader = new StreamReader(entry.Open());
             var text = reader.ReadToEnd().Trim();
-            return $"{entry.FullName}\n{(text == "" ? Tongue.Of("(пусто)", "(empty)") : text)}";
+            return $"{entry.FullName}\n{(text == "" ? Tongue.Text("garden.feedback.empty") : text)}";
         }));
     }
 
@@ -135,18 +135,18 @@ public sealed class Feedback
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         HttpResponseMessage response;
         try { response = await http.SendAsync(request); }
-        catch (TaskCanceledException) { throw new SendException(Tongue.Of("Сервер не ответил вовремя.", "The server did not answer in time.")); }
-        catch (HttpRequestException) { throw new SendException(Tongue.Of("Нет связи с сервером отзывов.", "Cannot reach the feedback server.")); }
+        catch (TaskCanceledException) { throw new SendException(Tongue.Text("garden.feedback.timeout")); }
+        catch (HttpRequestException) { throw new SendException(Tongue.Text("garden.feedback.no-connection")); }
         using (response)
             switch (response.StatusCode)
             {
                 case HttpStatusCode.OK or HttpStatusCode.Created: return; // OK means that this report is already there.
-                case HttpStatusCode.Unauthorized: throw new SendException(Tongue.Of("Сервер не принял ключ программы. Поможет обновление.", "The server did not accept the key of this program. An update will help."));
-                case HttpStatusCode.RequestEntityTooLarge: throw new SendException(Tongue.Of("Отчёт слишком большой.", "The report is too large."));
+                case HttpStatusCode.Unauthorized: throw new SendException(Tongue.Text("garden.feedback.key-refused"));
+                case HttpStatusCode.RequestEntityTooLarge: throw new SendException(Tongue.Text("garden.feedback.too-large"));
                 case HttpStatusCode.TooManyRequests:
-                    var wait = response.Headers.RetryAfter?.Delta is { } delay ? Tongue.Of($"через {Math.Max(1, Math.Ceiling(delay.TotalMinutes))} мин", $"in {Math.Max(1, Math.Ceiling(delay.TotalMinutes))} min") : Tongue.Of("позже", "later");
-                    throw new SendException(Tongue.Of($"Слишком много сообщений подряд. Попробуйте {wait}.", $"Too many messages in a row. Try again {wait}."));
-                default: throw new SendException(Tongue.Of($"Сервер отзывов ответил ошибкой (код {(int)response.StatusCode}).", $"The feedback server answered with an error (code {(int)response.StatusCode})."));
+                    var wait = response.Headers.RetryAfter?.Delta is { } delay ? Tongue.Text("garden.feedback.in-minutes", Math.Max(1, Math.Ceiling(delay.TotalMinutes))) : Tongue.Text("garden.feedback.later");
+                    throw new SendException(Tongue.Text("garden.feedback.too-many", wait));
+                default: throw new SendException(Tongue.Text("garden.feedback.server-error", (int)response.StatusCode));
             }
     }
 

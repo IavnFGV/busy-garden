@@ -16,15 +16,15 @@ public partial class ElementsPage : UserControl
 
     internal static ContextMenu Fill(ContextMenu menu)
     {
-        var more = new MenuItem { Header = Speech.Of("Ещё", "More") };
-        more.Items.Add(new MenuItem { Header = Speech.Of("Вложенный пункт", "Inner item") });
+        var more = new MenuItem { Header = Speech.Text("menu.more") };
+        more.Items.Add(new MenuItem { Header = Speech.Text("menu.inner") });
         foreach (var item in new object[]
                  {
-                     new MenuItem { Header = Speech.Of("Открыть", "Open"), InputGestureText = "Enter" },
-                     new MenuItem { Header = Speech.Of("Копировать", "Copy"), InputGestureText = "Ctrl+C" },
+                     new MenuItem { Header = Speech.Text("menu.open"), InputGestureText = "Enter" },
+                     new MenuItem { Header = Speech.Text("menu.copy"), InputGestureText = "Ctrl+C" },
                      new Separator(),
-                     new MenuItem { Header = Speech.Of("Поверх окон", "On top"), IsCheckable = true, IsChecked = true },
-                     new MenuItem { Header = Speech.Of("Недоступно", "Disabled"), IsEnabled = false }, more,
+                     new MenuItem { Header = Speech.Text("menu.on-top"), IsCheckable = true, IsChecked = true },
+                     new MenuItem { Header = Speech.Text("menu.disabled"), IsEnabled = false }, more,
                  }) menu.Items.Add(item);
         Sign.SetIcon((MenuItem)menu.Items[0], "open-file");
         Sign.SetIcon((MenuItem)menu.Items[1], "copy");

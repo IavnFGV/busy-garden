@@ -24,7 +24,7 @@ internal sealed record Screenshot(byte[] Data, BitmapSource Picture)
     {
         var dialog = new OpenFileDialog
         {
-            Title = Speech.Of("Скриншоты", "Screenshots"), Filter = Speech.Of("Картинки (PNG, JPEG, WebP)|*.png;*.jpg;*.jpeg;*.webp", "Pictures (PNG, JPEG, WebP)|*.png;*.jpg;*.jpeg;*.webp"), Multiselect = true,
+            Title = Speech.Text("garden.picture.title"), Filter = Speech.Text("garden.picture.filter"), Multiselect = true,
         };
         return dialog.ShowDialog(owner) == true ? dialog.FileNames : [];
     }
@@ -49,25 +49,25 @@ internal sealed record Screenshot(byte[] Data, BitmapSource Picture)
             var image = Clipboard.GetImage();
             return image == null ? [] : [() => Guard(() => Make(new FormatConvertedBitmap(image, PixelFormats.Bgr32, null, 0), false))];
         }
-        catch (COMException) { throw new ScreenshotException(Speech.Of("Буфер обмена занят другой программой. Попробуйте ещё раз.", "Another program is using the clipboard. Try again.")); }
+        catch (COMException) { throw new ScreenshotException(Speech.Text("garden.picture.clipboard-busy")); }
     }
 
     public static Screenshot FromFile(string path) => Guard(() =>
     {
-        if (new FileInfo(path).Length > MaxFile) throw new ScreenshotException(Speech.Of("Файл слишком большой для скриншота.", "The file is too large for a screenshot."));
+        if (new FileInfo(path).Length > MaxFile) throw new ScreenshotException(Speech.Text("garden.picture.file-too-large"));
         return FromBytes(File.ReadAllBytes(path));
     });
 
     public static Screenshot FromBytes(byte[] bytes) => Guard(() =>
     {
-        var type = Feedback.PictureType(bytes) ?? throw new ScreenshotException(Speech.Of("Подходят только картинки PNG, JPEG и WebP.", "Only PNG, JPEG and WebP pictures will do."));
+        var type = Feedback.PictureType(bytes) ?? throw new ScreenshotException(Speech.Text("garden.picture.wrong-type"));
         BitmapFrame frame;
         try { frame = BitmapDecoder.Create(new MemoryStream(bytes), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0]; }
         catch (NotSupportedException) when (type == "webp")
         {
-            throw new ScreenshotException(Speech.Of("Windows на этом компьютере не открывает WebP. Сохраните картинку как PNG.", "Windows on this computer cannot open WebP. Save the picture as PNG."));
+            throw new ScreenshotException(Speech.Text("garden.picture.no-webp"));
         }
-        if ((long)frame.PixelWidth * frame.PixelHeight > MaxPixels) throw new ScreenshotException(Speech.Of("Картинка слишком большая.", "The picture is too large."));
+        if ((long)frame.PixelWidth * frame.PixelHeight > MaxPixels) throw new ScreenshotException(Speech.Text("garden.picture.too-large"));
         return Make(Upright(frame), type == "jpg");
     });
 
@@ -77,7 +77,7 @@ internal sealed record Screenshot(byte[] Data, BitmapSource Picture)
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or COMException
                                           or ArgumentException or OverflowException or InvalidOperationException or OutOfMemoryException)
         {
-            throw new ScreenshotException(Speech.Of("Не удалось прочитать картинку.", "Could not read the picture."));
+            throw new ScreenshotException(Speech.Text("garden.picture.unreadable"));
         }
     }
 

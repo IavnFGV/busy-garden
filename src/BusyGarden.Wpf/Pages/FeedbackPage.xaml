@@ -3,22 +3,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:w="clr-namespace:BusyGarden.Wpf">
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{w:Say 'Написать разработчику', 'Write to the developer'}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
+        <TextBlock DockPanel.Dock="Top" Text="{w:Text garden.sections.feedback}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
 
         <StackPanel x:Name="Finished" DockPanel.Dock="Top" Visibility="Collapsed">
             <!-- The flower folds into an envelope and flies away. -->
             <w:SendingView x:Name="Envelope" Width="96" Height="96" Margin="0,10,0,14" HorizontalAlignment="Left"/>
             <TextBlock x:Name="FinishedText" Style="{DynamicResource BodyText}" AutomationProperties.LiveSetting="Polite"/>
             <StackPanel x:Name="FinishedButtons" Orientation="Horizontal" Margin="-10,10,0,0">
-                <Button x:Name="FileButton" Click="ShowFile" Content="{w:Say 'Показать файл', 'Show the file'}"/>
+                <Button x:Name="FileButton" Click="ShowFile" Content="{w:Text garden.feedback.show-file}"/>
                 <Button Click="Again" x:Name="AgainButton"/>
             </StackPanel>
         </StackPanel>
 
         <DockPanel x:Name="Viewer" Visibility="Collapsed">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="-10,8,0,0">
-                <Button x:Name="ViewerBack" Click="CloseViewer" Content="{w:Say 'Вернуться', 'Back'}"/>
-                <Button Click="RemoveViewed" Content="{w:Say 'Убрать', 'Remove'}"/>
+                <Button x:Name="ViewerBack" Click="CloseViewer" Content="{w:Text garden.feedback.back}"/>
+                <Button Click="RemoveViewed" Content="{w:Text garden.feedback.remove}"/>
             </StackPanel>
             <Border BorderBrush="{DynamicResource Line}" BorderThickness="1">
                 <Image x:Name="ViewerImage" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -40,34 +40,34 @@
                     </Grid.RowDefinitions>
                     <Border x:Name="Kinds" Style="{DynamicResource ChoicePlate}" Margin="0,0,0,10">
                         <UniformGrid Columns="2">
-                            <RadioButton x:Name="ProblemChoice" Content="{w:Say 'Проблема', 'Problem'}" IsChecked="True" Style="{DynamicResource Choice}" Checked="Edited"/>
-                            <RadioButton x:Name="IdeaChoice" Content="{w:Say 'Идея', 'Idea'}" Style="{DynamicResource Choice}" Checked="Edited"/>
+                            <RadioButton x:Name="ProblemChoice" Content="{w:Text garden.choice.problem}" IsChecked="True" Style="{DynamicResource Choice}" Checked="Edited"/>
+                            <RadioButton x:Name="IdeaChoice" Content="{w:Text garden.choice.idea}" Style="{DynamicResource Choice}" Checked="Edited"/>
                         </UniformGrid>
                     </Border>
 
                     <Grid Grid.Row="1">
                         <TextBox x:Name="MessageBox" Style="{DynamicResource Field}" AcceptsReturn="True" TextChanged="Edited" MinHeight="60"/>
                         <TextBox x:Name="PreviewBox" Style="{DynamicResource Field}" IsReadOnly="True" FontSize="{DynamicResource NoteSize}" FontFamily="{DynamicResource MonoFont}"
-                                 Visibility="Collapsed" AutomationProperties.Name="{w:Say 'Что уйдёт', 'What will be sent'}"/>
+                                 Visibility="Collapsed" AutomationProperties.Name="{w:Text garden.feedback.contents}"/>
                     </Grid>
 
                     <StackPanel x:Name="Below" Grid.Row="2" SizeChanged="Fit">
                         <StackPanel x:Name="PicturesPanel" Visibility="Collapsed" Margin="0,8,0,0">
                             <WrapPanel x:Name="PictureList"/>
-                            <TextBlock Text="{w:Say 'Проверьте, что на скриншоте нет личного: его увидит разработчик.', 'Check that the screenshot shows nothing private: the developer will see it.'}" Style="{DynamicResource NoteText}" Foreground="{DynamicResource Ink}"/>
+                            <TextBlock Text="{w:Text garden.feedback.check-private}" Style="{DynamicResource NoteText}" Foreground="{DynamicResource Ink}"/>
                         </StackPanel>
                         <TextBlock x:Name="Notice" Style="{DynamicResource NoteText}" Foreground="{DynamicResource Warning}" Margin="0,6,0,0"
                                    Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
                         <WrapPanel Margin="-10,4,0,0">
-                            <Button x:Name="AttachButton" Click="Attach" Style="{DynamicResource Quiet}" Content="{w:Say 'Прикрепить скриншот', 'Attach a screenshot'}"
-                                    ToolTip="{w:Say 'До пяти картинок PNG, JPEG или WebP. Снимок из буфера вставляется по Ctrl+V', 'Up to five PNG, JPEG or WebP pictures. Ctrl+V pastes one from the clipboard'}"
+                            <Button x:Name="AttachButton" Click="Attach" Style="{DynamicResource Quiet}" Content="{w:Text garden.feedback.attach}"
+                                    ToolTip="{w:Text garden.feedback.attach-about}"
                                     ToolTipService.ShowOnDisabled="True"/>
                             <Button x:Name="PreviewButton" Click="TogglePreview" Style="{DynamicResource Quiet}"/>
                         </WrapPanel>
                         <StackPanel x:Name="Details">
-                            <TextBlock Text="{w:Say 'Как с вами связаться, если хотите ответ', 'How to reach you, if you want an answer'}" Style="{DynamicResource NoteText}" Margin="0,4,0,4"/>
+                            <TextBlock Text="{w:Text garden.feedback.contact}" Style="{DynamicResource NoteText}" Margin="0,4,0,4"/>
                             <TextBox x:Name="ContactBox" Style="{DynamicResource Field}" MaxLength="200" TextChanged="Edited"
-                                     AutomationProperties.Name="{w:Say 'Как с вами связаться, если хотите ответ', 'How to reach you, if you want an answer'}"/>
+                                     AutomationProperties.Name="{w:Text garden.feedback.contact}"/>
                             <TextBlock x:Name="ContentsText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"/>
                         </StackPanel>
                     </StackPanel>

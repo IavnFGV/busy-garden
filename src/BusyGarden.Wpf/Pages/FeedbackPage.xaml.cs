@@ -17,16 +17,21 @@ public partial class FeedbackPage : UserControl
     private string? file;
     private readonly List<Screenshot> pictures = [];
     private Screenshot? viewed;
+    private string about = "";
 
     public event Action? Sent;
 
-    public FeedbackPage() => InitializeComponent();
+    public FeedbackPage()
+    {
+        InitializeComponent();
+        Texts.Follow(this, Draw);
+    }
 
     /// <param name="journal">What the journal of this program holds and what it never does, in whole sentences.</param>
     public void Connect(Feedback value, string journal)
     {
         feedback = value;
-        ContentsText.Text = Speech.Of($"Уйдут это сообщение, приложенные скриншоты, версии программы и Windows и журнал работы. {journal}", $"This message, the attached screenshots, the versions of the program and Windows and the journal will be sent. {journal}");
+        about = journal;
         MessageBox.MaxLength = Feedback.MaxText;
         Draw();
     }
@@ -60,11 +65,12 @@ public partial class FeedbackPage : UserControl
     private void Draw()
     {
         if (feedback == null) return; // Still being created from XAML.
+        ContentsText.Text = Speech.Text("garden.feedback.what-goes", about);
         var preview = PreviewBox.Visibility == Visibility.Visible;
-        AutomationProperties.SetName(MessageBox, ProblemChoice.IsChecked == true ? Speech.Of("Что случилось", "What happened") : Speech.Of("Что предлагаете", "What you suggest"));
-        PreviewButton.Content = preview ? Speech.Of("Вернуться к сообщению", "Back to the message") : Speech.Of("Посмотреть, что уйдёт", "See what will be sent");
-        SendButton.Content = !Form.IsEnabled ? Speech.Of("Отправляем…", "Sending…") : feedback.CanSend ? Speech.Of("Отправить", "Send") : Speech.Of("Сохранить в файл", "Save to a file");
-        SendButton.ToolTip = feedback.CanSend ? null : Speech.Of("Эта сборка сделана вручную, отправка в ней не подключена", "This build was made by hand, it cannot send");
+        AutomationProperties.SetName(MessageBox, ProblemChoice.IsChecked == true ? Speech.Text("garden.feedback.what-happened") : Speech.Text("garden.feedback.suggestion"));
+        PreviewButton.Content = preview ? Speech.Text("garden.feedback.to-message") : Speech.Text("garden.feedback.preview");
+        SendButton.Content = !Form.IsEnabled ? Speech.Text("garden.feedback.sending") : feedback.CanSend ? Speech.Text("garden.feedback.send") : Speech.Text("garden.feedback.save");
+        SendButton.ToolTip = feedback.CanSend ? null : Speech.Text("garden.feedback.made-by-hand");
         SendButton.IsEnabled = Form.IsEnabled && (!string.IsNullOrWhiteSpace(MessageBox.Text) || pictures.Count > 0);
         AttachButton.IsEnabled = pictures.Count < Feedback.MaxPictures;
         Details.Visibility = preview ? Visibility.Collapsed : Visibility.Visible; // The room goes to what is being sent.
@@ -115,7 +121,7 @@ public partial class FeedbackPage : UserControl
             {
                 if (pictures.Count == Feedback.MaxPictures)
                 {
-                    problem = Speech.Of("Можно приложить не больше пяти скриншотов, остальные не добавлены.", "No more than five screenshots, the others were not added.");
+                    problem = Speech.Text("garden.feedback.too-many-pictures");
                     break;
                 }
                 try { pictures.Add(read()); }
@@ -135,7 +141,7 @@ public partial class FeedbackPage : UserControl
         for (var i = 0; i < pictures.Count; i++)
         {
             var picture = pictures[i];
-            var open = new Button { Style = (Style)FindResource("Plain"), ToolTip = Speech.Of("Посмотреть крупно", "Look closer") };
+            var open = new Button { Style = (Style)FindResource("Plain"), ToolTip = Speech.Text("garden.feedback.look-closer") };
             var frame = new Border
             {
                 Width = 64, Height = 44, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1),
@@ -144,10 +150,10 @@ public partial class FeedbackPage : UserControl
             RenderOptions.SetBitmapScalingMode(frame, BitmapScalingMode.HighQuality);
             frame.SetResourceReference(Border.BorderBrushProperty, "Line");
             open.Content = frame;
-            AutomationProperties.SetName(open, Speech.Of($"Скриншот {i + 1}, посмотреть крупно", $"Screenshot {i + 1}, look closer"));
+            AutomationProperties.SetName(open, Speech.Text("garden.feedback.picture-look", i + 1));
             open.Click += (_, _) => View(picture);
-            var remove = new Button { Style = (Style)FindResource("Quiet"), Content = Speech.Of("Убрать", "Remove"), MinHeight = 28, Padding = new Thickness(0) };
-            AutomationProperties.SetName(remove, Speech.Of($"Убрать скриншот {i + 1}", $"Remove screenshot {i + 1}"));
+            var remove = new Button { Style = (Style)FindResource("Quiet"), Content = Speech.Text("garden.feedback.remove"), MinHeight = 28, Padding = new Thickness(0) };
+            AutomationProperties.SetName(remove, Speech.Text("garden.feedback.picture-remove", i + 1));
             remove.Click += (_, _) => Remove(picture);
             var place = new StackPanel { Width = 64, Margin = new Thickness(0, 0, 8, 0), Children = { open, remove } };
             PictureList.Children.Add(place);
@@ -205,7 +211,7 @@ public partial class FeedbackPage : UserControl
     private bool Fits()
     {
         if (!feedback!.CanSend || pictures.Count == 0 || !Feedback.TooLarge(Report())) return true;
-        Tell(Speech.Of($"Вместе получилось {Report().Length / 1_000_000.0:0.#} МБ, а отправить можно не больше 20. Уберите один скриншот.", $"Together it is {Report().Length / 1_000_000.0:0.#} MB, and no more than 20 can be sent. Remove one screenshot."));
+        Tell(Speech.Text("garden.feedback.pictures-too-large", Report().Length / 1_000_000.0));
         return false;
     }
 
@@ -238,7 +244,7 @@ public partial class FeedbackPage : UserControl
         if (!feedback!.CanSend)
         {
             file = null; // Earlier saved messages are the user's now.
-            Keep(sending, Speech.Of("Сообщение сохранено. Передайте этот файл разработчику.", "The message is saved. Give this file to the developer."));
+            Keep(sending, Speech.Text("garden.feedback.saved"));
             return;
         }
         Form.IsEnabled = false;
@@ -250,12 +256,12 @@ public partial class FeedbackPage : UserControl
             await feedback.SendAsync(sending);
             Forget();
             Envelope.Done();
-            Finish(Speech.Of("Отправлено. Спасибо!", "Sent. Thank you!"), sent: true);
+            Finish(Speech.Text("garden.feedback.sent"), sent: true);
         }
         catch (SendException error)
         {
             Envelope.Failed();
-            Keep(sending, Speech.Of($"{error.Message} Сообщение сохранено в файл, его можно передать разработчику самому.", $"{error.Message} The message is saved to a file, you can give it to the developer yourself."));
+            Keep(sending, Speech.Text("garden.feedback.saved-instead", error.Message));
         }
         finally
         {
@@ -269,7 +275,7 @@ public partial class FeedbackPage : UserControl
     {
         Envelope.Visibility = Visibility.Visible;
         Envelope.Send();
-        FinishedText.Say(Speech.Of("Отправляем…", "Sending…"));
+        FinishedText.Say(Speech.Text("garden.feedback.sending"));
         FinishedText.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
         FinishedButtons.Visibility = Visibility.Hidden;
         Turn(Finished);
@@ -284,7 +290,7 @@ public partial class FeedbackPage : UserControl
     private void Keep(byte[] sending, string message)
     {
         file ??= Store(sending);
-        Finish(file != null ? message : Speech.Of("Не удалось ни отправить, ни сохранить сообщение. Всё осталось в форме.", "The message could be neither sent nor saved. Everything is still in the form."), sent: false);
+        Finish(file != null ? message : Speech.Text("garden.feedback.nothing-worked"), sent: false);
     }
 
     private string? Store(byte[] sending)
@@ -312,7 +318,7 @@ public partial class FeedbackPage : UserControl
         }
         Moves.Words(FinishedText, message);
         FinishedText.SetResourceReference(TextBlock.ForegroundProperty, !sent && file == null ? "Warning" : "Ink");
-        AgainButton.Content = sent ? Speech.Of("Написать ещё", "Write another") : Speech.Of("Вернуться к сообщению", "Back to the message");
+        AgainButton.Content = sent ? Speech.Text("garden.feedback.again") : Speech.Text("garden.feedback.to-message");
         FileButton.Visibility = file != null ? Visibility.Visible : Visibility.Collapsed;
         FinishedButtons.Visibility = Visibility.Visible;
         if (Finished.Visibility != Visibility.Visible)

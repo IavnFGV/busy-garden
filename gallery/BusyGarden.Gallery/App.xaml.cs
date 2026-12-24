@@ -12,6 +12,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Speech.Load(typeof(App).Assembly);
         var theme = Theme.Attach(this, "iris", "sea");
         // An icon of a program itself, with its own color.
         Icons.Register("""
@@ -73,15 +74,15 @@ public partial class App : Application
             window.Show();
             window.Activate();
         }
-        var menu = new TrayMenu(Speech.Of("Деловой сад", "Busy Garden")) { Sign = new BirdhouseSign(), Unwatched = Environment.GetCommandLineArgs().Contains("--shot") };
-        menu.SetState(Speech.Of("Образец работы · 12:07", "Sample work · 12:07"), Speech.Of("Окно можно спрятать, работа идёт дальше", "You can hide the window, the work goes on"));
+        var menu = new TrayMenu(Speech.Text("app.name")) { Sign = new BirdhouseSign(), Unwatched = Environment.GetCommandLineArgs().Contains("--shot") };
+        menu.SetState(Speech.Text("tray.state"), Speech.Text("tray.about"));
         menu.Items =
         [
-            new(Speech.Of("Остановить", "Stop"), () => menu.SetState(null)) { Icon = "stop" },
-            new(Speech.Of("Открыть Деловой сад", "Open Busy Garden"), Open) { Icon = "open-file" },
-            new(Speech.Of("Недоступное действие", "Disabled action"), Open) { Icon = "add", Enabled = false },
-            new(Speech.Of("Настройки", "Settings"), Open) { Icon = "settings", Dot = Speech.Of("есть новая версия", "there is a new version") },
-            new(Speech.Of("Выйти", "Exit"), exit) { Separated = true },
+            new(Speech.Text("action.stop"), () => menu.SetState(null)) { Icon = "stop" },
+            new(Speech.Text("action.open-garden"), Open) { Icon = "open-file" },
+            new(Speech.Text("action.disabled"), Open) { Icon = "add", Enabled = false },
+            new(Speech.Text("settings.title"), Open) { Icon = "settings", Dot = Speech.Text("update.is-new") },
+            new(Speech.Text("action.exit"), exit) { Separated = true },
         ];
         return menu;
     }

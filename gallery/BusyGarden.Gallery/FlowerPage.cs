@@ -22,7 +22,7 @@ public sealed class FlowerPage : ScrollViewer
         Content = panel;
 
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var enabled = new CheckBox { Content = Speech.Of("Анимация", "Animation"), VerticalAlignment = VerticalAlignment.Center };
+        var enabled = new CheckBox { Content = Speech.Text("view.animation"), VerticalAlignment = VerticalAlignment.Center };
         enabled.Checked += (_, _) => Animations.User = true;
         enabled.Unchecked += (_, _) => Animations.User = false;
         IsVisibleChanged += (_, _) => enabled.IsChecked = Animations.User;
@@ -31,29 +31,29 @@ public sealed class FlowerPage : ScrollViewer
         top.Children.Add(Words(flower.Title, "PageText"));
         panel.Children.Add(top);
 
-        Add(panel, Speech.Of("В шапке и название", "In the header and as a name"), Speech.Of("Наведите мышь на цветок. Кнопка прячет название в цветок и выпускает обратно.", "Point at the flower. The button hides the name in the flower and lets it out."));
+        Add(panel, Speech.Text("flower.sign"), Speech.Text("flower.sign-about"));
         // Both languages at once: the author approves the two names together.
         panel.Children.Add(new FlowerSign { BloomOnHover = true, Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Left });
         foreach (var name in new[] { flower.Name, flower.English })
-            panel.Children.Add(NameLine(new NameView { Text = name }, Speech.Of("Спрятать в цветок", "Hide in the flower")));
+            panel.Children.Add(NameLine(new NameView { Text = name }, Speech.Text("flower.hide-name")));
 
         if (flower.Lantern != null) Lantern(panel);
 
-        Add(panel, Speech.Of("Цвета", "Colors"), Speech.Of("Первая пара – от цветка, человек вправе взять любую. Герой свой цвет не меняет.", "The first pair comes from the flower, the user may take any. The hero keeps its color."));
+        Add(panel, Speech.Text("flower.colors"), Speech.Text("flower.colors-about"));
         panel.Children.Add(colors);
 
-        Add(panel, Speech.Of("Полёт окна", "Flight of a window"), Speech.Of("Значок летит в шапку, при закрытии – обратно.", "The icon flies to the header, and back when the window closes."));
+        Add(panel, Speech.Text("flight.title"), Speech.Text("flight.about"));
         BusyGardenWindow? demo = null;
         Button open = null!;
-        open = Button(Speech.Of("Открыть окно", "Open a window"), () =>
+        open = Button(Speech.Text("flight.open"), () =>
         {
             if (demo == null)
             {
                 demo = new BusyGardenWindow
                 {
-                    Title = Speech.Of("Полёт окна", "Flight of a window"), Width = 400, Height = 240, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Title = Speech.Text("flight.title"), Width = 400, Height = 240, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     Sign = new FlowerSign { BloomOnHover = true },
-                    Content = new TextBlock { Text = Speech.Of("Закройте окно, чтобы увидеть обратный полёт.", "Close the window to see the flight back."), Margin = new Thickness(22), TextWrapping = TextWrapping.Wrap },
+                    Content = new TextBlock { Text = Speech.Text("flight.close-hint"), Margin = new Thickness(22), TextWrapping = TextWrapping.Wrap },
                 };
                 RayView.SetFlower(demo, flower);
                 Paint(demo, flower, () => colors.Selected);
@@ -66,14 +66,14 @@ public sealed class FlowerPage : ScrollViewer
 
         if (flower.Id == "iris")
         {
-            Add(panel, Speech.Of("Сцена программы: черновик", "Scene of the program: a draft"), Speech.Of("Подсказка у исправленного слова. Рисует её сама программа, здесь только проба.", "A hint near the corrected word. The program draws it itself, this is only a try."));
+            Add(panel, Speech.Text("scene.title"), Speech.Text("scene.about"));
             Button fix = null!;
-            fix = Button(Speech.Of("Исправить слово", "Correct a word"), () => TextHint.Show(new Rect(fix.PointToScreen(new Point()),
+            fix = Button(Speech.Text("scene.correct"), () => TextHint.Show(new Rect(fix.PointToScreen(new Point()),
                 fix.PointToScreen(new Point(fix.ActualWidth, fix.ActualHeight))), "ghbdtn", "привет"));
             panel.Children.Add(fix);
         }
 
-        Add(panel, Speech.Of("Значки", "Icons"), Speech.Of("Под мышью значок собирается в цветок и возвращается, когда мышь ушла.", "Under the mouse an icon gathers into the flower and comes back when the mouse is gone."));
+        Add(panel, Speech.Text("icons.title"), Speech.Text("icons.about"));
         var icons = new WrapPanel();
         foreach (var icon in Icons.All)
         {
@@ -90,11 +90,11 @@ public sealed class FlowerPage : ScrollViewer
         static FlowerSign Big(ILanternStage stage) => new() { BloomOnHover = true, Width = 130, Height = 130, Stage = stage, HorizontalAlignment = HorizontalAlignment.Left };
         var (state, update, on, share) = (new LanternState(true, RayMotion.Current), new LanternUpdate(RayMotion.Current), true, -1.0);
 
-        Add(panel, Speech.Of("Работа программы", "Work of the program"), Speech.Of("Программа остановилась – ягода выпадает и гаснет. Заработала – магнит тянет её обратно.", "The program has stopped: the berry falls out and goes dark. It works again: a magnet pulls it back."));
+        Add(panel, Speech.Text("work.title"), Speech.Text("work.about"));
         panel.Children.Add(Big(state));
-        panel.Children.Add(Button(Speech.Of("Выключить или включить", "Turn off or on"), () => state.Work(on = !on, Animations.Now)));
+        panel.Children.Add(Button(Speech.Text("work.toggle"), () => state.Work(on = !on, Animations.Now)));
 
-        Add(panel, Speech.Of("Загрузка обновления", "Download of an update"), Speech.Of("Сколько золота, столько и скачано. Два рисунка показываются по очереди.", "There is as much gold as has been downloaded. The two drawings take turns."));
+        Add(panel, Speech.Text("download.title"), Speech.Text("download.about"));
         panel.Children.Add(Big(update));
         var file = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         file.Tick += (_, _) =>
@@ -105,7 +105,7 @@ public sealed class FlowerPage : ScrollViewer
             update.Done(Animations.Now);
         };
         panel.Unloaded += (_, _) => file.Stop();
-        panel.Children.Add(Button(Speech.Of("Скачать", "Download"), () =>
+        panel.Children.Add(Button(Speech.Text("download.start"), () =>
         {
             if (update.State is "готово" or "собирается") update.Restarted(Animations.Now);
             update.Check(Animations.Now);
@@ -141,7 +141,7 @@ public sealed class FlowerPage : ScrollViewer
         turn = Button(hide, () =>
         {
             if (name.Folded) name.Animate(); else name.Fold();
-            turn.Content = name.Folded ? Speech.Of("Показать название", "Show the name") : hide;
+            turn.Content = name.Folded ? Speech.Text("flower.show-name") : hide;
         });
         turn.VerticalAlignment = VerticalAlignment.Center;
         var line = new WrapPanel();

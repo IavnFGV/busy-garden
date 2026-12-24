@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\Tongue.cs" />
+    <EmbeddedResource Include="texts\*.json" LogicalName="texts/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\data\*.json" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\data\flowers\*.json" LogicalName="flowers/%(Filename)%(Extension)" />
   </ItemGroup>

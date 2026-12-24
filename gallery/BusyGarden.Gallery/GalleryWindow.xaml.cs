@@ -13,27 +13,25 @@ public partial class GalleryWindow : BusyGardenWindow
     {
         InitializeComponent();
         Sign = new BirdhouseSign();
-        VersionText.Text = Speech.Of($"Версия {UpdatePage.Title(Invented.App.Version)}", $"Version {UpdatePage.Title(Invented.App.Version)}");
-        foreach (var (choice, name) in new[] { (ThemeChoice.System, Speech.Of("Как в Windows", "As in Windows")), (ThemeChoice.Light, Speech.Of("Светлая", "Light")), (ThemeChoice.Dark, Speech.Of("Тёмная", "Dark")) })
+        VersionText.Text = Speech.Text("app.version", UpdatePage.Title(Invented.App.Version));
+        foreach (var (choice, name) in new[] { (ThemeChoice.System, Speech.Text("view.as-windows")), (ThemeChoice.Light, Speech.Text("view.light")), (ThemeChoice.Dark, Speech.Text("view.dark")) })
             Add(Themes, "Themes", name, new TextBlock { Text = name }, choice == theme.Choice, () => theme.Choose(choice));
         Palettes.Children.Add(new PairPicker());
-        foreach (var (choice, own) in new[] { (LanguageChoice.System, Speech.Of("Как в Windows", "As in Windows")), (LanguageChoice.Russian, "Русский"), (LanguageChoice.English, "English") })
+        foreach (var (choice, own) in new[] { (LanguageChoice.System, Speech.Text("view.as-windows")), (LanguageChoice.Russian, "Русский"), (LanguageChoice.English, "English") })
             Add(Languages, "Languages", own, new TextBlock { Text = own }, choice == Speech.Choice, () => { Speech.Choose(choice); Dispatcher.BeginInvoke(() => Retold?.Invoke()); });
 
         var daily = true;
         UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)) { Daily = () => daily, DailyChosen = on => daily = on });
-        FeedbackScreen.Connect(Invented.Feedback(), Speech.Of("В журнале только время и названия действий. Файлов и текстов в нём нет.", "The journal has only times and names of actions, no files and no texts."));
-        var title = Speech.Of("Деловой сад", "Garden");
-        AboutScreen.Connect(new AboutInfo(title, Speech.Of("Показывает все общие окна, кнопки и меню на выдуманных данных.", "Shows all the shared windows, buttons and menus with invented data."), Invented.App.Version,
-            Speech.Of(
-                "У бабушки автора за заборчиком росли и цветы, и огурцы. Этот сад деловой: здесь все при деле, и каждый цветок показывает работу своей программы. На знаке скворечник: в нём уживаются цветы, жуки и птицы, поэтому программы семьи не обязаны быть цветами.",
-                "The author’s grandmother had a little garden behind a fence, with flowers and cucumbers side by side. This garden is a busy one: everyone here has a job, and each flower shows the work of its program. On the sign is a birdhouse: flowers, beetles and birds live there together, so a program does not have to be a flower."))
+        FeedbackScreen.Connect(Invented.Feedback(), Speech.Text("feedback.journal"));
+        var title = Speech.Text("app.short-name");
+        AboutScreen.Connect(new AboutInfo(title, Speech.Text("about.purpose"), Invented.App.Version,
+            Speech.Text("about.story"))
         {
-            Links = [(Speech.Of("Исходный код", "Source code"), new Uri("https://example.com/code")), (Speech.Of("Сообщить о проблеме", "Report a problem"), new Uri("https://example.com/issues"))],
-            Network = Speech.Of("В сеть витрина не ходит. Программа здесь пишет, куда и зачем обращается.", "The gallery does not use the network. A program says here what it asks for and where."),
-            Licenses = Speech.Of("Программа открытая, лицензия AGPL-3.0.", "Open source, AGPL-3.0 licence."),
+            Links = [(Speech.Text("about.source"), new Uri("https://example.com/code")), (Speech.Text("about.report"), new Uri("https://example.com/issues"))],
+            Network = Speech.Text("about.network"),
+            Licenses = Speech.Text("about.licence"),
         }, new BirdhouseSign());
-        Sections.Items.Add(new ListBoxItem { Content = Speech.Of("Деловой сад", "Busy Garden") });
+        Sections.Items.Add(new ListBoxItem { Content = Speech.Text("app.name") });
         Pages.Children.Add(new BirdhousePage { Visibility = Visibility.Collapsed });
         foreach (var flower in Flower.All)
         {
