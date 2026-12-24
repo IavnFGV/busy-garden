@@ -158,7 +158,8 @@ public sealed class MotionTests
     [Fact]
     public void NextVisitStartsWithTheNextTurn()
     {
-        foreach (var flower in Flower.All.Where(flower => flower.Lantern == null)) // A lantern has its own, see LanternTests.
+        // A lantern has its own, see LanternTests. A calm flower has no turns at all.
+        foreach (var flower in Flower.All.Where(flower => flower.Lantern == null && FlowerLife.Of(flower).SignTurns.Count > 0))
         {
             var turns = FlowerLife.Of(flower).SignTurns;
             var motion = new HeaderBloomMotion(flower, 48, new RayMotion());
