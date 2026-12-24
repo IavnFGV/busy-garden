@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>«Копировать»: макет</title>
+<!-- Макет, не код программ. Цвета, шрифты, времена, цветы и лучи – из data/. -->
+<style>
+@font-face{font-family:Onest;src:url(../../data/fonts/Onest.ttf);font-weight:100 900}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/22px Onest,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 24px 64px}h1,h2,p{margin:0}h1{font:600 20px/27px Onest,sans-serif;margin-bottom:6px}h2{font:600 17px/23px Onest,sans-serif;margin:32px 0 4px}
+.lead{max-width:70ch}.note{font-size:13px;line-height:18px;color:var(--muted);max-width:75ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:18px}label{display:flex;gap:6px;align-items:center}
+select,button{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line);border-radius:9px;min-height:38px;padding:6px 14px;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}svg{display:block;overflow:visible}
+.icons{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.icons button{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px}
+.frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;margin-top:10px}.frames>div{display:grid;grid-template-columns:repeat(6,minmax(0,64px));gap:8px 14px;align-items:center}.frames p{grid-column:1/-1}
+@media(max-width:760px){.frames{grid-template-columns:1fr}}
+</style></head><body><div class="wrap"><h1>«Копировать»: цветок становится двумя</h1>
+<p class="lead">Рисунок и движение общие, цветок у каждой программы свой. Наведите мышь или перейдите клавишей Tab.</p>
+<div class="tools"><label>Тема <select id="theme"><option value="light">светлая</option><option value="dark">тёмная</option></select></label><label>Скорость <select id="speed"><option value="1">обычная</option><option value=".5">вдвое медленнее</option><option value=".2">впятеро медленнее</option></select></label><label><input type="checkbox" id="still"> Без анимации</label></div>
+<h2>А. В покое два листа</h2><p class="note">Листы сходятся в один цветок на стебельке, он становится двумя, и два цветка снова ложатся двумя листами.</p><div class="icons" id="copyA"></div>
+<h2>Б. В покое цветок</h2><p class="note">Один цветок на стебельке, под мышью их становится два.</p><div class="icons" id="copyB"></div>
+<h2>Вариант А по кадрам</h2><div class="frames" id="copyframes"></div></div>
+<script src="../../data/data.js"></script><script src="../../data/rays.js"></script>
+<script>
+const D = window.DATA, $ = id => document.getElementById(id), mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t), TAU = Math.PI * 2;
+const YELLOW = D.flowers.iris.heroColor, PUPIL = '#171513';
+const all = D.timings.timings ?? D.timings, time = name => { const t = Array.isArray(all) ? all.find(x => x.id === name) : all[name]; return t.seconds; };
+// Очанка – новый цветок семьи, в data/flowers её ещё нет, поэтому рисунок записан здесь: край лепестков, глазок и веко.
+const EDGE = [[[100, 50], [97, 20], [79, 25]], [[79, 25], [57, 31], [61, 62]], [[61, 62], [36, 45], [19, 63]], [[19, 63], [5, 82], [29, 93]],
+  [[29, 93], [3, 106], [20, 126]], [[20, 126], [39, 143], [67, 119]], [[67, 119], [49, 152], [66, 173]], [[66, 173], [87, 193], [100, 162]]];
+const BOX = { center: [100, 103], radius: 80 }, mirrored = EDGE.map(points => ({ points, mirror: true }));
+const CALM = { open: 1, x: 0, y: 0 }, AT = { 48: { y: -.1, k: 1 / 80, w: .13, spot: 24, pupil: 10.5, half: 33, top: 24 } };
+const eyeShape = ({ open, x, y }, at) => {
+  const { k, spot = 23, pupil = 10, half = 34, top = 25 } = at, peak = mix(spot + 1, 3 - top, open), edge = 36 * open * (1 - open), far = spot - pupil - 3;
+  return { spot: [x * 3 * k, at.y + y * 3 * k, spot * k], pupil: [x * (3 + far) * k, at.y + y * (3 + far * .8) * k, pupil * k],
+    lid: [[-half * k, at.y + edge * k], [0, at.y + (2 * peak - edge) * k], [half * k, at.y + edge * k]], floor: at.y + 60 * k };
+};
+const SET = D.icons, UNIT = SET.box.radius, POINTS = 16, unit = q => q.map(v => v / UNIT);
+const bow = ([a, m, b]) => Array.from({ length: POINTS + 1 }, (_, i) => { const t = i / POINTS; return [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * m[k] + t * t * b[k]); });
+const thread = (q, paint, width) => `<path d="M${q.map(v => v.map(x => x.toFixed(4)).join(' ')).join('L')}" fill="none" stroke="${paint}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+let n = 0;
+const svg = (size, reach, colours, body) => { const id = 'g' + n++;
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="${-reach} ${-reach} ${2 * reach} ${2 * reach}"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="-1" y1="0" x2="1" y2="0"><stop stop-color="${colours[0]}"/><stop offset="1" stop-color="${colours[1]}"/></linearGradient></defs>${body(`url(#${id})`)}</svg>`; };
+const strokes = (rays, paint) => rays.map(r => `<path d="${rayPath(r)}" fill="none" stroke="${paint}" stroke-width="${r.width}" stroke-linecap="round"/>`).join('');
+let theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light', speed = 1, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), blendColour = (a, b, t) => { const [p, q] = [hex(a), hex(b)]; return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], t))).join()})`; };
+const signs = new Set(), turnOf = r => { const t = Math.atan2(r.x, -r.y) / TAU - (.625 - .5 / 24); return t - Math.floor(t); };
+class Sign {
+  constructor(el, size) { Object.assign(this, { el, size, angle: 0, steps: [] }); signs.add(this); }
+  // Шаги: { s, to } – перейти к значениям с текущего кадра; { s, shake } – встряхнуться; { s } – подождать.
+  run(steps, loop) { if (still) return; this.steps = steps.slice(); this.loop = loop; this.begin(clock); wake(); }
+  begin(now) { this.start = now; this.from = { ...this }; }
+  tick(now) { const step = this.steps[0]; if (!step) return false;
+    const t = Math.min(1, Math.max(0, (now - this.start) / step.s));
+    if (step.to) for (const k in step.to) this[k] = mix(this.from[k], step.to[k], smooth(t));
+    if (step.shake) this.angle = Math.sin(t * TAU * 2) * (1 - t) * 9;
+    this.draw();
+    if (t === 1) { this.steps.shift(); if (!this.steps.length && this.loop) this.steps = this.loop.slice(); this.begin(now); }
+    return this.steps.length > 0; }
+}
+let clock = 0, last = 0, running = false;
+const wake = () => { if (running) return; running = true; last = performance.now(); requestAnimationFrame(loop); };
+const loop = now => { clock += Math.min(.1, Math.max(0, now - last) / 1000) * speed; last = now; let busy = false; for (const s of [...signs]) busy = s.tick(clock) || busy; running = busy; if (busy) requestAnimationFrame(loop); };
+const hover = (el, on, off) => { let inside = false; const set = v => { if (v !== inside) { inside = v; v ? on() : off(); } };
+  el.addEventListener('pointerenter', () => set(true)); el.addEventListener('pointerleave', () => set(false)); el.addEventListener('focus', () => el.matches(':focus-visible') && set(true)); el.addEventListener('blur', () => set(false)); el.addEventListener('click', () => set(false)); };
+// ---- «Копировать»: a – 0 листы, 1 цветы; d – 0 один цветок, 1 два; c – от цвета текста к цветам программы.
+// Герой при копировании раздваивается, а в листах оба сходятся в одну строку. Это смысл значка, в других значках герой один.
+const segment = (p, q, width) => ({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, angle: Math.atan2(q[1] - p[1], q[0] - p[0]), half: Math.hypot(q[0] - p[0], q[1] - p[1]) / 2, width, bend: 0 });
+const SHEETS = [[[[-.42, .24], [-.66, .24]], [[-.66, .24], [-.66, -.66]], [[-.66, -.66], [.24, -.66]], [[.24, -.66], [.24, -.42]]], [[[.66, -.24], [.66, .66]], [[.66, .66], [-.24, .66]], [[-.24, .66], [-.24, -.24]], [[-.24, -.24], [.66, -.24]]]];
+const bloom = id => { if (id !== 'eyebright') { const f = D.flowers[id], rays = flowerIcon(f, 48); return { pair: f.pair || f.id, name: f.name, gold: f.heroColor, rays: rays.filter(r => !r.hero), hero: rays.find(r => r.hero) }; }
+  const at = AT[48], e = eyeShape(CALM, at), way = bow(e.lid).filter((_, i) => i % 4 === 0);
+  return { name: 'Очанка', gold: YELLOW, rays: [...cutLines(mirrored, { center: BOX.center, radius: 91.2 }, 12, 16), ...way.slice(1).map((q, i) => segment(way[i], q, at.w))], hero: { x: e.spot[0], y: e.spot[1], angle: 0, half: .0005, width: e.spot[2] * 2, bend: 0 }, pupil: e.pupil }; };
+const ONE = [0, -.32, .64], TWO = [[-.54, -.42, .5], [.54, -.2, .5]];
+class Copy extends Sign {
+  constructor(el, size, id, home) { super(el, size); const flower = bloom(id), sorted = flower.rays.toSorted((p, q) => turnOf(p) - turnOf(q));
+    Object.assign(this, { icon: 'copy', flower: { ...flower, rays: sorted }, home, ...home, sheets: SHEETS.map((l, i) => { const mid = i ? .21 : -.21; return cutLines(l.map(points => ({ points })), { center: [mid, mid], radius: UNIT }, SET.width, sorted.length).map(r => ({ ...r, x: r.x + mid / UNIT, y: r.y + mid / UNIT })); }) }); this.draw(); }
+  draw() { if (!this.flower) return; const { a, d, c, size, flower, sheets } = this, t = D.colors.themes[theme], p = D.colors.pairs.find(x => x.id === (flower.pair ?? 'berry')), q = p[theme], own = theme === 'dark' ? [p.icon.first, p.icon.second] : p.startsWith === 'others' ? [q.others, q.accent] : [q.accent, q.others];
+    const thin = 1.6 / (size / 2 / 1.16), row = segment([0, .21].map(v => v / UNIT), [.42 / UNIT, .21 / UNIT], thin * 1.25);
+    this.el.innerHTML = svg(size, 1.16, own.map(v => blendColour(t.ink, v, c)), g => { const items = d > 0 || a < 1 ? [0, 1] : [0];
+      const body = items.map(i => { const [x, y, k] = ONE.map((v, n) => mix(v, TWO[i][n], d)), put = r => ({ ...r, x: x + r.x * k, y: y + r.y * k, half: r.half * k, bend: r.bend * k, width: Math.max(r.width * k, thin * .8) });
+        const foot = [mix(x, 0, a), mix(y + k, 1.06, a)], stem = a > 0 ? `<path d="M${x} ${y + k * 1.02}Q${mix(x, foot[0], .15)} ${mix(y + k, foot[1], .8)} ${foot[0]} ${foot[1]}" fill="none" stroke="${g}" stroke-width="${thin * Math.min(1, a * 3)}" stroke-linecap="round"/>` : '';
+        const gem = rayBlend(row, put(flower.hero), a), dot = flower.pupil && a > .5 ? `<circle cx="${mix(gem.x, x + flower.pupil[0] * k, a)}" cy="${mix(gem.y, y + flower.pupil[1] * k, a)}" r="${flower.pupil[2] * k * (a - .5) * 2}" fill="${PUPIL}"/>` : '';
+        const petals = a <= 0 ? SHEETS[i].reduce((all, l) => all + thread(l.map(unit), g, thin), '') : strokes(flower.rays.map((r, n) => rayBlend({ ...sheets[i][n], width: thin }, put(r), a)), g), gold = strokes([gem], flower.gold?.[theme] ?? own[0]) + dot;
+        return stem + (flower.pupil ? gold + petals : petals + gold); }).join('');
+      return this.angle ? `<g transform="rotate(${this.angle})">${body}</g>` : body; }); }
+}
+const REST_A = { a: 0, d: 1, c: 0 }, REST_B = { a: 1, d: 0, c: 0 };
+const copyA = () => [{ s: time('hover'), to: { a: 1, d: 0, c: 1, angle: 0 } }, { s: time('fold') }, { s: time('hover'), to: { d: 1 } }, { s: time('hover-rest') }, { s: time('hover'), to: REST_A }, { s: time('shake'), shake: true }, { s: time('hover-rest') }];
+const copyB = () => [{ s: time('hover'), to: { a: 1, d: 1, c: 1, angle: 0 } }, { s: time('hover-rest') }, { s: time('hover'), to: REST_B }, { s: time('shake'), shake: true }, { s: time('hover-rest') }];
+const copyButton = (where, id, home, steps, name) => { const b = document.createElement('button'), el = document.createElement('span'); b.append(el, name); $(where).append(b); const sign = new Copy(el, 36, id, home); hover(b, () => sign.run(steps(), steps()), () => sign.run([{ s: time('hover'), to: { ...home, angle: 0 } }])); };
+for (const id of ['eyebright', 'daisy', 'iris', 'physalis']) { const name = bloom(id).name; copyButton('copyA', id, REST_A, copyA, name); copyButton('copyB', id, REST_B, copyB, name);
+  const row = document.createElement('div'); row.innerHTML = `<p class="note"><b>${name}</b></p>`; $('copyframes').append(row);
+  for (const state of [REST_A, { a: .5, d: .5, c: .5 }, { a: 1, d: 0, c: 1 }, { a: 1, d: .5, c: 1 }, { a: 1, d: 1, c: 1 }, { a: .5, d: 1, c: .5 }]) { const el = document.createElement('span'); row.append(el); new Copy(el, 60, id, state).fixed = true; } }
+const paint = () => { const t = D.colors.themes[theme], css = document.documentElement.style; css.colorScheme = theme; document.documentElement.dataset.theme = theme;
+  for (const [k, v] of Object.entries({ bg: t.surface.slice(0, 7), raised: t.raised, ink: t.ink, muted: t.muted, line: t.line })) css.setProperty('--' + k, v);
+  for (const s of signs) s.draw(); };
+$('theme').value = theme; $('still').checked = still;
+$('theme').onchange = e => { theme = e.target.value; paint(); }; $('speed').onchange = e => speed = +e.target.value;
+$('still').onchange = e => { still = e.target.checked; if (still) for (const s of signs) if (!s.fixed) { s.steps = []; s.angle = 0; Object.assign(s, s.home); s.draw(); } };
+paint();
+</script></body></html>
