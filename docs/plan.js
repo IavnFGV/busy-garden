@@ -342,6 +342,6 @@ window.PLAN = [
    18,
    28
   ],
-  "state": "review"
+  "state": "done"
  }
 ];
