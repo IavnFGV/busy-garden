@@ -4,6 +4,8 @@ namespace BusyGarden.Motion;
 public sealed class Breeze(RayMotion? policy = null)
 {
     private const double FullSpeed = 900; // Points a second of a quick hand.
+    /// <summary>In radiuses: farther from the hand nothing bends, so nothing has to be drawn again there.</summary>
+    public const double Edge = 2.6;
     private double lastX, lastY, movedAt = double.NegativeInfinity, steppedAt = double.NegativeInfinity;
     private double goal, level, direction, lean, time;
 
@@ -25,6 +27,13 @@ public sealed class Breeze(RayMotion? policy = null)
         movedAt = goal > 0 ? now : first ? now - Timings.Get("breeze").Seconds : movedAt;
     }
 
+    /// <summary>A light wind that goes on while it is held on every frame; then it settles as usual.</summary>
+    public void Hold(double power, double now)
+    {
+        if (policy?.Allows(RayRole.Wave) == false) { Calm(); return; }
+        (goal, direction, movedAt) = (Math.Clamp(power, 0, 1), 1, now);
+    }
+
     public void Advance(double now)
     {
         double dt = Math.Clamp(now - steppedAt, 0, Timings.Get("breeze-frame").Seconds);
@@ -43,7 +52,7 @@ public sealed class Breeze(RayMotion? policy = null)
 
     public double At(double distance, double place, double radius)
     {
-        if (policy?.Allows(RayRole.Wave) == false || level <= 0 || radius <= 0) return 0;
+        if (policy?.Allows(RayRole.Wave) == false || level <= 0 || radius <= 0 || Math.Abs(distance) >= radius * Edge) return 0;
         double near = Math.Exp(-distance * distance / (radius * radius));
         double wave = .5 * lean + .4 * Math.Sin(time * Math.Tau * 1.9 - place * .045) + .1 * Math.Sin(time * 9 + place * 1.7);
         return level * near * wave;
