@@ -118,6 +118,7 @@ def readme_languages(p):
     mine, other = p.read('README.md'), p.read('README.en.md')
     if not mine or not other: return NO, 'нет ' + ('README.md' if not mine else 'README.en.md')
     heads = [len(re.findall(r'^## ', text, re.M)) for text in (mine, other)]
+    if '](README.md#разработка)' in other: heads[1] += 1  # How to build it is told once, in Russian.
     if heads[0] != heads[1]: return NO, f'разделов {heads[0]} и {heads[1]}'
     if p.git:
         last = [git(p.folder, 'log', '-1', '--format=%h', '--', f) for f in ('README.md', 'README.en.md')]

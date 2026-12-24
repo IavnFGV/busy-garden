@@ -49,6 +49,12 @@ class Conform(unittest.TestCase):
         self.assertEqual(rows['update-daily'][0], conform.NO)
         self.assertEqual(self.strange, ['no-such-rule'])
 
+    def test_english_may_send_to_russian_for_development(self):
+        files = {'README.md': GOOD['README.md'] + '## Разработка\n'}
+        self.assertEqual(self.check(files=files)['readme-languages'][0], conform.NO)
+        files['README.en.md'] = GOOD['README.en.md'] + 'How to build it: [Russian README](README.md#разработка).\n'
+        self.assertEqual(self.check(files=files)['readme-languages'][0], conform.OK)
+
     def test_program_without_windows_has_only_common_rules(self):
         rows = self.check(files={'src/App/App.csproj': '<Project/>', 'src/App/App.cs': ''})
         self.assertEqual(rows['garden-theme'][0], conform.SKIP)
