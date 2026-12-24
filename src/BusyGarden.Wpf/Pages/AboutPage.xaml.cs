@@ -44,7 +44,7 @@ public partial class AboutPage : UserControl
         StoryTitle.Text = Speech.Of($"Почему «{info.Name}»", $"Why {full}");
         StoryText.Text = info.Story;
         StoryTitle.Visibility = StoryText.Visibility = info.Story != "" ? Visibility.Visible : Visibility.Collapsed;
-        LicenseText.Text = Speech.Of($"{info.Licenses} Шрифт Onest, лицензия SIL OFL.", $"{info.Licenses} Onest font, SIL OFL licence.").Trim();
+        LicenseText.Text = Speech.Of($"{info.Licenses} Шрифты Onest и Busy Garden Petal, лицензия SIL OFL.", $"{info.Licenses} Onest and Busy Garden Petal fonts, SIL OFL licence.").Trim();
         LinkList.Children.Clear();
         foreach (var (text, address) in info.Links)
         {

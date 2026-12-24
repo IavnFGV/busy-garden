@@ -94,8 +94,8 @@ public class DataTests
             Assert.True(role.Fonts.Count >= 2);
             Assert.Contains(role.Fonts[^1], new[] { "sans-serif", "monospace" }); // Something every system has.
         });
-        Assert.Equal(["Onest"], type.Files.Keys);
-        Assert.Equal("Onest", type.Families.Name.Fonts[0]);
+        Assert.Equal(["Busy Garden Petal", "Onest"], type.Files.Keys.Order());
+        Assert.Equal(["Busy Garden Petal", "Onest"], type.Families.Name.Fonts.Take(2)); // A letter the first has not comes from Onest.
         Assert.Equal("Onest", type.Families.Text.Fonts[0]);
         Assert.True(type.Weights.ContainsKey(type.Wordmark.Weight));
         Assert.Equal("name", type.Wordmark.Family);

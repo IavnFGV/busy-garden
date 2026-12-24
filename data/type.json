@@ -1,10 +1,10 @@
 {
   "families": {
     "text": { "fonts": ["Onest", "Segoe UI Variable Text", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
-    "name": { "fonts": ["Onest", "Segoe UI Variable Display", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
+    "name": { "fonts": ["Busy Garden Petal", "Onest", "Segoe UI Variable Display", "Segoe UI", "system-ui", "sans-serif"], "state": "approved" },
     "mono": { "fonts": ["Consolas", "ui-monospace", "Courier New", "monospace"], "state": "proposed" }
   },
-  "files": { "Onest": "fonts/Onest.ttf" },
+  "files": { "Onest": "fonts/Onest.ttf", "Busy Garden Petal": "fonts/BusyGardenPetal.ttf" },
   "weights": { "regular": 400, "semibold": 600 },
   "sizes": {
     "page": { "size": 20, "line": 27, "weight": "semibold", "note": "Заголовок страницы" },
