@@ -330,6 +330,6 @@ window.PLAN = [
    18,
    19
   ],
-  "state": "work"
+  "state": "done"
  }
 ];

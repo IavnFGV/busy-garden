@@ -74,7 +74,7 @@ public sealed class Eye
     /// <summary>The lid of a quiet program.</summary>
     public EyePose Drowsy => new(spec.Drowsy);
 
-    /// <summary>The author or a proposal has given the heroes their places in this icon. In any other the eye is its hero and the lid its longest straight line.</summary>
+    /// <summary>The author has given the heroes their places in this icon. In any other the eye is its hero and the lid its longest straight line.</summary>
     public bool Knows(RayIcon icon) => spec.Icons.ContainsKey(icon.Id);
 
     // ---- The flower
