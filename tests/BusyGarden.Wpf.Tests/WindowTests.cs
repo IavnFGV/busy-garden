@@ -71,7 +71,7 @@ public class WindowTests
     public async Task PagesFitAndHaveNoTinyText(double width, double height) => await Ui.Run(async () =>
     {
         var update = new UpdatePage();
-        update.Connect(new UpdateSource(App, new UpdateChecker(App, new Answer("[]"))));
+        update.Connect(new UpdateSource(App, new UpdateChecker(App, new Answer("[]"))) { Daily = () => true });
         await update.CheckAsync();
         Assert.Equal("Доступных выпусков пока нет", update.StateText.Text);
         var feedback = new FeedbackPage();
@@ -105,6 +105,21 @@ public class WindowTests
         Assert.Equal("Не удалось проверить обновления", page.StateText.Text);
         Assert.Equal(1, told);
         Assert.Equal(Visibility.Collapsed, page.DownloadButton.Visibility);
+    });
+
+    [Fact]
+    public void DailyCheckIsChosenOnThePage() => Ui.Run(() =>
+    {
+        var (on, chosen) = (true, 0);
+        var checker = new UpdateChecker(App, new Answer("[]"));
+        var page = new UpdatePage();
+        page.Connect(new UpdateSource(App, checker));
+        Assert.Equal(Visibility.Collapsed, page.DailyBox.Visibility);
+        page.Connect(new UpdateSource(App, checker) { Daily = () => on, DailyChosen = value => { on = value; chosen++; } });
+        Assert.True(page.DailyBox.IsChecked);
+        Assert.Equal(0, chosen); // To show a choice is not to choose.
+        page.DailyBox.IsChecked = false;
+        Assert.Equal((false, 1), (on, chosen));
     });
 
     [Fact]

@@ -20,6 +20,8 @@
             <TextBlock x:Name="FamilyText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"
                        Text="{w:Say '«Деловой сад» – семья небольших программ одного автора. У каждой свой знак, а вид и движение общие.', 'Busy Garden is a family of small programs by one author. Each has its own sign, the look and the motion are shared.'}"/>
 
+            <TextBlock x:Name="NetworkText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"/>
+
             <WrapPanel x:Name="LinkList" Margin="-10,14,0,0"/>
             <TextBlock x:Name="LicenseText" Style="{DynamicResource NoteText}" Margin="0,4,0,0"/>
         </StackPanel>

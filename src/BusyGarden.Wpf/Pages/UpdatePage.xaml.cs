@@ -25,6 +25,10 @@ public sealed record UpdateSource(AppInfo App, UpdateChecker Checker)
     /// <summary>Saves everything and ends the program. The installer waits for it.</summary>
     public Func<Task> Close { get; init; } = () => { Application.Current.Shutdown(); return Task.CompletedTask; };
 
+    /// <summary>Whether the program looks for updates by itself, see UpdateSchedule. Without it the page has no such choice.</summary>
+    public Func<bool>? Daily { get; init; }
+    public Action<bool> DailyChosen { get; init; } = _ => { };
+
     /// <summary>The button while the program is busy.</summary>
     public string LaterText { get; init; } = Speech.Of("Обновить после работы", "Update after the work");
 }
@@ -47,6 +51,19 @@ public partial class UpdatePage : UserControl
         InitializeComponent();
         LanternSign.Stage = lantern;
         Loaded += (_, _) => Show(LanternSign, Lantern.Of(LanternSign.Flower) != null);
+        IsVisibleChanged += (_, _) => ShowDaily(); // The settings may have changed meanwhile.
+    }
+
+    private void ShowDaily()
+    {
+        Show(DailyBox, source?.Daily != null);
+        if (source?.Daily is { } daily) DailyBox.IsChecked = daily();
+    }
+
+    private void ChooseDaily(object sender, RoutedEventArgs e)
+    {
+        var on = DailyBox.IsChecked == true;
+        if (source?.Daily is { } daily && daily() != on) source.DailyChosen(on);
     }
 
     private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -70,6 +87,7 @@ public partial class UpdatePage : UserControl
     public void Connect(UpdateSource value)
     {
         source = value;
+        ShowDaily();
         Draw();
         if (value.Checker.State is UpdateState.NotChecked or UpdateState.Checking) return;
         lantern.Check(Now);
