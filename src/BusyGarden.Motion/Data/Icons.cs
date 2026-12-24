@@ -6,6 +6,10 @@ namespace BusyGarden.Motion.Data;
 [JsonConverter(typeof(JsonStringEnumConverter<IconClass>))]
 public enum IconClass { Program, Object, Action, Frame }
 
+/// <summary>Colors of the theme an icon may have instead of the color of the text. All of them are seen on the surfaces of a window.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<IconColor>))]
+public enum IconColor { Record, Warning, Accent, Others }
+
 /// <summary>A drawing with a meaning, from data/icons.json or from the program itself. The rules are in style/icons.md.</summary>
 public sealed class RayIcon
 {
@@ -20,6 +24,9 @@ public sealed class RayIcon
     /// <summary>A program with icons of its own in one language may leave it out.</summary>
     public string? English { get; init; }
     public string Title => Tongue.Of(Name, English ?? Name);
+
+    /// <summary>Its own color at rest, if the color itself says something: red is a recording.</summary>
+    public IconColor? Color { get; init; }
 
     /// <summary>Only for a drawing that does not fit the common box.</summary>
     public RayBox? Box { get; init; }
@@ -93,6 +100,7 @@ public sealed class RayIcon
         Need(!string.IsNullOrWhiteSpace(Id) && Id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'), "id из латинских букв, цифр и дефиса");
         Need(!string.IsNullOrWhiteSpace(Name), "нет имени");
         Need(Enum.IsDefined(Class), "неизвестный класс");
+        Need(Color is null || Enum.IsDefined(Color.Value), "неизвестный цвет");
         Need(Box is null or { Center.Length: 2, Radius: > 0 }, "box: нужны center [x, y] и radius больше нуля");
         Need(Dash is null or > 0, "dash больше нуля");
         Need(Lines is not null || Rays is not null, "нужны lines или rays");

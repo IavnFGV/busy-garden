@@ -69,7 +69,8 @@ public sealed class FlowerSign : RayView
         morph = new RaySignMotion(flower, Count, Policy);
         if (frame.Length != 0)
         {
-            morph.Set(frame, now - Timings.Get("morph").Seconds);
+            // A petal that has left the flower does not go into the icon.
+            morph.Set(frame[..(Count + 1)], now - Timings.Get("morph").Seconds);
         }
         if (next is int n) morph.SetIcon(n, now);
         else morph.SetFlower(now);
@@ -138,6 +139,6 @@ public sealed class FlowerSign : RayView
         var pad = frame.Any(r => r.Part == RayPart.Stem) ? Math.Min(ActualWidth, ActualHeight) * .12 : 0;
         var box = new Rect(RenderSize);
         box.Inflate(-pad, -pad);
-        Painter.Draw(dc, box, frame, Palette, finest: Diameter < 48 ? RayPainter.Finest(frame.Length) : 1);
+        Painter.Draw(dc, box, frame, Palette, finest: Diameter < 48 ? RayPainter.Finest(Count + 1) : 1);
     }
 }

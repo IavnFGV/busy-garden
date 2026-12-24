@@ -117,6 +117,50 @@ public sealed class RayViewTests
         return pixels;
     }
 
+    // The tail of the daisy at rest: of the color of the program, and never lost where everything has one color.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("berry", false)]
+    [InlineData("berry", true)]
+    [InlineData(null, true)]
+    public void IconHasTheColorsOfItsPlace(string? pair, bool dark) => Ui.Run(() =>
+    {
+        if (Icons.All.All(icon => icon.Id != "test-red"))
+            Icons.Register("""[{ "id": "test-red", "class": "action", "name": "Красный", "color": "Record", "lines": [{ "points": [[-0.5, -0.4], [0.5, -0.4]] }, { "points": [[-0.5, 0.4], [0.5, 0.4]], "hero": true }] }]""");
+        var usual = pair == null ? Theme.ContrastColors() : Theme.Colors(BusyGarden.Motion.Data.Colors.Current.Pair(pair), dark, Flower.Get("daisy"));
+        Color Of(string name) => ((SolidColorBrush)usual[name]).Color;
+
+        foreach (var (icon, filled, ink, hero) in new[]
+        {
+            ("settings", false, "Ink", pair == null ? "Ink" : "Accent"), ("test-red", false, "Record", "Record"),
+            ("settings", true, "OnAccent", "OnAccent"), ("test-red", true, "OnAccent", "OnAccent"),
+        })
+        {
+            var button = new System.Windows.Controls.Button { Content = new MenuIconView { Icon = icon, Width = 96, Height = 96, Flower = Flower.Get("daisy") } };
+            if (filled) button.SetResourceReference(FrameworkElement.StyleProperty, "Primary");
+            var window = new Window { Content = button };
+            window.Resources.MergedDictionaries.Add(usual);
+            Ui.Hidden(window);
+            try
+            {
+                var seen = Seen((FrameworkElement)button.Content);
+                var wanted = new[] { Of(ink), Of(hero) }.ToHashSet();
+                Assert.All(wanted, color => Assert.Contains(color, seen));
+                foreach (var other in new[] { "Ink", "Accent", "Record", "OnAccent" }.Select(Of).Where(color => !wanted.Contains(color))) Assert.DoesNotContain(other, seen);
+            }
+            finally { window.Close(); }
+        }
+
+        static HashSet<Color> Seen(FrameworkElement view)
+        {
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(200, 200, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(view);
+            var pixels = new byte[200 * 200 * 4];
+            bitmap.CopyPixels(pixels, 200 * 4, 0);
+            return pixels.Chunk(4).Where(p => p[3] == 255).Select(p => Color.FromRgb(p[2], p[1], p[0])).ToHashSet();
+        }
+    });
+
     [Fact]
     public Task MenuFollowsItsOwner() => Ui.Run(async () =>
     {

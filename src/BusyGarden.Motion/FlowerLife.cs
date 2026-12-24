@@ -3,13 +3,14 @@ using BusyGarden.Motion.Data;
 
 namespace BusyGarden.Motion;
 
-/// <summary>One of the things a flower does in the header under the mouse. It lasts "header-life" and starts and ends with the flower at rest.</summary>
+/// <summary>One of the things a flower does in the header under the mouse. It lasts SignTiming and starts and ends with the flower at rest.
+/// Rays that leave the flower and fade, as those of a falling petal, come after its own and are never the hero.</summary>
 public delegate RayStroke[] SignTurn(Flower flower, int count, double seconds);
 
 /// <summary>
 /// How one flower comes to life. The library decides when, by the tables of data/motion.json: under the mouse, on the way to a window, animation switched off.
 /// The flower decides how. This class itself is a calm flower: an icon gathers into it and it stands still.
-/// Every frame has all the rays of the flower in its own order, and each life starts and ends with the flower at rest.
+/// Every frame has all the rays of the flower in its own order, only a turn in the header may add some after them, and each life starts and ends with the flower at rest.
 /// </summary>
 public class FlowerLife
 {
@@ -41,22 +42,7 @@ public class FlowerLife
 
     /// <summary>What it does in the header under the mouse, one after another and round again. The next visit of the mouse starts with the next one.</summary>
     public virtual IReadOnlyList<SignTurn> SignTurns => [];
-}
 
-/// <summary>The daisy goes round: its tail runs along the ring, in the header the wind follows.</summary>
-public sealed class DaisyLife : FlowerLife
-{
-    private static double Lap => Timings.Get("lap").Seconds;
-    private static double Header => Timings.Get("header-life").Seconds;
-
-    public override RayStroke[] InIcon(Flower flower, int count, double seconds) => HeaderBloom.Circle(flower, count, seconds / Lap,
-        Math.Clamp(Math.Min(seconds, Lap - seconds) / Timings.Get("lap-fade").Seconds, 0, 1));
-
-    public override IReadOnlyList<SignTurn> SignTurns { get; } =
-    [
-        (flower, count, seconds) => HeaderBloom.Circle(flower, count, seconds / Lap, Strength(seconds)),
-        (flower, count, seconds) => HeaderBloom.Wind(flower, count, seconds, Strength(seconds)),
-    ];
-
-    private static double Strength(double seconds) => MotionEase.At("hover", Math.Min(seconds, Header - seconds) / Timings.Get("hover").Seconds);
+    /// <summary>The name of the time of one of SignTurns, if it is not the common one.</summary>
+    public virtual string SignTiming(int turn) => "header-life";
 }

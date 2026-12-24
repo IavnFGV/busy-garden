@@ -114,7 +114,7 @@ public class WindowTests
     [InlineData(900, "1 КБ")]
     [InlineData(118_000_000, "118 МБ")]
     [InlineData(2_500_000_000, "2,5 ГБ")]
-    public void SizesAreReadable(long bytes, string text) => Assert.Equal(text, UpdatePage.Size(bytes));
+    public void SizesAreReadable(long bytes, string text) => Ui.Run(() => Assert.Equal(text, UpdatePage.Size(bytes))); // There no other test changes the language meanwhile.
 
     private static void Press(Window window, Key key) => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
 

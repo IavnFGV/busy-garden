@@ -21,7 +21,7 @@ internal static class Film
     private const double Width = 760, Height = 212, Scale = 1.5, House = 96, Bloom = 92, IconSize = 40;
 
     private static readonly (string Flower, int[] Turns, string[] Icons)[] Beds =
-        [("daisy", [0, 1], ["settings", "write", "folder", "start"]), ("iris", [0, 2], ["copy", "view", "save", "update"])];
+        [("daisy", [2, 3], ["settings", "write", "folder", "start"]), ("iris", [0, 2], ["copy", "view", "save", "update"])];
 
     private static double Turn => Timings.Get("header-life").Seconds;
     private static double Whole => Turn * Beds[0].Turns.Length;

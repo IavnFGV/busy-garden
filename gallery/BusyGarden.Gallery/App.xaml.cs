@@ -1,4 +1,5 @@
 using System.Windows;
+using BusyGarden.Motion.Data;
 using BusyGarden.Wpf;
 
 namespace BusyGarden.Gallery;
@@ -12,6 +13,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var theme = Theme.Attach(this, "iris", "sea");
+        // An icon of a program itself, with its own color.
+        Icons.Register("""
+            [{ "id": "sample", "class": "object", "name": "Свой цвет", "english": "Own color", "color": "Record", "lines": [
+              { "points": [[-0.45, -0.45], [0.45, -0.45]] }, { "points": [[0.45, -0.45], [0.45, 0.45]] }, { "points": [[0.45, 0.45], [-0.45, 0.45]] },
+              { "points": [[-0.45, 0.45], [-0.45, -0.45]] }, { "points": [[-0.2, 0], [0.2, 0]], "hero": true }] }]
+            """);
         if (e.Args is [("--shot" or "--film") and var mode, var folder, .. var part])
         {
             try { if (mode == "--film") Film.Make(folder, int.Parse(part[0]), int.Parse(part[1])); else await new Shots(theme, folder, part.FirstOrDefault()).Make(); }

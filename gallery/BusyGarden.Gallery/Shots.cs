@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using BusyGarden.Gallery.Iris;
+using BusyGarden.Motion;
 using BusyGarden.Motion.Data;
 using BusyGarden.Support;
 using BusyGarden.Wpf;
@@ -23,6 +24,8 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Dark })
         {
             theme.Choose(choice);
+            foreach (var flower in Flower.All.Where(flower => FlowerLife.Of(flower).SignTurns.Count > 0))
+                Card(new TurnSheet(flower, choice == ThemeChoice.Dark), $"{flower.Id}-turns-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
             foreach (var flower in Flower.All.Where(flower => flower.Lantern != null))
                 Card(new LanternSheet(flower).Paint(), $"{flower.Id}-frames-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
         }

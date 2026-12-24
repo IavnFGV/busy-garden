@@ -34,6 +34,7 @@ public sealed class PoppyLife : FlowerLife
     public override RayStroke[] InIcon(Flower flower, int count, double seconds) => …;
 
     // Что он делает в шапке, по очереди, каждое header-life.
+    // Нужно другое время – SignTiming(номер) вернёт его имя из data/timings.json.
     public override IReadOnlyList<SignTurn> SignTurns { get; } = [Wind];
 }
 ```
