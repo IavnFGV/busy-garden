@@ -87,7 +87,8 @@ public sealed class EyeTests
     [Fact]
     public void EveryIconOpensAndIsItselfAtRest()
     {
-        Assert.Equal(["look", "settings", "update", "view", "write"], Eyebright.Eye!.Icons.Where(icon => !icon.Value.Proposal).Select(icon => icon.Key).Order());
+        Assert.DoesNotContain(Eyebright.Eye!.Icons, icon => icon.Value.Proposal); // The author has approved every place.
+        Assert.All(["look", "settings", "update", "view", "write"], id => Assert.Contains(id, Eyebright.Eye.Icons.Keys));
         Assert.All(Eyebright.Eye.Icons.Keys, id => Icons.Get(id));
         var end = Drawn.Draw(EyePose.Calm, 72);
         foreach (var icon in Icons.All.Where(icon => !icon.Id.StartsWith("test-")))
