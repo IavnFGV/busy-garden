@@ -78,5 +78,9 @@
   "garden.update.verifying": "Checking the installer",
   "garden.update.what-is-new": "What is new",
   "garden.update.will-reopen": "The program will close and open again after the installation.",
-  "garden.update.will-update": "The program will close, update and open again."
+  "garden.update.will-update": "The program will close, update and open again.",
+  "garden.window.close": "Close the window",
+  "garden.window.close-tip": "Close, Esc",
+  "garden.window.hide": "Minimize the window",
+  "garden.window.hide-tip": "Minimize"
 }

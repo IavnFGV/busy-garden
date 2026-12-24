@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using BusyGarden.Motion.Data;
@@ -73,7 +74,11 @@ public sealed class LanguageTests
         var (update, feedback, about) = (new UpdatePage(), new FeedbackPage(), About("Ирис"));
         update.Connect(new UpdateSource(app, new UpdateChecker(app)));
         feedback.Connect(new Feedback(app, new Journal(app)), "Журнал.");
-        var window = Ui.Hidden(new BusyGardenWindow { Content = new StackPanel { Children = { update, feedback, about } } });
+        var pairs = new PairPicker();
+        var window = Ui.Hidden(new BusyGardenWindow { Content = new StackPanel { Children = { update, feedback, about, pairs } } });
+        var close = (Button)window.Template.FindName("PART_Close", window);
+        string First() => AutomationProperties.GetName((RadioButton)((WrapPanel)pairs.Content).Children[0]);
+        var russian = First();
         try
         {
             await Ui.Settle();
@@ -85,6 +90,8 @@ public sealed class LanguageTests
             Assert.Equal("Save to a file", feedback.SendButton.Content);
             Assert.StartsWith("This message", feedback.ContentsText.Text);
             Assert.StartsWith("Why", about.StoryTitle.Text);
+            Assert.Equal(("Close, Esc", "Close the window"), ((string)close.ToolTip, AutomationProperties.GetName(close)));
+            Assert.NotEqual(russian, First());
         }
         finally { Speech.Choose(LanguageChoice.Russian); window.Close(); }
     });
@@ -102,8 +109,8 @@ public sealed class LanguageTests
         var home = Path.Combine(folder.FullName, part);
         var code = string.Join("\n", Directory.EnumerateFiles(home, "*.*", SearchOption.AllDirectories)
             .Where(file => Path.GetExtension(file) is ".cs" or ".xaml" && !Regex.IsMatch(file, @"[\\/](bin|obj)[\\/]") && Path.GetFileName(file) != "Speech.cs").Select(File.ReadAllText));
-        Assert.DoesNotMatch(@"\{w:Say |(Speech|Tongue)\.Of\((?!Name, )", code);
-        var used = Regex.Matches(code, @"\b(?:Speech|Tongue)\.Text\(""([^""]+)""|\{w:Text ([\w.-]+)\}").Select(match => match.Groups[1].Value + match.Groups[2].Value).Where(key => key != "update.check").Distinct().Order();
+        Assert.DoesNotMatch(@"\{\w+:Say |(Speech|Tongue)\.Of\((?!Name, )", code);
+        var used = Regex.Matches(code, @"\b(?:Speech|Tongue)\.Text\(""([^""]+)""|\{\w+:Text ([\w.-]+)\}").Select(match => match.Groups[1].Value + match.Groups[2].Value).Where(key => key != "update.check").Distinct().Order();
         var known = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(home, "texts", "ru.json")))!.Keys;
         Assert.Equal(known.Order(), used);
         Assert.All(known, key => Assert.Equal(part.StartsWith("src"), key.StartsWith("garden."))); // The keys of a program never meet ours.

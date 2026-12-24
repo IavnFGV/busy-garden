@@ -78,5 +78,9 @@
   "garden.update.verifying": "Проверяем установщик",
   "garden.update.what-is-new": "Что нового",
   "garden.update.will-reopen": "Программа закроется и откроется снова после установки.",
-  "garden.update.will-update": "Программа закроется, обновится и откроется снова."
+  "garden.update.will-update": "Программа закроется, обновится и откроется снова.",
+  "garden.window.close": "Закрыть окно",
+  "garden.window.close-tip": "Закрыть, Esc",
+  "garden.window.hide": "Свернуть окно",
+  "garden.window.hide-tip": "Свернуть"
 }

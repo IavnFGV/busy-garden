@@ -152,7 +152,7 @@ def words_service(p):
         return NO, 'нет словарей texts/ru.json и texts/en.json' + (f', фраз парами в коде: {count}' if count else '')
     old = p.find(pairs)
     if old: return NO, f'фразы в коде, а не в словаре, мест {len(old)}: {some(old)}'
-    used = {key for text in p.code.values() for key in re.findall(r'\bSpeech\.Text\(\s*"([^"]+)"|\{\w+:Text ([\w.-]+)\}', text) for key in key if key}
+    used = {key for text in p.code.values() for key in re.findall(r'\bSpeech\.Text\(\s*"([^"]+)"|\{\w+:Text ([\w.-]+)\}', re.sub(r'(?m)^\s*//.*$', '', text)) for key in key if key}
     lost = sorted(used - set(ru))
     return (NO, 'ключей нет в словаре: ' + some(lost)) if lost else need(p.find(r'\bSpeech\.Load\('), 'словари не подключены: Speech.Load')
 
