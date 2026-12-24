@@ -1,3 +1,6 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -43,7 +46,7 @@ public sealed class LanguageTests
     [Fact]
     public void TextsComeFromDictionariesAndFollowTheLanguage() => Ui.Run(() =>
     {
-        Texts.Load("""{ "test.check": "Проверить", "test.version": "Версия {0}, {1:0.0}" }""", """{ "test.check": "Check", "test.version": "Version {0}, {1:0.0}" }""");
+        Tongue.Load("""{ "test.check": "Проверить", "test.version": "Версия {0}, {1:0.0}" }""", """{ "test.check": "Check", "test.version": "Version {0}, {1:0.0}" }""");
         var words = (TextBlock)XamlReader.Parse("""
             <TextBlock xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:w="clr-namespace:BusyGarden.Wpf;assembly=BusyGarden.Wpf" Text="{w:Text test.check}"/>
             """);
@@ -63,11 +66,54 @@ public sealed class LanguageTests
         finally { Speech.Changed -= Count; Speech.Choose(LanguageChoice.Russian); }
     });
 
+    [Fact]
+    public async Task OpenPagesFollowTheLanguage() => await Ui.Run(async () =>
+    {
+        var app = new AppInfo("sample", "example/sample", "Sample", Path.Combine(Path.GetTempPath(), "busy-garden-wpf-tests"), new BuildVersion(1, 2, 0, 3), null);
+        var (update, feedback, about) = (new UpdatePage(), new FeedbackPage(), About("Ирис"));
+        update.Connect(new UpdateSource(app, new UpdateChecker(app)));
+        feedback.Connect(new Feedback(app, new Journal(app)), "Журнал.");
+        var window = Ui.Hidden(new BusyGardenWindow { Content = new StackPanel { Children = { update, feedback, about } } });
+        try
+        {
+            await Ui.Settle();
+            Assert.Equal("Проверяем…", update.StateText.Text);
+            Assert.Equal("Проверить ещё раз", update.CheckButton.Content);
+            Speech.Choose(LanguageChoice.English);
+            Assert.Equal("Checking…", update.StateText.Text);
+            Assert.Equal("Check again", update.CheckButton.Content);
+            Assert.Equal("Save to a file", feedback.SendButton.Content);
+            Assert.StartsWith("This message", feedback.ContentsText.Text);
+            Assert.StartsWith("Why", about.StoryTitle.Text);
+        }
+        finally { Speech.Choose(LanguageChoice.Russian); window.Close(); }
+    });
+
+    /// <summary>Every key of the code is in the dictionaries, none is left over, and no phrase has stayed in the code.</summary>
+    [Theory]
+    [InlineData("src/BusyGarden.Motion")]
+    [InlineData("src/BusyGarden.Support")]
+    [InlineData("src/BusyGarden.Wpf")]
+    [InlineData("gallery/BusyGarden.Gallery")]
+    public void CodeAndDictionariesAgree(string part)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "BusyGarden.sln"))) folder = folder.Parent!;
+        var home = Path.Combine(folder.FullName, part);
+        var code = string.Join("\n", Directory.EnumerateFiles(home, "*.*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".xaml" && !Regex.IsMatch(file, @"[\\/](bin|obj)[\\/]") && Path.GetFileName(file) != "Speech.cs").Select(File.ReadAllText));
+        Assert.DoesNotMatch(@"\{w:Say |(Speech|Tongue)\.Of\((?!Name, )", code);
+        var used = Regex.Matches(code, @"\b(?:Speech|Tongue)\.Text\(""([^""]+)""|\{w:Text ([\w.-]+)\}").Select(match => match.Groups[1].Value + match.Groups[2].Value).Where(key => key != "update.check").Distinct().Order();
+        var known = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(home, "texts", "ru.json")))!.Keys;
+        Assert.Equal(known.Order(), used);
+        Assert.All(known, key => Assert.Equal(part.StartsWith("src"), key.StartsWith("garden."))); // The keys of a program never meet ours.
+    }
+
     [Theory]
     [InlineData("""{ "a": "Да", "b": "Нет" }""", """{ "a": "Yes" }""")]
     [InlineData("""{ "a": "Записей: {0}" }""", """{ "a": "Records" }""")]
     [InlineData("""{ "a": "Да" }""", """{ "a": "" }""")]
-    public void ForgottenTranslationIsRefused(string russian, string english) => Assert.Throws<FormatException>(() => Texts.Load(russian, english));
+    public void ForgottenTranslationIsRefused(string russian, string english) => Assert.Throws<FormatException>(() => Tongue.Load(russian, english));
 
     private static AboutPage About(string name)
     {

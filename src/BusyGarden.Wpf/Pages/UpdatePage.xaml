@@ -11,27 +11,27 @@
         <StackPanel DockPanel.Dock="Top">
             <StackPanel x:Name="ProgressPanel" Margin="0,14,0,0" Visibility="Collapsed">
                 <ContentControl x:Name="ProgressPlace" Focusable="False" HorizontalContentAlignment="Stretch">
-                    <ProgressBar x:Name="Bar" Maximum="1" AutomationProperties.Name="{w:Say 'Скачивание обновления', 'Download of the update'}"/>
+                    <ProgressBar x:Name="Bar" Maximum="1" AutomationProperties.Name="{w:Text garden.update.download-name}"/>
                 </ContentControl>
                 <TextBlock x:Name="Amounts" Style="{DynamicResource NoteText}" Margin="0,6,0,0" Typography.NumeralAlignment="Tabular"/>
             </StackPanel>
             <WrapPanel x:Name="Actions" Margin="0,14,0,0">
-                <Button x:Name="DownloadButton" Click="Update" Content="{w:Say 'Обновить', 'Update'}" Style="{DynamicResource Primary}" Padding="18,0" Margin="0,0,4,0"/>
-                <Button x:Name="CancelButton" Click="Cancel" Content="{w:Say 'Отменить', 'Cancel'}" Margin="0,4"/>
-                <Button x:Name="ManualButton" Click="Manual" Content="{w:Say 'Скачать в браузере', 'Download in browser'}" Margin="0,4"/>
-                <Button x:Name="PageButton" Click="OpenRelease" Content="{w:Say 'Страница выпуска', 'Release page'}" Margin="0,4"/>
+                <Button x:Name="DownloadButton" Click="Update" Content="{w:Text garden.update.start}" Style="{DynamicResource Primary}" Padding="18,0" Margin="0,0,4,0"/>
+                <Button x:Name="CancelButton" Click="Cancel" Content="{w:Text garden.update.cancel}" Margin="0,4"/>
+                <Button x:Name="ManualButton" Click="Manual" Content="{w:Text garden.update.browser}" Margin="0,4"/>
+                <Button x:Name="PageButton" Click="OpenRelease" Content="{w:Text garden.update.page}" Margin="0,4"/>
             </WrapPanel>
             <TextBlock x:Name="HowText" Style="{DynamicResource NoteText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
-        <CheckBox x:Name="DailyBox" DockPanel.Dock="Bottom" Content="{w:Say 'Проверять обновления раз в сутки', 'Check for updates once a day'}"
+        <CheckBox x:Name="DailyBox" DockPanel.Dock="Bottom" Content="{w:Text garden.update.daily}"
                   Checked="ChooseDaily" Unchecked="ChooseDaily" Margin="0,8,0,0" Visibility="Collapsed"/>
-        <Button x:Name="CheckButton" DockPanel.Dock="Bottom" Click="Check" Content="{w:Say 'Проверить ещё раз', 'Check again'}" Style="{DynamicResource Quiet}"
+        <Button x:Name="CheckButton" DockPanel.Dock="Bottom" Click="Check" Content="{w:Text garden.update.check-again}" Style="{DynamicResource Quiet}"
                 HorizontalAlignment="Left" Margin="-10,6,0,0"/>
 
         <ScrollViewer x:Name="NotesView" VerticalScrollBarVisibility="Auto" Margin="0,18,0,0" Focusable="True"
-                      FocusVisualStyle="{DynamicResource Focus}" AutomationProperties.Name="{w:Say 'Что нового', 'What is new'}">
+                      FocusVisualStyle="{DynamicResource Focus}" AutomationProperties.Name="{w:Text garden.update.what-is-new}">
             <StackPanel>
-                <TextBlock Text="{w:Say 'Что нового', 'What is new'}" Style="{DynamicResource SectionText}" Margin="0,0,8,6"/>
+                <TextBlock Text="{w:Text garden.update.what-is-new}" Style="{DynamicResource SectionText}" Margin="0,0,8,6"/>
                 <TextBlock x:Name="NotesText" Style="{DynamicResource BodyText}" Margin="0,0,8,0"/>
             </StackPanel>
         </ScrollViewer>

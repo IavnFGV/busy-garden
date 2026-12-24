@@ -29,8 +29,11 @@ public partial class AboutPage : UserControl
     public AboutPage()
     {
         InitializeComponent();
+        Texts.Follow(this, Draw);
         IsVisibleChanged += (_, _) => { if (IsVisible) Dispatcher.InvokeAsync(() => Moves.ComeOut(NameText), System.Windows.Threading.DispatcherPriority.Loaded); };
     }
+
+    private AboutInfo? shown;
 
     /// <param name="sign">The flower of the program, a view of its own for this page.</param>
     public void Connect(AboutInfo info, FrameworkElement? sign = null)
@@ -38,18 +41,11 @@ public partial class AboutPage : UserControl
         if (sign != null) (sign.Width, sign.Height) = (SignSize, SignSize);
         SignPlace.Content = sign;
         SignPlace.Visibility = sign != null ? Visibility.Visible : Visibility.Collapsed;
-        var full = !Speech.Russian ? $"Busy {info.Name}" : info.Name == Family ? Family : $"{info.Name} · {Family}";
-        var mark = TypeScale.Current.Wordmark;
-        (NameText.Text, NameText.FontFamily, NameText.FontWeight, NameText.FontSize) =
-            (Speech.Russian ? info.Name : full, Fonts.Name, Fonts.Weight(mark.Weight), mark.Size / mark.Sign * SignSize);
         PurposeText.Text = info.Purpose;
-        VersionText.Text = Speech.Of($"{full}. Версия {UpdatePage.Title(info.Version)}", $"{full}. Version {UpdatePage.Title(info.Version)}");
-        StoryTitle.Text = Speech.Of($"Почему «{info.Name}»", $"Why {full}");
         StoryText.Text = info.Story;
         StoryTitle.Visibility = StoryText.Visibility = info.Story != "" ? Visibility.Visible : Visibility.Collapsed;
         NetworkText.Text = info.Network;
         NetworkText.Visibility = info.Network != "" ? Visibility.Visible : Visibility.Collapsed;
-        LicenseText.Text = Speech.Of($"{info.Licenses} Шрифты Onest и Busy Garden Petal, лицензия SIL OFL.", $"{info.Licenses} Onest and Busy Garden Petal fonts, SIL OFL licence.").Trim();
         LinkList.Children.Clear();
         foreach (var (text, address) in info.Links)
         {
@@ -58,5 +54,21 @@ public partial class AboutPage : UserControl
             link.Click += (_, _) => UpdatePage.Open(address);
             LinkList.Children.Add(link);
         }
+        shown = info;
+        Draw();
+    }
+
+    // The words of the page itself. Those of the program come with another Connect.
+    private void Draw()
+    {
+        if (shown is not { } info) return;
+        var full = !Speech.Russian ? $"Busy {info.Name}" : info.Name == Family ? Family : $"{info.Name} · {Family}";
+        var title = Speech.Russian ? info.Name : full;
+        var mark = TypeScale.Current.Wordmark;
+        (NameText.Text, NameText.FontFamily, NameText.FontWeight, NameText.FontSize) =
+            (title, Fonts.Name, Fonts.Weight(mark.Weight), mark.Size / mark.Sign * SignSize);
+        VersionText.Text = Speech.Text("garden.about.version", full, UpdatePage.Title(info.Version));
+        StoryTitle.Text = Speech.Text("garden.about.why", title);
+        LicenseText.Text = Speech.Text("garden.about.licences", info.Licenses).Trim();
     }
 }

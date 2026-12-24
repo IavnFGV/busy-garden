@@ -18,7 +18,7 @@
             <TextBlock x:Name="StoryTitle" Style="{DynamicResource SectionText}" Margin="0,18,0,6"/>
             <TextBlock x:Name="StoryText" Style="{DynamicResource BodyText}"/>
             <TextBlock x:Name="FamilyText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"
-                       Text="{w:Say '«Деловой сад» – семья небольших программ одного автора. У каждой свой знак, а вид и движение общие.', 'Busy Garden is a family of small programs by one author. Each has its own sign, the look and the motion are shared.'}"/>
+                       Text="{w:Text garden.about.family}"/>
 
             <TextBlock x:Name="NetworkText" Style="{DynamicResource NoteText}" Margin="0,10,0,0"/>
 

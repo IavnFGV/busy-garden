@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\Tongue.cs" />
+    <EmbeddedResource Include="texts\*.json" LogicalName="texts/%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="BusyGarden.Tests" />
   </ItemGroup>
 </Project>

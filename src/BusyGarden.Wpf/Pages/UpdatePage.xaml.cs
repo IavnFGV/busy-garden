@@ -30,7 +30,7 @@ public sealed record UpdateSource(AppInfo App, UpdateChecker Checker)
     public Action<bool> DailyChosen { get; init; } = _ => { };
 
     /// <summary>The button while the program is busy.</summary>
-    public string LaterText { get; init; } = Speech.Of("Обновить после работы", "Update after the work");
+    public string LaterText { get; init; } = Speech.Text("garden.update.later");
 }
 
 /// <summary>Installed version, the newest one and what changed in it.</summary>
@@ -51,6 +51,7 @@ public partial class UpdatePage : UserControl
         InitializeComponent();
         LanternSign.Stage = lantern;
         Loaded += (_, _) => Show(LanternSign, Lantern.Of(LanternSign.Flower) != null);
+        Texts.Follow(this, Draw);
         IsVisibleChanged += (_, _) => ShowDaily(); // The settings may have changed meanwhile.
     }
 
@@ -136,7 +137,7 @@ public partial class UpdatePage : UserControl
     }
 
     public static string Title(BuildVersion version) =>
-        version.Released ? Speech.Of($"{version.Product}, сборка {version.Build}", $"{version.Product}, build {version.Build}") : Speech.Of($"{version.Product}, собрана вручную", $"{version.Product}, built by hand");
+        version.Released ? Speech.Text("garden.update.build", version.Product, version.Build) : Speech.Text("garden.update.built-by-hand", version.Product);
 
     private bool CanInstall => source is { Download: not null, Install.CanInstall: true };
 
@@ -148,18 +149,18 @@ public partial class UpdatePage : UserControl
         var available = updates.State == UpdateState.Available;
         var active = transfer != null || installing;
         var chosen = available || selected != null;
-        Moves.Words(StateText, installing ? Speech.Of("Готовимся к установке", "Getting ready to install") : verified != null ? Speech.Of("Обновление готово", "The update is ready")
-            : checking ? Speech.Of("Проверяем установщик", "Checking the installer") : transfer != null ? Speech.Of("Скачиваем обновление", "Downloading the update") : updates.State switch
+        Moves.Words(StateText, installing ? Speech.Text("garden.update.preparing") : verified != null ? Speech.Text("garden.update.ready")
+            : checking ? Speech.Text("garden.update.verifying") : transfer != null ? Speech.Text("garden.update.downloading") : updates.State switch
         {
-            UpdateState.Available => newest!.Version.Product == version.Product ? Speech.Of($"Есть сборка {newest.Version.Build}", $"Build {newest.Version.Build} is out") : Speech.Of($"Вышла версия {Title(newest.Version)}", $"Version {Title(newest.Version)} is out"),
-            UpdateState.Latest => Speech.Of("У вас последняя версия", "You have the latest version"),
-            UpdateState.NoReleases => Speech.Of("Доступных выпусков пока нет", "There are no releases yet"),
-            UpdateState.Failed => Speech.Of("Не удалось проверить обновления", "Could not check for updates"),
-            _ => Speech.Of("Проверяем…", "Checking…"),
+            UpdateState.Available => newest!.Version.Product == version.Product ? Speech.Text("garden.update.new-build", newest.Version.Build) : Speech.Text("garden.update.new-version", Title(newest.Version)),
+            UpdateState.Latest => Speech.Text("garden.update.latest"),
+            UpdateState.NoReleases => Speech.Text("garden.update.no-releases"),
+            UpdateState.Failed => Speech.Text("garden.update.check-failed"),
+            _ => Speech.Text("garden.update.checking"),
         });
         Paint(StateText, updates.State == UpdateState.Failed && !active, "Ink");
-        InstalledText.Text = Speech.Of($"Установлена {Title(version)}", $"Installed: {Title(version)}")
-            + (available && newest!.Published is { } date ? Speech.Of($". Новая вышла {date.LocalDateTime.ToString("d MMMM", Speech.Culture)}", $". The new one came out on {date.LocalDateTime.ToString("MMMM d", Speech.Culture)}") : "");
+        InstalledText.Text = Speech.Text("garden.update.installed", Title(version))
+            + (available && newest!.Published is { } date ? Speech.Text("garden.update.published", date.LocalDateTime) : "");
         NotesText.Text = Plain(newest?.Notes ?? "");
         Show(NotesView, NotesText.Text != "");
 
@@ -167,8 +168,8 @@ public partial class UpdatePage : UserControl
         // A plain button has no fill: its text and not its edge stands in line with the page.
         Actions.Margin = new Thickness(!active && chosen ? 0 : -10, 14, 0, 0);
         DownloadButton.IsEnabled = !(deferred && busy);
-        DownloadButton.Content = !CanInstall ? Speech.Of("Скачать в браузере", "Download in browser") : busy ? source.LaterText
-            : verified != null ? Speech.Of("Перезапустить", "Restart") : selected != null ? Speech.Of("Продолжить", "Continue") : Speech.Of("Обновить", "Update");
+        DownloadButton.Content = !CanInstall ? Speech.Text("garden.update.browser") : busy ? source.LaterText
+            : verified != null ? Speech.Text("garden.update.restart") : selected != null ? Speech.Text("garden.update.continue") : Speech.Text("garden.update.start");
         Show(CancelButton, transfer != null || deferred && verified != null);
         Show(ManualButton, CanInstall && chosen);
         CheckButton.IsEnabled = !active && updates.State != UpdateState.Checking;
@@ -176,20 +177,20 @@ public partial class UpdatePage : UserControl
         Show(ProgressPanel, selected != null && progress.Done > 0 || transfer != null);
         Bar.Value = Share ?? 0;
         Amounts.Text = progress.Total is > 0 and var total
-            ? Speech.Of($"{Math.Floor(100.0 * progress.Done / total)} % · {Size(progress.Done)} из {Size(total)}", $"{Math.Floor(100.0 * progress.Done / total)}% · {Size(progress.Done)} of {Size(total)}")
-            : progress.Done > 0 ? Speech.Of($"Скачано {Size(progress.Done)}", $"{Size(progress.Done)} downloaded") : Speech.Of("Соединяемся…", "Connecting…");
-        HowText.Say(problem ?? (deferred ? Speech.Of("Обновление подождёт, пока программа закончит работу.", "The update will wait until the program has finished its work.")
-            : installing ? Speech.Of("Программа закроется и откроется снова после установки.", "The program will close and open again after the installation.")
-            : verified != null ? Speech.Of("Программа закроется, обновится и откроется снова.", "The program will close, update and open again.")
-            : transfer != null || CanInstall && available ? Speech.Of("Во время скачивания можно продолжать работу.", "You can go on working during the download.")
-            : Speech.Of("Программа спрашивает у GitHub только список версий. О вас ничего не отправляется.", "The program only asks GitHub for the list of versions. Nothing about you is sent.")));
+            ? Speech.Text("garden.update.amounts", Math.Floor(100.0 * progress.Done / total), Size(progress.Done), Size(total))
+            : progress.Done > 0 ? Speech.Text("garden.update.downloaded", Size(progress.Done)) : Speech.Text("garden.update.connecting");
+        HowText.Say(problem ?? (deferred ? Speech.Text("garden.update.after-work")
+            : installing ? Speech.Text("garden.update.will-reopen")
+            : verified != null ? Speech.Text("garden.update.will-update")
+            : transfer != null || CanInstall && available ? Speech.Text("garden.update.can-work")
+            : Speech.Text("garden.update.network")));
         Paint(HowText, problem != null, "Muted");
     }
 
     private double? Share => progress.Total is > 0 and var total ? (double)progress.Done / total : null;
 
-    internal static string Size(long bytes) => bytes < 1_000_000 ? Speech.Of($"{Math.Ceiling(bytes / 1000.0)} КБ", $"{Math.Ceiling(bytes / 1000.0)} KB")
-        : bytes < 1_000_000_000 ? Speech.Of($"{bytes / 1_000_000.0:0} МБ", $"{bytes / 1_000_000.0:0} MB") : Speech.Of(string.Create(Speech.Culture, $"{bytes / 1_000_000_000.0:0.0} ГБ"), $"{(bytes / 1_000_000_000.0).ToString("0.0", Speech.Culture)} GB");
+    internal static string Size(long bytes) => bytes < 1_000_000 ? Speech.Text("garden.size.kb", Math.Ceiling(bytes / 1000.0))
+        : bytes < 1_000_000_000 ? Speech.Text("garden.size.mb", bytes / 1_000_000.0) : Speech.Text("garden.size.gb", bytes / 1_000_000_000.0);
 
     /// <summary>Release notes are Markdown; headings and bold marks are only noise here.</summary>
     internal static string Plain(string notes) => string.Join("\n", notes.Replace("\r", "").Replace("**", "").Split('\n')
@@ -232,7 +233,7 @@ public partial class UpdatePage : UserControl
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             state = DownloadState.Paused;
-            problem = Speech.Of("Скачивание остановлено. Его можно продолжить.", "The download is paused. You can continue it.");
+            problem = Speech.Text("garden.update.paused");
         }
         catch (UpdateException error)
         {

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO;
 using System.Reflection;
 using System.Windows.Markup;
 using Microsoft.Win32;
@@ -15,7 +14,7 @@ public static class Speech
 
     public static LanguageChoice Choice { get; private set; }
     public static bool Russian => Tongue.Russian;
-    internal static CultureInfo Culture => CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture;
+    internal static CultureInfo Culture => Tongue.Culture;
 
     /// <summary>Texts written as {w:Text key} change at once; the rest is told by Changed or by a new window.</summary>
     public static void Choose(LanguageChoice choice)
@@ -31,16 +30,10 @@ public static class Speech
     public static event Action? Changed;
 
     /// <summary>The dictionaries of the program: texts/ru.json and texts/en.json, embedded under these names. Call before the first window.</summary>
-    public static void Load(Assembly program) => Texts.Load(Read(program, "texts/ru.json"), Read(program, "texts/en.json"));
+    public static void Load(Assembly program) => Tongue.Load(program);
 
     /// <summary>A text by its key, with {0}, {1}… filled in: Speech.Text("update.version", version).</summary>
-    public static string Text(string key, params object[] values) => Texts.Get(key, values);
-
-    private static string Read(Assembly program, string name)
-    {
-        using var file = program.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"{program.GetName().Name}: no embedded {name}");
-        return new StreamReader(file).ReadToEnd();
-    }
+    public static string Text(string key, params object[] values) => Tongue.Text(key, values);
 
     /// <summary>Both texts right in the code. The old way, only for programs that have no dictionaries yet: use Text.</summary>
     public static string Of(string russian, string english) => Tongue.Of(russian, english);

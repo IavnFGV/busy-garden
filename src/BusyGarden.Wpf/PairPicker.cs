@@ -33,7 +33,7 @@ public sealed class PairPicker : UserControl
         Focusable = false;
         Selected = selected ?? Theme.Current?.Pair.Id ?? Palette.Current.Pairs[0].Id;
         Content = choices;
-        AutomationProperties.SetName(this, Speech.Of("Цвета", "Colors"));
+        AutomationProperties.SetName(this, Speech.Text("garden.pairs.title"));
         foreach (var pair in Palette.Current.Pairs)
         {
             var button = new RadioButton { GroupName = group, IsChecked = pair.Id == Selected, Margin = new Thickness(0, 0, 4, 4), Tag = pair };

@@ -14,14 +14,14 @@ public sealed class BirdhousePage : ScrollViewer
         Focusable = false;
         var panel = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         Content = panel;
-        panel.Children.Add(FlowerPage.Words(Speech.Of("Деловой сад", "Busy Garden"), "PageText"));
+        panel.Children.Add(FlowerPage.Words(Speech.Text("app.name"), "PageText"));
 
-        FlowerPage.Add(panel, Speech.Of("Скворечник", "Birdhouse"), Speech.Of("Наведите мышь: жильцы оживут.", "Point at it: everybody at home comes to life."));
+        FlowerPage.Add(panel, Speech.Text("birdhouse.title"), Speech.Text("birdhouse.about"));
         panel.Children.Add(new BirdhouseSign { Width = 130, Height = 130, HorizontalAlignment = HorizontalAlignment.Left });
 
-        FlowerPage.Add(panel, Speech.Of("Названия", "Names"), Speech.Of("Кнопка прячет название в домик и выпускает обратно.", "The button hides the name in the house and lets it out."));
+        FlowerPage.Add(panel, Speech.Text("names.title"), Speech.Text("names.about"));
         foreach (var text in BirdhouseName.Names)
-            panel.Children.Add(FlowerPage.NameLine(new BirdhouseName { Text = text }, Speech.Of("Спрятать в домик", "Hide in the house")));
+            panel.Children.Add(FlowerPage.NameLine(new BirdhouseName { Text = text }, Speech.Text("names.hide-house")));
     }
 }
 

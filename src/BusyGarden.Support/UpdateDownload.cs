@@ -38,7 +38,7 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
         CancellationToken cancel = default)
     {
         if (!app.Version.Released || BuildVersion.Parse(version.Tag) != version || version.CompareTo(app.Version) <= 0)
-            throw new UpdateException("NotRelease", Tongue.Of("Этот выпуск можно установить вручную.", "This release can be installed by hand."));
+            throw new UpdateException("NotRelease", Tongue.Text("garden.download.by-hand"));
         var file = UpdateChecker.FileName(app, version);
         var target = Path.Combine(folder, file);
         var part = target + ".part";
@@ -74,7 +74,7 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
                 using var input = File.Open(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
                 progress?.Report(new(input.Length, input.Length, Checking: true));
                 if (input.Length is <= 0 or > Limit || Convert.ToHexString(await SHA256.HashDataAsync(input, cancel).ConfigureAwait(false)) != hash)
-                    throw new UpdateException("ChecksumMismatch", Tongue.Of("Проверка установщика не прошла. Скачайте его ещё раз.", "The installer did not pass the check. Download it again."));
+                    throw new UpdateException("ChecksumMismatch", Tongue.Text("garden.download.not-verified"));
             }
             catch (UpdateException)
             {
@@ -94,7 +94,7 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
         catch (Exception error) when (error is IOException or HttpRequestException or UnauthorizedAccessException or OperationCanceledException)
         {
             var failure = error as UpdateException ?? (error is HttpRequestException or HttpIOException or OperationCanceledException
-                ? Interrupted() : new UpdateException(error.GetType().Name, Tongue.Of("Не удалось сохранить установщик. Проверьте место на диске и попробуйте ещё раз.", "Could not save the installer. Check the free space on the disk and try again.")));
+                ? Interrupted() : new UpdateException(error.GetType().Name, Tongue.Text("garden.download.not-saved")));
             Log(operation, "failed", failure.Kind);
             throw failure;
         }
@@ -127,12 +127,12 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
             if (start == 0 && response.StatusCode != HttpStatusCode.OK)
                 throw Interrupted();
             if (start == 0 && response.Content.Headers.ContentRange != null)
-                throw new UpdateException("Size", Tongue.Of("Сервер прислал неверный диапазон установщика.", "The server sent a wrong part of the installer."));
+                throw new UpdateException("Size", Tongue.Text("garden.download.wrong-range"));
             if (response.Content.Headers.ContentEncoding.Count > 0)
-                throw new UpdateException("Encoding", Tongue.Of("Сервер прислал установщик в неожиданном формате.", "The server sent the installer in an unexpected format."));
+                throw new UpdateException("Encoding", Tongue.Text("garden.download.wrong-format"));
             var total = start == 0 ? response.Content.Headers.ContentLength : ResumeTotal(response, start, previous!);
             if (total is <= 0 or > Limit)
-                throw new UpdateException("Size", Tongue.Of("Сервер указал неверный размер установщика.", "The server gave a wrong size of the installer."));
+                throw new UpdateException("Size", Tongue.Text("garden.download.wrong-size"));
             if (start == 0)
             {
                 File.Delete(info);
@@ -159,7 +159,7 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
                     var read = await Read(input, buffer, cancel).ConfigureAwait(false);
                     if (read == 0) break;
                     if (done + read > (total ?? Limit))
-                        throw new UpdateException("Size", Tongue.Of("Сервер прислал лишние данные. Скачайте установщик ещё раз.", "The server sent extra data. Download the installer again."));
+                        throw new UpdateException("Size", Tongue.Text("garden.download.extra-data"));
                     if (done + read - start > space) throw NoSpace();
                     await output.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
                     done += read;
@@ -238,7 +238,7 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
                 url = next;
             }
         }
-        throw new UpdateException("Redirect", Tongue.Of("GitHub перенаправил скачивание на неожиданный адрес.", "GitHub sent the download to an unexpected address."));
+        throw new UpdateException("Redirect", Tongue.Text("garden.download.wrong-address"));
     }
 
     private static async Task<int> Read(Stream input, byte[] buffer, CancellationToken cancel)
@@ -275,9 +275,9 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
     }
 
     private static long AvailableSpace(string folder) => new DriveInfo(Path.GetPathRoot(folder)!).AvailableFreeSpace;
-    private static UpdateException NoSpace() => new("DiskSpace", Tongue.Of("На диске не хватает места для установщика.", "There is not enough space on the disk for the installer."));
-    private static UpdateException BadSums() => new("Checksums", Tongue.Of("В выпуске нет контрольной суммы для этого установщика.", "The release has no checksum for this installer."));
-    private static UpdateException Interrupted() => new("Interrupted", Tongue.Of("Скачивание прервалось. Нажмите «Продолжить».", "The download was interrupted. Press “Continue”."));
+    private static UpdateException NoSpace() => new("DiskSpace", Tongue.Text("garden.download.no-space"));
+    private static UpdateException BadSums() => new("Checksums", Tongue.Text("garden.download.no-checksum"));
+    private static UpdateException Interrupted() => new("Interrupted", Tongue.Text("garden.download.interrupted"));
     private void Log(string operation, string status, string? kind = null) =>
         journal.Add(new JournalEvent(Guid.NewGuid().ToString(), status, operation, kind == null ? null : new EventError(kind, null, null)));
 }

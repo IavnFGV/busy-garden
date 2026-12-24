@@ -4,55 +4,55 @@
              xmlns:w="clr-namespace:BusyGarden.Wpf;assembly=BusyGarden.Wpf">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel x:Name="All" Margin="0,0,8,0">
-            <TextBlock Text="{w:Say 'Элементы', 'Elements'}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
+            <TextBlock Text="{w:Text elements.title}" Style="{DynamicResource PageText}" Margin="0,0,0,10"/>
             <Border Style="{DynamicResource MessageBar}" Margin="0,0,0,6">
-                <TextBlock Text="{w:Say 'Новость: полоса под шапкой', 'News: a bar under the header'}" TextWrapping="Wrap"/>
+                <TextBlock Text="{w:Text elements.news}" TextWrapping="Wrap"/>
             </Border>
             <Border Style="{DynamicResource WarningBar}" Margin="0,0,0,14">
-                <TextBlock Text="{w:Say 'Не удалось открыть файл. Проверьте, что диск подключён.', 'Could not open the file. Check that the disk is connected.'}" TextWrapping="Wrap"/>
+                <TextBlock Text="{w:Text elements.news-text}" TextWrapping="Wrap"/>
             </Border>
 
-            <TextBlock Text="{w:Say 'Кнопки', 'Buttons'}" Style="{DynamicResource SectionText}" Margin="0,0,0,6"/>
+            <TextBlock Text="{w:Text buttons.title}" Style="{DynamicResource SectionText}" Margin="0,0,0,6"/>
             <WrapPanel>
-                <Button Content="{w:Say 'Главное действие', 'Main action'}" Style="{DynamicResource Primary}" Padding="18,0" Margin="0,0,4,0"/>
-                <Button Content="{w:Say 'Обычная', 'Usual'}" Margin="0,4"/>
-                <Button Content="{w:Say 'Тихая', 'Quiet'}" Style="{DynamicResource Quiet}" Margin="0,4"/>
-                <Button Content="{w:Say 'Недоступная', 'Disabled'}" IsEnabled="False" Margin="0,4"/>
-                <Button x:Name="MenuButton" Content="{w:Say 'Меню', 'Menu'}" Click="OpenMenu" Margin="0,4" ToolTip="{w:Say 'Откроется от указателя вправо и вниз, у края экрана – в другую сторону', 'Opens to the right and down from the pointer, near the edge of the screen to the other side'}"/>
-                <Button Style="{DynamicResource Bare}" ToolTip="{w:Say 'Кнопка без подложки', 'A button without a ground'}" AutomationProperties.Name="{w:Say 'Цветок', 'Flower'}" Margin="0,4">
+                <Button Content="{w:Text buttons.main}" Style="{DynamicResource Primary}" Padding="18,0" Margin="0,0,4,0"/>
+                <Button Content="{w:Text buttons.usual}" Margin="0,4"/>
+                <Button Content="{w:Text buttons.quiet}" Style="{DynamicResource Quiet}" Margin="0,4"/>
+                <Button Content="{w:Text buttons.disabled}" IsEnabled="False" Margin="0,4"/>
+                <Button x:Name="MenuButton" Content="{w:Text menu.title}" Click="OpenMenu" Margin="0,4" ToolTip="{w:Text menu.about}"/>
+                <Button Style="{DynamicResource Bare}" ToolTip="{w:Text buttons.plain}" AutomationProperties.Name="{w:Text buttons.flower}" Margin="0,4">
                     <ContentPresenter x:Name="BareSign" Width="24" Height="24"/>
                 </Button>
             </WrapPanel>
 
-            <TextBlock Text="{w:Say 'Выбор', 'Choice'}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
+            <TextBlock Text="{w:Text choice.title}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
             <Border Style="{DynamicResource ChoicePlate}" Margin="0,0,0,10">
                 <UniformGrid Columns="2">
-                    <RadioButton Content="{w:Say 'Проблема', 'Problem'}" IsChecked="True" Style="{DynamicResource Choice}"/>
-                    <RadioButton Content="{w:Say 'Идея', 'Idea'}" Style="{DynamicResource Choice}"/>
+                    <RadioButton Content="{w:Text choice.problem}" IsChecked="True" Style="{DynamicResource Choice}"/>
+                    <RadioButton Content="{w:Text choice.idea}" Style="{DynamicResource Choice}"/>
                 </UniformGrid>
             </Border>
-            <CheckBox IsChecked="True" Margin="0,0,0,8"><TextBlock Text="{w:Say 'Включённый флажок', 'Checked box'}" TextWrapping="Wrap"/></CheckBox>
-            <CheckBox Margin="0,0,0,8"><TextBlock Text="{w:Say 'Выключенный флажок с длинной подписью, которая в узком окне переходит на вторую строку', 'Unchecked box with a long text that goes to the second line when the window is narrow'}" TextWrapping="Wrap"/></CheckBox>
-            <CheckBox IsEnabled="False" Margin="0,0,0,10"><TextBlock Text="{w:Say 'Недоступный флажок', 'Disabled box'}" TextWrapping="Wrap"/></CheckBox>
-            <ComboBox SelectedIndex="0" AutomationProperties.Name="{w:Say 'Список', 'List'}">
-                <ComboBoxItem Content="{w:Say 'Первый в списке', 'First in the list'}"/>
-                <ComboBoxItem Content="{w:Say 'Второй в списке', 'Second in the list'}"/>
-                <ComboBoxItem Content="{w:Say 'Третий в списке', 'Third in the list'}"/>
+            <CheckBox IsChecked="True" Margin="0,0,0,8"><TextBlock Text="{w:Text choice.checked}" TextWrapping="Wrap"/></CheckBox>
+            <CheckBox Margin="0,0,0,8"><TextBlock Text="{w:Text choice.unchecked}" TextWrapping="Wrap"/></CheckBox>
+            <CheckBox IsEnabled="False" Margin="0,0,0,10"><TextBlock Text="{w:Text choice.disabled}" TextWrapping="Wrap"/></CheckBox>
+            <ComboBox SelectedIndex="0" AutomationProperties.Name="{w:Text list.title}">
+                <ComboBoxItem Content="{w:Text list.first}"/>
+                <ComboBoxItem Content="{w:Text list.second}"/>
+                <ComboBoxItem Content="{w:Text list.third}"/>
             </ComboBox>
 
-            <TextBlock Text="{w:Say 'Поля', 'Fields'}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
-            <TextBox Style="{DynamicResource Field}" Text="{w:Say 'Поле с текстом', 'A field with text'}" AutomationProperties.Name="{w:Say 'Поле', 'Field'}"/>
+            <TextBlock Text="{w:Text fields.title}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
+            <TextBox Style="{DynamicResource Field}" Text="{w:Text fields.text}" AutomationProperties.Name="{w:Text fields.field}"/>
 
-            <TextBlock Text="{w:Say 'Ход работы', 'Progress'}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
-            <ProgressBar Maximum="100" Value="64" AutomationProperties.Name="{w:Say 'Ход работы', 'Progress'}"/>
-            <TextBlock Text="{w:Say '64 % · 118 МБ из 184 МБ', '64% · 118 MB of 184 MB'}" Style="{DynamicResource NoteText}" Typography.NumeralAlignment="Tabular" Margin="0,6,0,0"/>
+            <TextBlock Text="{w:Text progress.title}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
+            <ProgressBar Maximum="100" Value="64" AutomationProperties.Name="{w:Text progress.title}"/>
+            <TextBlock Text="{w:Text progress.sample}" Style="{DynamicResource NoteText}" Typography.NumeralAlignment="Tabular" Margin="0,6,0,0"/>
 
-            <TextBlock Text="{w:Say 'Тексты', 'Texts'}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
-            <TextBlock Text="{w:Say 'Обычный текст: съешь ещё этих мягких французских булок, да выпей чаю', 'Usual text: the quick brown fox jumps over the lazy dog'}" Style="{DynamicResource BodyText}"/>
-            <TextBlock Text="{w:Say 'Пояснение: мельче этого не пишем', 'Note: nothing is smaller than this'}" Style="{DynamicResource NoteText}"/>
+            <TextBlock Text="{w:Text texts.title}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
+            <TextBlock Text="{w:Text texts.usual}" Style="{DynamicResource BodyText}"/>
+            <TextBlock Text="{w:Text texts.note}" Style="{DynamicResource NoteText}"/>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                 <TextBlock Text="11:11:11&#x0a;20:48:36" Style="{DynamicResource NumberText}"/>
-                <TextBlock Text="{w:Say 'цифры одной ширины', 'digits of one width'}" Style="{DynamicResource NoteText}" Margin="14,0,0,0"/>
+                <TextBlock Text="{w:Text texts.digits}" Style="{DynamicResource NoteText}" Margin="14,0,0,0"/>
             </StackPanel>
             <TextBlock Text="D:\Примеры\файл.txt" FontFamily="{DynamicResource MonoFont}" Margin="0,6,0,0"/>
         </StackPanel>
