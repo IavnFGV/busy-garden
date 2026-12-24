@@ -224,7 +224,7 @@ public partial class FeedbackPage : UserControl
     private void Fit(object sender, SizeChangedEventArgs e)
     {
         var need = Math.Max(Scroll.ActualHeight, Kinds.ActualHeight + Kinds.Margin.Bottom + Below.ActualHeight + MessageBox.MinHeight);
-        Form.Margin = new Thickness(0, 0, need > Scroll.ActualHeight ? 8 : 0, 0); // The bar must not touch the fields.
+        Form.Margin = new Thickness(10, 0, need > Scroll.ActualHeight ? 8 : 0, 0); // The bar must not touch the fields, and the frame of a focused button is not cut on the left.
         Form.Height = need;
     }
 

@@ -31,8 +31,8 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- The form fills the page; in a small window with pictures it is taller and scrolls. -->
-            <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False" SizeChanged="Fit">
-                <Grid x:Name="Form">
+            <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False" SizeChanged="Fit" Margin="-10,0,0,0">
+                <Grid x:Name="Form" Margin="10,0,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition/>
