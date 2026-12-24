@@ -123,6 +123,26 @@ public sealed class LanguageTests
         finally { window.Close(); }
     });
 
+    /// <summary>The frame must differ from what it lies on: at the main button it is not Accent on Accent.</summary>
+    [Fact]
+    public void FrameOfTheKeyboardIsSeenOnTheMainButton() => Ui.Run(() =>
+    {
+        var button = new Button { Content = "Отправить" };
+        button.SetResourceReference(FrameworkElement.StyleProperty, "Primary");
+        var window = Ui.Hidden(new BusyGardenWindow { Width = 500, Height = 400, Content = button });
+        try
+        {
+            // WPF puts this style on a Control over the button; the test does the same without the focus.
+            var frame = new Control { Style = button.FocusVisualStyle };
+            window.Content = frame;
+            window.UpdateLayout();
+            var line = Assert.IsType<Border>(System.Windows.Media.VisualTreeHelper.GetChild(frame, 0));
+            Assert.Equal(window.FindResource("OnAccent").ToString(), line.BorderBrush.ToString());
+            Assert.NotEqual(window.FindResource("Accent").ToString(), line.BorderBrush.ToString());
+        }
+        finally { window.Close(); }
+    });
+
     /// <summary>Every key of the code is in the dictionaries, none is left over, and no phrase has stayed in the code.</summary>
     [Theory]
     [InlineData("src/BusyGarden.Motion")]
