@@ -76,6 +76,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 
 - Картинку рисует программа, цвета `IconColors` уже подобраны под панель задач. Та же функция годится для `Window.Icon`: `IconPicture.ForWindow(draw)`; обновлять её по `theme.IconChanged`.
 - Знак в меню сам встаёт над значками пунктов, имя – над их словами. Отступы не подгонять.
+- Во время действия пункта `menu.Place` – место этого пункта и его значка на экране: из него окно вылетает через `OpenFrom(menu.Place.Icon)`. `Near` говорит, что к пункту подошли, и тяжёлое окно можно приготовить заранее.
 - Состояние меняет `icon.Update(...)` и `menu.SetState(...)`. При выходе нужен `icon.Dispose()`, иначе значок повиснет.
 - Контекстное меню: `ContextMenus.Create(element)`, добавить `MenuItem` и открыть. Для кнопки – `ContextMenus.ForButton(button)`.
 
@@ -83,7 +84,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 Службы описаны в [support.md](support.md).
 
 - `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. `Daily` и `DailyChosen` – галочка «Проверять обновления раз в сутки». По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Вместо полосы можно поставить свой рисунок: `ProgressView` и событие `Progressed`.
-- `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`.
+- `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`. `Attach(пути)` прикладывает картинки сама, например снимок окна.
 - `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок)`. Имя страница пишет сама, по-английски вместе с Busy. `Network` – куда программа обращается, когда и что отправляет.
 
 ## Значок кнопки

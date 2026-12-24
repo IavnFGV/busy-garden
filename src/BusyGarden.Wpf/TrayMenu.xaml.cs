@@ -34,6 +34,15 @@ public partial class TrayMenu : Window
     private bool moving, closeRequested, ending;
     private long hidden;
 
+    /// <summary>The mouse or the keyboard has come to an item: a program with heavy windows may get this one ready.</summary>
+    public event Action<TrayMenuItem>? Near;
+
+    /// <summary>Where the item of Near or of the action is, in pixels of the screen, to fly a window out of it. The icon is empty when the item has none.</summary>
+    public (Rect Item, Rect Icon) Place { get; private set; } = (Rect.Empty, Rect.Empty);
+
+    /// <summary>Open and standing still.</summary>
+    public bool Ready => IsVisible && !moving;
+
     public TrayMenu(string name)
     {
         InitializeComponent();
@@ -152,16 +161,24 @@ public partial class TrayMenu : Window
             DockPanel.SetDock(dot, Dock.Right);
             row.Children.Add(dot);
         }
-        if (item.Icon is { } name)
-        {
-            row.Children.Add(new MenuIconView { Icon = name, Width = Wpf.Sign.Size, Height = Wpf.Sign.Size, Margin = new Thickness(0, 0, 8, 0) });
-        }
+        var icon = item.Icon is { } name ? new MenuIconView { Icon = name, Width = Wpf.Sign.Size, Height = Wpf.Sign.Size, Margin = new Thickness(0, 0, 8, 0) } : null;
+        if (icon != null) row.Children.Add(icon);
         row.Children.Add(new TextBlock { Text = item.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         var button = new Button { Content = row, IsEnabled = item.Enabled, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 2) };
         AutomationProperties.SetName(button, item.Dot == null ? item.Text : $"{item.Text}, {item.Dot}");
+        void Locate() => Place = (SceneLayer.Bounds(button), icon == null ? Rect.Empty : SceneLayer.Bounds(icon));
+        void Come()
+        {
+            if (!Ready || !button.IsEnabled || Near == null) return;
+            Locate();
+            Near(item);
+        }
+        button.MouseEnter += (_, _) => Come();
+        button.GotKeyboardFocus += (_, _) => Come();
         button.Click += (_, _) =>
         {
             if (moving) return;
+            Locate(); // While it is still on the screen.
             hidden = Environment.TickCount64;
             Hide(); // At once: the action opens a window of its own.
             item.Chosen();

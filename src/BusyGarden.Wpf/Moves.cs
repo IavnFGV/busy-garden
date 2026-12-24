@@ -94,7 +94,18 @@ public static class Moves
     public static readonly DependencyProperty TickProperty = Attached<bool?>("Tick", null, (d, e) =>
     {
         var path = (Path)d;
-        var (on, still) = (e.NewValue is true, e.OldValue == null || !path.IsLoaded);
+        if (path.Data == null)
+        {
+            // A template gives the values in an order of its own, and the drawing may be the last of them.
+            void Later(object sender, RoutedEventArgs _) { path.Loaded -= Later; if (GetTick(path) is { } now) DrawTick(path, now, still: true); }
+            path.Loaded += Later;
+            return;
+        }
+        DrawTick(path, e.NewValue is true, e.OldValue == null || !path.IsLoaded);
+    });
+
+    private static void DrawTick(Path path, bool on, bool still)
+    {
         var length = Length(path.Data) / path.StrokeThickness + 1;
         path.StrokeDashArray = [length, length * 2];
         var offset = on ? 0 : length;
@@ -107,7 +118,8 @@ public static class Moves
             Ended();
         }
         else Run(path, Shape.StrokeDashOffsetProperty, null, offset, "CK", "check.clicked", Ended);
-    });
+    }
+
     public static bool? GetTick(DependencyObject at) => (bool?)at.GetValue(TickProperty);
     public static void SetTick(DependencyObject at, bool? value) => at.SetValue(TickProperty, value);
 

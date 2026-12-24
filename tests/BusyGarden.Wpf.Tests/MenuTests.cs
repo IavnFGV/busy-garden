@@ -82,6 +82,8 @@ public class MenuTests
         var chosen = 0;
         const string icon = "start";
         var menu = new TrayMenu("Образец") { Unwatched = true };
+        var near = "";
+        menu.Near += item => near = item.Text;
         TrayMenuItem[] Items() => [new("Начать", () => chosen++) { Icon = icon }, new("Настройки", () => { }) { Dot = "есть новая версия", Enabled = false }, new("Выйти", () => { }) { Separated = true }];
         menu.Items = Items();
         menu.Items = Items();
@@ -93,8 +95,11 @@ public class MenuTests
         var buttons = menu.List.Children.OfType<Button>().ToArray();
         Assert.Equal(["Начать", "Настройки, есть новая версия", "Выйти"], buttons.Select(AutomationProperties.GetName));
         Assert.False(buttons[1].IsEnabled);
+        buttons[0].RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent });
+        Assert.Equal("Начать", near);
         buttons[0].RaiseEvent(new(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         Assert.Equal(1, chosen);
+        Assert.True(menu.Place.Item.Contains(menu.Place.Icon) && menu.Place.Icon.Width > 0);
         Assert.False(menu.IsVisible);
         menu.CloseForGood();
     });
