@@ -50,6 +50,15 @@ class Conform(unittest.TestCase):
         rows = self.check(files={'src/App/texts/en.json': '{"tray.name": "Busy Iris"}'})
         self.assertEqual(rows['words-languages'], (conform.NO, 'только в одном словаре: view.reset'))
         self.assertEqual(self.check(files={'src/App/texts/en.json': '{'})['words-service'][0], conform.NO)
+        rows = self.check(files={'src/App/texts/en.json': '{}', 'src/App/A.xaml': "<A T=\"{garden:Say 'Да', 'Yes'}\" U=\"{garden:Say 'Нет', 'No'}\"/>"})
+        self.assertIn('фраз парами в коде: 2', rows['words-service'][1])
+
+    def test_counted_colours_and_demo_pictures_are_let_through(self):
+        fine = {'src/App/Ink.cs': 'Color.FromRgb((byte)(ink >> 16), g, b); Color.FromArgb(0x70, text.R, text.G, text.B);', 'src/App/PlayerDemo.cs': 'Color.FromRgb(0x23, 0x3b, 0x5c)',
+                'src/App/Themes/Dark.xaml': '<SolidColorBrush x:Key="MicCut" Color="#FF8080"/>'}
+        self.assertEqual(self.check(files=fine)['look-names'][0], conform.OK)
+        rows = self.check(files={'src/App/Ink.cs': 'Color.FromRgb(1, 2, 3);\nColor.FromArgb(90, 120, 110, 240);'})
+        self.assertIn('Ink.cs:1, src/App/Ink.cs:2', rows['look-names'][1])
 
     def test_exception_needs_reason_and_word_of_the_author(self):
         head = '| Правило | Почему | Разрешено |\n| --- | --- | --- |\n'

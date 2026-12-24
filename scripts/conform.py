@@ -137,17 +137,22 @@ def readme_languages(p):
 
 
 def look_names(p):
-    colours = p.find(r'"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})"|Color\.From(?:Rgb|Argb)\(')
-    letters = p.find(r'FontSize="\d|FontSize = \d|Property="FontSize" Value="\d|new FontFamily\("|FontFamily="[^{]|"Segoe|"Consolas')
+    shown = {n: text for n, text in p.code.items() if not re.search(r'Demo\.(cs|xaml)$|(^|/)Themes/[^/]+\.xaml$', n)}  # Not the look of the program: pictures of a demo; and a theme is where colours get their names.
+    number = r'\s*(?:0x[0-9A-Fa-f]+|\d+)\s*,'  # A colour that is counted from another one is not a number in the code.
+    colours = p.find(rf'"#(?:[0-9A-Fa-f]{{6}}|[0-9A-Fa-f]{{8}})"|Color\.FromRgb\({number}|Color\.FromArgb\([^,]+,{number}', shown)
+    letters = p.find(r'FontSize="\d|FontSize = \d|Property="FontSize" Value="\d|new FontFamily\("|FontFamily="[^{]|"Segoe|"Consolas', shown)
     return free(colours + letters, 'числом или мимо имён')
 
 
 def words_service(p):
     ru, en = p.dictionary('ru'), p.dictionary('en')
-    if not ru or not en: return NO, 'нет словарей texts/ru.json и texts/en.json'
-    old = p.find(r'\bSpeech\.Of\(|\{w:Say ')
+    pairs = r'\bSpeech\.Of\(|\{\w+:Say '
+    if not ru or not en:
+        count = sum(len(re.findall(pairs, text)) for text in p.code.values())
+        return NO, 'нет словарей texts/ru.json и texts/en.json' + (f', фраз парами в коде: {count}' if count else '')
+    old = p.find(pairs)
     if old: return NO, f'фразы в коде, а не в словаре, мест {len(old)}: {some(old)}'
-    used = {key for text in p.code.values() for key in re.findall(r'\bSpeech\.Text\(\s*"([^"]+)"|\{w:Text ([\w.-]+)\}', text) for key in key if key}
+    used = {key for text in p.code.values() for key in re.findall(r'\bSpeech\.Text\(\s*"([^"]+)"|\{\w+:Text ([\w.-]+)\}', text) for key in key if key}
     lost = sorted(used - set(ru))
     return (NO, 'ключей нет в словаре: ' + some(lost)) if lost else need(p.find(r'\bSpeech\.Load\('), 'словари не подключены: Speech.Load')
 
@@ -158,7 +163,7 @@ def words_languages(p):
     alone = []
     for name, text in p.code.items():
         # A phrase stands inside the call, however many lines it takes.
-        covered = [m.span() for m in re.finditer(r"Speech\.Of\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\{w:Say [^}]*\}|<!--.*?-->|^\s*//.*?$", text, re.S | re.M)]
+        covered = [m.span() for m in re.finditer(r"Speech\.Of\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\{\w+:Say [^}]*\}|<!--.*?-->|^\s*//.*?$", text, re.S | re.M)]
         for match in re.finditer(r'"[^"\n]*[А-Яа-яЁё][^"\n]*"', text):
             if not any(a <= match.start() < b for a, b in covered): alone.append(f'{name}:{text.count(chr(10), 0, match.start()) + 1}')
     return free(list(dict.fromkeys(alone)), 'русские слова прямо в коде', LOOK)
