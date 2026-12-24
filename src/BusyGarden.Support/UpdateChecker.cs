@@ -15,6 +15,7 @@ public sealed record Release(BuildVersion Version, string Notes, DateTimeOffset?
 public sealed class UpdateChecker(AppInfo app, HttpMessageHandler? handler = null)
 {
     private const int MaxAnswer = 4 * 1024 * 1024;
+    private const int MaxMoves = 3;
     private readonly HttpClient http = Support.Http(app, handler, TimeSpan.FromSeconds(20));
 
     public UpdateState State { get; private set; }
@@ -35,9 +36,7 @@ public sealed class UpdateChecker(AppInfo app, HttpMessageHandler? handler = nul
         Newest = null;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{app.Repo}/releases?per_page=100");
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            using var response = await http.SendAsync(request);
+            using var response = await AskAsync();
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 State = UpdateState.NoReleases; // No such repository for an outside reader: it is private or has no releases.
@@ -53,6 +52,23 @@ public sealed class UpdateChecker(AppInfo app, HttpMessageHandler? handler = nul
                                           or InvalidOperationException or KeyNotFoundException)
         {
             State = UpdateState.Failed;
+        }
+    }
+
+    /// <summary>A renamed repository answers with its new address. Any other redirect is returned as it is and counts as a failure.</summary>
+    private async Task<HttpResponseMessage> AskAsync()
+    {
+        var url = new Uri($"https://api.github.com/repos/{app.Repo}/releases?per_page=100");
+        for (var moves = 0; ; moves++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            var response = await http.SendAsync(request);
+            if (moves == MaxMoves || !Support.Redirects(response) ||
+                Support.Next(response, "api.github.com", "github.com") is not { } next)
+                return response;
+            response.Dispose();
+            url = next;
         }
     }
 
@@ -88,11 +104,18 @@ internal static class Support
 {
     public static HttpClient Http(AppInfo app, HttpMessageHandler? handler, TimeSpan timeout)
     {
-        // A redirect could carry the request, and with it the key, to another address.
+        // A redirect could carry the request, and with it the key, to another address. Next() checks the allowed ones.
         var http = new HttpClient(handler ?? new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(15) })
             { Timeout = timeout, MaxResponseContentBufferSize = UpdateChecker.AnswerLimit };
         http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue(app.Id, app.Version.Product));
         return http;
     }
+
+    public static bool Redirects(HttpResponseMessage response) => (int)response.StatusCode is 301 or 302 or 303 or 307 or 308;
+
+    /// <summary>The address of a redirect, or null when it leaves the given hosts.</summary>
+    public static Uri? Next(HttpResponseMessage response, params string[] hosts) =>
+        response.Headers.Location is { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true, UserInfo: "" } next &&
+        hosts.Contains(next.Host) ? next : null;
 }

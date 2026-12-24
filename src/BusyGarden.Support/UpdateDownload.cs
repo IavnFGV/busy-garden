@@ -218,7 +218,8 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
     private async Task<HttpResponseMessage> Get(BuildVersion version, string asset, long offset, string? etag,
         CancellationToken cancel)
     {
-        var url = new Uri($"https://github.com/{app.Repo}/releases/download/{version.Tag}/{asset}");
+        var path = $"/releases/download/{version.Tag}/{asset}";
+        var url = new Uri($"https://github.com/{app.Repo}{path}");
         for (var hop = 0; hop <= 5; hop++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -228,12 +229,14 @@ public sealed class UpdateDownload(AppInfo app, Journal journal, HttpMessageHand
                 request.Headers.IfRange = new RangeConditionHeaderValue(EntityTagHeaderValue.Parse(etag!));
             }
             var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
-            if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308)) return response;
+            if (!Support.Redirects(response)) return response;
             using (response)
             {
-                var next = response.Headers.Location;
-                if (next is not { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true, UserInfo: "" } ||
-                    next.Host is not ("release-assets.githubusercontent.com" or "objects.githubusercontent.com"))
+                var next = Support.Next(response, "release-assets.githubusercontent.com", "objects.githubusercontent.com")
+                    ?? (url.Host == "github.com" ? Support.Next(response, "github.com") : null);
+                // A renamed repository keeps the tag and the file: only the owner and the name may differ.
+                if (next == null || next.Host == "github.com" &&
+                    !Regex.IsMatch(next.PathAndQuery, @"\A/[^/?]+/[^/?]+" + Regex.Escape(path) + @"\z"))
                     break;
                 url = next;
             }

@@ -45,6 +45,55 @@ public sealed class SupportTests : IDisposable
         return checker;
     }
 
+    private async Task<(UpdateChecker Checker, List<string> Asked)> CheckMoved(Func<Uri, string?> moved)
+    {
+        var asked = new List<string>();
+        var checker = new UpdateChecker(App(), new Fake(request =>
+        {
+            asked.Add(request.RequestUri!.AbsoluteUri);
+            Assert.Equal(["Accept", "User-Agent"], request.Headers.Select(header => header.Key).Order());
+            return moved(request.RequestUri) is { } next
+                ? new(HttpStatusCode.MovedPermanently) { Headers = { Location = new Uri(next) } }
+                : new(HttpStatusCode.OK) { Content = new StringContent($"[{Release("v0.3.0-build.0006")}]") };
+        }));
+        await checker.CheckAsync();
+        return (checker, asked);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("https://api.github.com/repositories/1/releases?per_page=100")]
+    [InlineData("https://github.com/repositories/1/releases?per_page=100")]
+    public async Task CheckFollowsARenamedRepository(string? address)
+    {
+        const string first = "https://api.github.com/repos/owner/sample/releases?per_page=100";
+        var (checker, asked) = await CheckMoved(url => url.AbsoluteUri == first ? address : null);
+        Assert.Equal(UpdateState.Available, checker.State);
+        Assert.Equal(address == null ? [first] : [first, address], asked);
+        Assert.Equal("https://github.com/owner/sample/releases/tag/v0.3.0-build.0006", checker.Newest!.Page.AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("https://elsewhere.test/releases")]
+    [InlineData("http://api.github.com/repositories/1/releases")]
+    [InlineData("https://api.github.com.evil.example/repositories/1/releases")]
+    [InlineData("https://evil-api.github.com/repositories/1/releases")]
+    [InlineData("https://api.github.com:8443/repositories/1/releases")]
+    [InlineData("https://user@api.github.com/repositories/1/releases")]
+    public async Task CheckRefusesUnexpectedRedirects(string address)
+    {
+        var (checker, asked) = await CheckMoved(_ => address);
+        Assert.Equal((UpdateState.Failed, 1), (checker.State, asked.Count));
+        Assert.Null(checker.Newest);
+    }
+
+    [Fact]
+    public async Task CheckRefusesACircleOfRedirects()
+    {
+        var (checker, asked) = await CheckMoved(url => url.AbsoluteUri);
+        Assert.Equal((UpdateState.Failed, 4), (checker.State, asked.Count));
+    }
+
     [Fact]
     public async Task ScheduleLooksOnceADayAndIsQuietAboutFailures()
     {
