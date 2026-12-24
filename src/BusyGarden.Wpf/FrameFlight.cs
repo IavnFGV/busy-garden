@@ -95,7 +95,18 @@ public static class FrameFlight
         var layer = new SceneLayer { Look = window };
         try
         {
-            await SceneLayer.Animate("flight", p =>
+            // Its first picture takes several frames to make. The clock starts after it, or the flight would begin with a jump.
+            Paint(0);
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input);
+            if (!open) WindowFrame.Hold(window, true); // Only now the panel stands in its place.
+            await SceneLayer.Animate("flight", Paint, token);
+            if (open && !token.IsCancellationRequested)
+            {
+                WindowFrame.Hold(window, false);
+                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input); // The window is there before the panel leaves.
+            }
+
+            void Paint(double p)
             {
                 var t = open ? p : 1 - p;
                 var frame = FlightMotion.At(Box(near), Box(far), Box(end), t, start);
@@ -109,12 +120,6 @@ public static class FrameFlight
                     if (live != null) live.Fly(canvas, box, null, null, t, size, LiveSign.Look.Of(layer.Palette, ink), ink);
                     else painter.Draw(canvas, box, home, layer.Palette, ink, finest: RayPainter.Finest(home.Length));
                 });
-                if (!open) WindowFrame.Hold(window, true); // Only now the panel stands in its place.
-            }, token);
-            if (open && !token.IsCancellationRequested)
-            {
-                WindowFrame.Hold(window, false);
-                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input); // The window is there before the panel leaves.
             }
         }
         finally { layer.Close(); }
