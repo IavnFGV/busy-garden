@@ -60,6 +60,14 @@ public sealed class UpdateDownloadTests : IDisposable
     [InlineData("http://release-assets.githubusercontent.com/installer")]
     [InlineData("https://release-assets.githubusercontent.com:8443/installer")]
     [InlineData("https://user@objects.githubusercontent.com/installer")]
+    [InlineData("https://github.com.evil.example/owner/renamed/releases/download/v1.0.0-build.0002/SHA256SUMS.txt")]
+    [InlineData("http://github.com/owner/renamed/releases/download/v1.0.0-build.0002/SHA256SUMS.txt")]
+    [InlineData("https://github.com:8443/owner/renamed/releases/download/v1.0.0-build.0002/SHA256SUMS.txt")]
+    [InlineData("https://user@github.com/owner/renamed/releases/download/v1.0.0-build.0002/SHA256SUMS.txt")]
+    [InlineData("https://api.github.com/owner/renamed/releases/download/v1.0.0-build.0002/SHA256SUMS.txt")]
+    [InlineData("https://github.com/owner/renamed/releases/download/v1.0.0-build.0001/SHA256SUMS.txt")]
+    [InlineData("https://github.com/owner/renamed/releases/download/v1.0.0-build.0002/other.txt")]
+    [InlineData("https://github.com/owner/renamed/raw/main/releases/download/v1.0.0-build.0002/SHA256SUMS.txt")]
     public async Task RefusesUnexpectedRedirects(string address)
     {
         var download = Download(request =>
@@ -89,6 +97,47 @@ public sealed class UpdateDownloadTests : IDisposable
         Assert.Equal(Target, (await download.DownloadAsync(Target)).Version);
         Assert.Equal(Bytes, File.ReadAllBytes(Setup));
         Assert.Equal(3, count);
+    }
+
+    [Fact]
+    public async Task FollowsARenamedRepository()
+    {
+        var asked = new List<string>();
+        var download = Download(request =>
+        {
+            var url = request.RequestUri!;
+            asked.Add(url.Host + url.AbsolutePath);
+            if (url.Host != "github.com") return url.AbsolutePath == "/sums" ? Sums() : Body(Bytes, Bytes.Length);
+            var next = url.AbsolutePath.StartsWith("/owner/sample/")
+                ? url.AbsoluteUri.Replace("/owner/sample/", "/new-owner/renamed/")
+                : "https://release-assets.githubusercontent.com/" + (IsSums(request) ? "sums" : "setup");
+            return new(HttpStatusCode.MovedPermanently) { Headers = { Location = new Uri(next) } };
+        });
+        await download.DownloadAsync(Target);
+        Assert.Equal(Bytes, File.ReadAllBytes(Setup));
+        var release = "/releases/download/v1.0.0-build.0002/";
+        Assert.Equal([
+            $"github.com/owner/sample{release}SHA256SUMS.txt", $"github.com/new-owner/renamed{release}SHA256SUMS.txt",
+            "release-assets.githubusercontent.com/sums",
+            $"github.com/owner/sample{release}{Asset}", $"github.com/new-owner/renamed{release}{Asset}",
+            "release-assets.githubusercontent.com/setup"], asked);
+    }
+
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 2)] // The file store never sends back to the site.
+    public async Task RefusesACircleOfRedirects(bool throughStore, int requests)
+    {
+        var count = 0;
+        var download = Download(request =>
+        {
+            count++;
+            return new(HttpStatusCode.Found) { Headers = { Location = throughStore && request.RequestUri!.Host == "github.com"
+                ? new Uri("https://release-assets.githubusercontent.com/sums")
+                : new Uri("https://github.com/owner/sample/releases/download/v1.0.0-build.0002/SHA256SUMS.txt") } };
+        });
+        Assert.Equal("Redirect", (await Assert.ThrowsAsync<UpdateException>(() => download.DownloadAsync(Target))).Kind);
+        Assert.Equal(requests, count);
     }
 
     [Theory]
