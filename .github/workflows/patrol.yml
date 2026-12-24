@@ -1,0 +1,56 @@
+name: Patrol
+
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays. GitHub turns a schedule off after 60 days without commits here.
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: patrol
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      issues: read
+      copilot-requests: write # Spends the Copilot allowance of the owner.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0 # The tags: which release is the last one.
+          persist-credentials: false
+      - run: npm install -g @github/copilot || echo "Without Copilot this time"
+      - run: python3 -X utf8 -B scripts/patrol.py --look "$RUNNER_TEMP/seen.json"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: seen
+          path: ${{ runner.temp }}/seen.json
+
+  tell: # Apart from the reader: a text in a program cannot make it write to GitHub.
+    needs: look
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: seen
+          path: ${{ runner.temp }}
+      - run: python3 -X utf8 -B scripts/patrol.py --tell "$RUNNER_TEMP/seen.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
