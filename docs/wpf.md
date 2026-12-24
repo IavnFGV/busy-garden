@@ -32,7 +32,7 @@ protected override void OnStartup(StartupEventArgs e)
 
 Флажок, список, полоса хода, меню, прокрутка и подсказка получают вид сами.
 
-Onest лежит внутри библиотеки. Его лицензия сама копируется в `licenses/Onest-OFL.txt` рядом с программой: в установщик её тоже надо взять.
+Onest и шрифт названий Busy Garden Petal лежат внутри библиотеки. Лицензия у них одна и сама копируется в `licenses/Onest-OFL.txt` рядом с программой: в установщик её тоже надо взять.
 
 ## Окно
 ```xml
@@ -108,7 +108,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 <w:FlowerSign Width="34" Height="34" BloomOnHover="True"/>
 ```
 
-`NameView` – цветок и рядом имя обычным Onest. `Text` – имя, `Fold()` прячет его в цветок, `Animate()` выпускает обратно.
+`NameView` – цветок и рядом имя шрифтом Busy Garden Petal. `Text` – имя, `Fold()` прячет его в цветок, `Animate()` выпускает обратно.
 
 `Animations.User` — общий выключатель движения. Настройка Windows тоже действует сразу. Скрытые и выгруженные элементы кадров не запрашивают.
 

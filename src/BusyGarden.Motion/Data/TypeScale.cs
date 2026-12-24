@@ -17,7 +17,7 @@ public sealed record FontRoles
 {
     public required FontRole Text { get; init; }
 
-    /// <summary>The name of a program beside its flower: the common font, larger and bolder.</summary>
+    /// <summary>The name of a program beside its flower: the common font with the corners cut like a petal.</summary>
     public required FontRole Name { get; init; }
 
     public required FontRole Mono { get; init; }

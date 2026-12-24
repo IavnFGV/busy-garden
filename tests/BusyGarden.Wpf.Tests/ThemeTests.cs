@@ -133,6 +133,21 @@ public class ThemeTests
     });
 
     [Fact]
+    public void NamesHaveTheirOwnLetters() => Ui.Run(() =>
+    {
+        var weight = Fonts.Weight(TypeScale.Current.Wordmark.Weight);
+        var face = new Typeface(Fonts.Name, FontStyles.Normal, weight, FontStretches.Normal);
+        Assert.True(face.TryGetGlyphTypeface(out var glyphs));
+        Assert.Contains("Busy Garden Petal", glyphs.FamilyNames.Values);
+        Assert.Equal(weight, glyphs.Weight);
+        Assert.Equal(StyleSimulations.None, glyphs.StyleSimulations);
+        Assert.Equal(Fonts.Text.Baseline, Fonts.Name.Baseline, 3); // Or the name stands lower than its flower.
+        Assert.Equal(Fonts.Text.LineSpacing, Fonts.Name.LineSpacing, 3);
+        var letters = Enumerable.Range('А', 64).Concat(Enumerable.Range('A', 26)).Concat(Enumerable.Range('a', 26)).Concat(Enumerable.Range('0', 10)).Concat("Ёё «»–".Select(letter => (int)letter));
+        Assert.All(letters, letter => Assert.True(glyphs.CharacterToGlyphMap.ContainsKey(letter), $"нет буквы {(char)letter}"));
+    });
+
+    [Fact]
     public void NumbersKeepTheirWidth() => Ui.Run(() =>
     {
         double Width(string text)

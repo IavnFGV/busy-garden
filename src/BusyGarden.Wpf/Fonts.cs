@@ -5,7 +5,7 @@ using BusyGarden.Motion.Data;
 
 namespace BusyGarden.Wpf;
 
-/// <summary>Families and sizes of data/type.json for WPF. Onest is inside this library, the others belong to Windows.</summary>
+/// <summary>Families and sizes of data/type.json for WPF. Onest and the font of names are inside this library, the others belong to Windows.</summary>
 public static class Fonts
 {
     private static readonly Uri Home = Library("");
