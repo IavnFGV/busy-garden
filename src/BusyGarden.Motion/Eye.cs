@@ -123,9 +123,13 @@ public sealed class Eye
         return [.. Unfold(icon.Lines.Where(line => !line.Hero), icon.Box).Select(line => new EyeLine(Sampled(line, Steps), icon.Width / icon.Box.Radius))];
     }
 
+    // Open and closed are the same in every size, only the dozing lid between them is lower.
+    private double Open(EyeSize at, double open) => at.Drowsy is not { } low ? open :
+        open <= spec.Drowsy ? open * low / spec.Drowsy : low + (open - spec.Drowsy) * (1 - low) / (1 - spec.Drowsy);
+
     private Look See(EyeSize at, EyePose pose)
     {
-        var (k, open) = (1 / flower.Box!.Radius, pose.Open);
+        var (k, open) = (1 / flower.Box!.Radius, Open(at, pose.Open));
         // Halfway down the ends of the lid sink a little, or it would become a straight line and look sullen.
         var (peak, edge, more) = (Mix(at.Spot + 1, 3 - at.Top, open), 36 * open * (1 - open), at.Spot - at.Pupil - 3);
         return new(new(pose.X * 3 * k, (at.Y + pose.Y * 3) * k, at.Spot * k), new(pose.X * (3 + more) * k, (at.Y + pose.Y * (3 + more * .8)) * k, at.Pupil * k),

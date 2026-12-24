@@ -20,6 +20,9 @@ public sealed record EyeSize
     public required double Half { get; init; }
     public required double Top { get; init; }
     public required double Width { get; init; }
+
+    /// <summary>A small eye dozes with a lower lid, or it looks almost open. Without it the lid is the common one.</summary>
+    public double? Drowsy { get; init; }
 }
 
 /// <summary>Who the two heroes are in one icon, in its box. Lines are chains of pieces with two points, or three when bent.</summary>
@@ -73,7 +76,7 @@ public sealed record FlowerEye
             && rim[0].Points[0][0] == flower.Box!.Center[0] && rim[^1].Points[^1][0] == flower.Box.Center[0], "к eye нужен край лепестков: lines с mirror одна за другой, от оси до оси");
         need(Drowsy is > 0 and < 1 && Pen > 0 && HeroScale > 0, "eye: drowsy от 0 до 1, pen и heroScale больше нуля");
         need(Sizes.Length > 0 && Sizes.Zip(Sizes.Skip(1)).All(pair => pair.First.UpTo < pair.Second.UpTo) && Sizes.Count(size => size.Drawing == EyeDrawing.Rim) == 1
-            && Sizes.All(size => size is { Reach: > 0, Pupil: > 0, Half: > 0, Width: > 0 } && size.Spot > size.Pupil), "eye.sizes: upTo растёт, один размер с drawing «rim», зрачок меньше глазка");
+            && Sizes.All(size => size is { Reach: > 0, Pupil: > 0, Half: > 0, Width: > 0 } && size.Spot > size.Pupil && size.Drowsy is null or > 0 and < 1), "eye.sizes: upTo растёт, один размер с drawing «rim», зрачок меньше глазка, drowsy от 0 до 1");
         need(Life(Glance) && Turns.Length > 0 && Turns.All(Life), "eye: движение начинается с [0, 1, 0, 0] и кончается [1, 1, 0, 0], время растёт");
         foreach (var (id, icon) in Icons)
             need(icon.Lid.Length > 0 && Chain(icon.Lid) && Chain(icon.Lines) && Chain(icon.Dashes) && icon.Ring is null or { Length: 3 },
