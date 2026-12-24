@@ -29,6 +29,7 @@ public partial class GalleryWindow : BusyGardenWindow
                 "The author’s grandmother had a little garden behind a fence, with flowers and cucumbers side by side. This garden is a busy one: everyone here has a job, and each flower shows the work of its program. On the sign is a birdhouse: flowers, beetles and birds live there together, so a program does not have to be a flower."))
         {
             Links = [(Speech.Of("Исходный код", "Source code"), new Uri("https://example.com/code")), (Speech.Of("Сообщить о проблеме", "Report a problem"), new Uri("https://example.com/issues"))],
+            Network = Speech.Of("В сеть витрина не ходит. Программа здесь пишет, куда и зачем обращается.", "The gallery does not use the network. A program says here what it asks for and where."),
             Licenses = Speech.Of("Программа открытая, лицензия AGPL-3.0.", "Open source, AGPL-3.0 licence."),
         }, new BirdhouseSign());
         Sections.Items.Add(new ListBoxItem { Content = Speech.Of("Деловой сад", "Busy Garden") });

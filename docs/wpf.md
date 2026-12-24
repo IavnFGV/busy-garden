@@ -84,7 +84,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 
 - `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Вместо полосы можно поставить свой рисунок: `ProgressView` и событие `Progressed`.
 - `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`.
-- `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок)`. Имя страница пишет сама, по-английски вместе с Busy.
+- `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок)`. Имя страница пишет сама, по-английски вместе с Busy. `Network` – куда программа обращается, когда и что отправляет.
 
 ## Значок кнопки
 Кнопке и пункту меню нужно только имя значка. Рисунок, превращение в цветок программы под мышью, возврат, подсказка и имя для диктора у кнопки без текста приходят сами.

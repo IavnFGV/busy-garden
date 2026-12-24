@@ -46,6 +46,40 @@ public sealed class SupportTests : IDisposable
     }
 
     [Fact]
+    public async Task ScheduleLooksOnceADayAndIsQuietAboutFailures()
+    {
+        var asked = 0;
+        var code = HttpStatusCode.BadGateway;
+        var body = $"[{Release("v0.0.1-build.0001")}]";
+        var allowed = true;
+        var checker = new UpdateChecker(App(5), new Fake(_ => { asked++; return new(code) { Content = new StringContent(body) }; }));
+        using var schedule = new UpdateSchedule(checker, () => allowed);
+        var told = 0;
+        schedule.Checked += () => told++;
+        var now = new DateTimeOffset(2026, 12, 24, 9, 0, 0, TimeSpan.Zero);
+
+        await schedule.TickAsync(now); // No network: nothing is said, the next hour asks again.
+        Assert.Equal((1, 0), (asked, told));
+        code = HttpStatusCode.OK;
+        await schedule.TickAsync(now.AddHours(1));
+        Assert.Equal((2, 1), (asked, told));
+        await schedule.TickAsync(now.AddHours(20));
+        Assert.Equal(2, asked);
+
+        allowed = false;
+        await schedule.TickAsync(now.AddDays(2));
+        Assert.Equal(2, asked);
+        allowed = true;
+        body = $"[{Release("v9.0.0-build.0009")}]";
+        await schedule.TickAsync(now.AddDays(2));
+        Assert.Equal((3, 2, UpdateState.Available), (asked, told, checker.State));
+
+        code = HttpStatusCode.BadGateway; // The version found stays found.
+        await schedule.TickAsync(now.AddDays(4));
+        Assert.Equal((3, UpdateState.Available), (asked, checker.State));
+    }
+
+    [Fact]
     public async Task NewestReleaseIsChosenByNumberAndLinksAreOurOwn()
     {
         var body = $"[{Release("v0.2.0-build.0009")},{Release("v0.2.0-build.0010")},{Release("v9.0.0-build.0001", draft: true)}," +
@@ -245,7 +279,7 @@ public sealed class SupportTests : IDisposable
         Assert.NotNull(root);
         var library = Path.Combine(root.FullName, "src", "BusyGarden.Support");
         var files = Directory.GetFiles(library, "*.cs");
-        Assert.Equal(6, files.Length);
+        Assert.Equal(7, files.Length);
         foreach (var file in files)
         {
             var source = File.ReadAllText(file);

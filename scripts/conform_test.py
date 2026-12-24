@@ -1,0 +1,58 @@
+"""The checker sees what is broken and lets through what is right. An invented program in a temporary folder."""
+import pathlib, sys, tempfile, unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import conform
+
+STORY = next(line.split('** ', 1)[1] for line in (conform.GARDEN / 'style/flowers.md').read_text('utf-8').splitlines() if line.startswith('**Ирис.**'))
+GOOD = {
+    'src/App/App.csproj': '<Project><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF></Project>',
+    'src/App/App.cs': '''Theme.Attach(this, "iris"); tray = new TrayIcon(draw, Speech.Of("Ирис: исправляет (почти всё)", "Busy Iris"));
+tray.OpenAsked += Open; var schedule = new UpdateSchedule(checker, () => on); schedule.Start(); // просто слова
+var a = Speech.Of("Проверять обновления", "Check for updates");''',
+    'README.md': f'# Ирис\n## Почему Ирис\n\n{STORY}\n\nИрис растёт в [Деловом саду](https://example.com).\n',
+    'README.en.md': '# Busy Iris\n## Why Iris\n',
+    '.github/workflows/ci.yml': 'on:\n  push:\n',
+}
+
+
+class Conform(unittest.TestCase):
+    def check(self, **changed):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in (GOOD | {k: v for k, v in changed.pop('files', {}).items()}).items():
+                file = pathlib.Path(folder, name)
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text, 'utf-8')
+            rows, self.strange = conform.report(conform.Program(folder))
+            return {name: (state, note) for name, state, note, _ in rows}
+
+    def test_rules_and_checks_agree(self): conform.agree()
+
+    def test_good_program_passes(self):
+        rows = self.check()
+        for name in ('garden-theme', 'garden-dotnet', 'readme-why', 'readme-languages', 'tray-open', 'update-daily', 'update-off', 'look-names', 'words-languages', 'release-ci'):
+            self.assertEqual(rows[name][0], conform.OK, (name, rows[name]))
+
+    def test_broken_places_are_named(self):
+        bad = 'Theme.Attach(this, "iris");\nvar c = "#FF0000";\nvar t = "Только по-русски"; checker.CheckAsync();\nnew TrayIcon(a, b);'
+        rows = self.check(files={'src/App/App.cs': bad, 'README.md': '# Ирис\n## Почему Ирис\nДругая история.\n## Ещё\n'})
+        self.assertEqual(rows['look-names'], (conform.NO, 'числом или мимо имён: src/App/App.cs:2'))
+        self.assertEqual(rows['words-languages'][0], conform.LOOK)
+        self.assertIn('src/App/App.cs:3', rows['words-languages'][1])
+        for name in ('tray-open', 'update-daily', 'update-off', 'readme-why', 'readme-languages'): self.assertEqual(rows[name][0], conform.NO, name)
+
+    def test_exception_needs_reason_and_word_of_the_author(self):
+        head = '| Правило | Почему | Разрешено |\n| --- | --- | --- |\n'
+        broken = {'src/App/App.cs': 'Theme.Attach(this, "iris"); new TrayIcon(a, b);'}
+        rows = self.check(files=broken | {'docs/garden.md': head + '| tray-open | Окна нет | 24.12.2026 |\n| `update-daily` | Не нужно | |\n| no-such-rule | Так | 24.12.2026 |\n'})
+        self.assertEqual(rows['tray-open'], ('исключение', 'Окна нет (24.12.2026)'))
+        self.assertEqual(rows['update-daily'][0], conform.NO)
+        self.assertEqual(self.strange, ['no-such-rule'])
+
+    def test_program_without_windows_has_only_common_rules(self):
+        rows = self.check(files={'src/App/App.csproj': '<Project/>', 'src/App/App.cs': ''})
+        self.assertEqual(rows['garden-theme'][0], conform.SKIP)
+        self.assertEqual(rows['readme-languages'][0], conform.OK)
+
+
+if __name__ == '__main__': unittest.main()

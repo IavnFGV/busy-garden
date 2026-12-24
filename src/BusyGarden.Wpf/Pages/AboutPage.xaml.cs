@@ -11,6 +11,9 @@ public sealed record AboutInfo(string Name, string Purpose, BuildVersion Version
 {
     public IReadOnlyList<(string Text, Uri Address)> Links { get; init; } = [];
 
+    /// <summary>What the program asks the network for, when and what it sends.</summary>
+    public string Network { get; init; } = "";
+
     /// <summary>Libraries of the program and their licences. The line about the font is added by the page.</summary>
     public string Licenses { get; init; } = "";
 }
@@ -44,6 +47,8 @@ public partial class AboutPage : UserControl
         StoryTitle.Text = Speech.Of($"Почему «{info.Name}»", $"Why {full}");
         StoryText.Text = info.Story;
         StoryTitle.Visibility = StoryText.Visibility = info.Story != "" ? Visibility.Visible : Visibility.Collapsed;
+        NetworkText.Text = info.Network;
+        NetworkText.Visibility = info.Network != "" ? Visibility.Visible : Visibility.Collapsed;
         LicenseText.Text = Speech.Of($"{info.Licenses} Шрифты Onest и Busy Garden Petal, лицензия SIL OFL.", $"{info.Licenses} Onest and Busy Garden Petal fonts, SIL OFL licence.").Trim();
         LinkList.Children.Clear();
         foreach (var (text, address) in info.Links)

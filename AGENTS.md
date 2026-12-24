@@ -21,6 +21,7 @@ dotnet run --project gallery/BusyGarden.Gallery -- --shot <папка>   сни�
 python scripts/film.py           снять заново ролик для README, около минуты, нужны Pillow и сборка Release
 python scripts/plan.py           обновить таблицу и карту плана после правки docs/plan.json
 python scripts/petal.py          собрать заново шрифт названий, нужен scripts/petal-requirements.txt
+python scripts/conform.py <папка программы>   проверить программу по style/rules.md, ничего в ней не меняет
 python scripts/data.py           обновить data/data.js после правки data/, формат в docs/data.md
 ```
 
@@ -39,4 +40,5 @@ python scripts/data.py           обновить data/data.js после пра
 - Один шаг плана – одна ветка и один PR. Зелёный сливается без ожидания. Выпуск и тег – только по слову автора.
 - В README каждой программы есть раздел «Почему <имя>»: легенда или свойство цветка, связь с программой, строка про Деловой сад. Текст берётся из `style/`.
 - Шрифты и размеры – только по именам из `data/`.
+- Новое требование к программам – строка в `style/rules.md` и, если можно, проверка в `scripts/conform.py`. Программу проверяет навык `garden-check`.
 - Состояние шага в `docs/plan.json` меняется в той же правке.
