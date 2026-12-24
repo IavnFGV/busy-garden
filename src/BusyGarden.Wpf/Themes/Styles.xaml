@@ -602,11 +602,11 @@
                                 <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                                     <DockPanel x:Name="PART_Header" Height="51" Background="Transparent">
                                         <Button x:Name="PART_Close" DockPanel.Dock="Right" Margin="0,0,8,0" Width="36" Padding="0" VerticalAlignment="Center"
-                                                ToolTip="{local:Say 'Закрыть, Esc', 'Close, Esc'}" AutomationProperties.Name="{local:Say 'Закрыть окно', 'Close the window'}">
+                                                ToolTip="{local:Text garden.window.close-tip}" AutomationProperties.Name="{local:Text garden.window.close}">
                                             <Path Style="{StaticResource Icon}" Data="M0,0 L10,10 M10,0 L0,10"/>
                                         </Button>
                                         <Button x:Name="PART_Hide" DockPanel.Dock="Right" Width="36" Padding="0" VerticalAlignment="Center" Visibility="Collapsed"
-                                                ToolTip="{local:Say 'Свернуть', 'Minimize'}" AutomationProperties.Name="{local:Say 'Свернуть окно', 'Minimize the window'}">
+                                                ToolTip="{local:Text garden.window.hide-tip}" AutomationProperties.Name="{local:Text garden.window.hide}">
                                             <Path Style="{StaticResource Icon}" Data="M0,0 L10,0"/>
                                         </Button>
                                         <ContentPresenter DockPanel.Dock="Right" ContentSource="HeaderContent" VerticalAlignment="Center" Margin="0,0,4,0"/>

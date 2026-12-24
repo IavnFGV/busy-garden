@@ -33,20 +33,20 @@ public sealed class PairPicker : UserControl
         Focusable = false;
         Selected = selected ?? Theme.Current?.Pair.Id ?? Palette.Current.Pairs[0].Id;
         Content = choices;
-        AutomationProperties.SetName(this, Speech.Text("garden.pairs.title"));
         foreach (var pair in Palette.Current.Pairs)
         {
             var button = new RadioButton { GroupName = group, IsChecked = pair.Id == Selected, Margin = new Thickness(0, 0, 4, 4), Tag = pair };
             button.SetResourceReference(StyleProperty, "PaletteChoice");
-            AutomationProperties.SetName(button, pair.Title);
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(Dot(3));
             row.Children.Add(Dot(10));
-            row.Children.Add(new TextBlock { Text = pair.Title });
+            row.Children.Add(new TextBlock());
             button.Content = row;
             button.Checked += (_, _) => Take(pair.Id);
             choices.Children.Add(button);
         }
+        Tell();
+        Texts.Follow(this, Tell);
         Mark(); // Not Paint: ChangesTheme is not known yet.
         Loaded += (_, _) =>
         {
@@ -56,6 +56,17 @@ public sealed class PairPicker : UserControl
             Paint();
         };
         Unloaded += (_, _) => { if (Theme.Current is { } theme) theme.Changed -= Paint; };
+    }
+
+    private void Tell()
+    {
+        AutomationProperties.SetName(this, Speech.Text("garden.pairs.title"));
+        foreach (RadioButton button in choices.Children)
+        {
+            var title = ((ColorPair)button.Tag).Title;
+            AutomationProperties.SetName(button, title);
+            ((TextBlock)((StackPanel)button.Content).Children[2]).Text = title;
+        }
     }
 
     private void Take(string id)

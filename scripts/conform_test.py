@@ -47,6 +47,7 @@ class Conform(unittest.TestCase):
         rows = self.check(files={'src/App/App.cs': code + '\nSpeech.Of("Да", "Yes");'})
         self.assertEqual(rows['words-service'], (conform.NO, 'фразы в коде, а не в словаре, мест 1: src/App/App.cs:4'))
         self.assertIn('no.key', self.check(files={'src/App/App.cs': code + 'Speech.Text("no.key")'})['words-service'][1])
+        self.assertEqual(self.check(files={'src/App/App.cs': code + '\n/// Text="{w:Text some.key}"'})['words-service'][0], conform.OK)
         rows = self.check(files={'src/App/texts/en.json': '{"tray.name": "Busy Iris"}'})
         self.assertEqual(rows['words-languages'], (conform.NO, 'только в одном словаре: view.reset'))
         self.assertEqual(self.check(files={'src/App/texts/en.json': '{'})['words-service'][0], conform.NO)
