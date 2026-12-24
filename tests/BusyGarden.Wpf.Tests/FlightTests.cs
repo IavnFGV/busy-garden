@@ -84,6 +84,44 @@ public class FlightTests
         finally { if (window.IsVisible) window.CloseForGood(); repeat.CloseForGood(); (Animations.User, BusyGarden.Motion.RayMotion.Current.System) = previous; }
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // No place near the clock.
+    public async Task FramedWindowEndsAsWantedLast(bool animated) => await Ui.Run(async () =>
+    {
+        var previous = (Animations.User, BusyGarden.Motion.RayMotion.Current.System);
+        (Animations.User, BusyGarden.Motion.RayMotion.Current.System) = (animated, true);
+        var sign = new FlowerSign { Width = 34, Height = 34 };
+        var window = new Window { Left = -20000, Top = 0, Width = 400, Height = 240, ShowActivated = false, ShowInTaskbar = false, Content = sign };
+        WindowFrame.Follow(window);
+        Rect? Near() => null;
+        async Task Rest() { for (var i = 0; i < 100 && FrameFlight.Flying(window); i++) await Task.Delay(20); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
+        try
+        {
+            FrameFlight.Open(window, sign, Near);
+            await Rest();
+            Assert.True(window.IsVisible);
+            FrameFlight.Hide(window, sign, Near);
+            await Rest();
+            Assert.False(window.IsVisible);
+            FrameFlight.Open(window, sign, Near);
+            FrameFlight.Hide(window, sign, Near);
+            FrameFlight.Open(window, sign, Near);
+            await Rest();
+            Assert.True(window.IsVisible);
+        }
+        finally { window.Close(); (Animations.User, BusyGarden.Motion.RayMotion.Current.System) = previous; }
+    });
+
+    [Fact]
+    public void PanelNeverTakesInput() => Ui.Run(() =>
+    {
+        using var panel = new FlightPanel(System.Windows.Media.Colors.White, System.Windows.Media.Colors.Gray);
+        panel.Move(new Rect(-20000, 0, 300, 200), .5);
+        panel.Move(new Rect(-20000, 0, .2, .2), 0);
+        using var second = new FlightPanel(System.Windows.Media.Colors.Black, System.Windows.Media.Colors.Gray);
+    });
+
     [Fact]
     public void HintFramesRenderWithoutWindow() => Ui.Run(() =>
     {

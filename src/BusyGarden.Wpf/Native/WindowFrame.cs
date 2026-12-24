@@ -9,7 +9,9 @@ namespace BusyGarden.Wpf;
 /// <summary>For windows with the ordinary frame of Windows.</summary>
 public static class WindowFrame
 {
-    private const int CloakWindow = 13, DarkMode = 20, BorderColor = 34, CaptionColor = 35, TextColor = 36;
+    private const int CloakWindow = 13, NoTransitions = 3, ExtendedBounds = 9, DarkMode = 20, BorderColor = 34, CaptionColor = 35, TextColor = 36;
+
+    private static readonly DependencyProperty HeldProperty = DependencyProperty.RegisterAttached("Held", typeof(bool), typeof(WindowFrame), new PropertyMetadata(false));
 
     /// <summary>
     /// Call before the window is shown. The frame takes the colors of the theme instead of the accent of Windows,
@@ -25,7 +27,7 @@ public static class WindowFrame
             Set(handle, DarkMode, Theme.Current?.Dark == true ? 1 : 0);
             Set(handle, CaptionColor, ColorRef(back)); // Also fills the frame under the client area.
             Set(handle, TextColor, ColorRef(Find(window, "Ink")));
-            Set(handle, BorderColor, ColorRef(Over(Find(window, "Line"), back)));
+            Set(handle, BorderColor, ColorRef(Border(window)));
         }
         window.SourceInitialized += (_, _) => Paint();
         HideUntilDrawn(window);
@@ -35,6 +37,21 @@ public static class WindowFrame
         window.Closed += (_, _) => theme.Changed -= Paint;
     }
 
+    internal static Color Border(Window window) => Over(Find(window, "Line"), Over(Find(window, "Surface"), Find(window, "Raised")));
+
+    /// <summary>Unseen while its picture flies. Windows does not add its own movement either.</summary>
+    internal static void Hold(Window window, bool on)
+    {
+        window.SetValue(HeldProperty, on);
+        Cloak(window, on);
+        Set(new WindowInteropHelper(window).Handle, NoTransitions, on ? 1 : 0);
+    }
+
+    /// <summary>What the user sees of the window, in pixels: without the invisible edges that Windows adds.</summary>
+    internal static Rect Bounds(Window window) =>
+        DwmGetWindowAttribute(new WindowInteropHelper(window).Handle, ExtendedBounds, out var seen, Marshal.SizeOf<Screens.NativeRect>()) == 0
+            ? new(seen.Left, seen.Top, seen.Right - seen.Left, seen.Bottom - seen.Top) : SceneLayer.Bounds(window);
+
     internal static void HideUntilDrawn(Window window, Action? loaded = null)
     {
         window.SourceInitialized += (_, _) => Cloak(window, true);
@@ -42,7 +59,7 @@ public static class WindowFrame
         window.Loaded += (_, _) =>
         {
             loaded?.Invoke(); // An animation begins before the window is seen, or its last picture would show first.
-            window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Cloak(window, false));
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (!(bool)window.GetValue(HeldProperty)) Cloak(window, false); });
         };
     }
 
@@ -64,4 +81,5 @@ public static class WindowFrame
     private static bool Set(IntPtr handle, int attribute, int value) => DwmSetWindowAttribute(handle, attribute, ref value, sizeof(int)) == 0;
 
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Screens.NativeRect value, int size);
 }
