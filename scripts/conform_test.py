@@ -9,7 +9,7 @@ GOOD = {
     'src/App/App.csproj': '<Project><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF></Project>',
     'src/App/App.cs': '''Theme.Attach(this, "iris"); tray = new TrayIcon(draw, Speech.Of("Ирис: исправляет (почти всё)", "Busy Iris"));
 tray.OpenAsked += Open; var schedule = new UpdateSchedule(checker, () => on); schedule.Start(); // просто слова
-var a = Speech.Of("Проверять обновления", "Check for updates");''',
+var a = new UpdateSource(app, checker) { Daily = () => on, DailyChosen = x => on = x };''',
     'README.md': f'# Ирис\n## Почему Ирис\n\n{STORY}\n\nИрис растёт в [Деловом саду](https://example.com).\n',
     'README.en.md': '# Busy Iris\n## Why Iris\n',
     '.github/workflows/ci.yml': 'on:\n  push:\n',

@@ -79,6 +79,8 @@ public class ThemeTests
         var theme = Theme.Current!;
         var window = Ui.Hidden(new BusyGardenWindow());
         Color Now(string name) => ((SolidColorBrush)window.FindResource(name)).Color;
+        var user = Animations.User;
+        Animations.User = false; // Another test may wait for its frames just now, and the colors would flow.
         try
         {
             Assert.Equal(Theme.Color(Palette.Current.Themes.Light.Ink), ((SolidColorBrush)window.Foreground).Color);
@@ -92,6 +94,7 @@ public class ThemeTests
             theme.ChoosePair("ink");
             theme.Choose(ThemeChoice.Light);
             window.Close();
+            Animations.User = user;
         }
         Assert.Equal(Now("Accent"), Now("Hero")); // A pair without a color of the hero gives it the color of the rays.
     });

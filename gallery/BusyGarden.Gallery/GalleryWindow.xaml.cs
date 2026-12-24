@@ -20,7 +20,8 @@ public partial class GalleryWindow : BusyGardenWindow
         foreach (var (choice, own) in new[] { (LanguageChoice.System, Speech.Of("Как в Windows", "As in Windows")), (LanguageChoice.Russian, "Русский"), (LanguageChoice.English, "English") })
             Add(Languages, "Languages", own, new TextBlock { Text = own }, choice == Speech.Choice, () => { Speech.Choose(choice); Dispatcher.BeginInvoke(() => Retold?.Invoke()); });
 
-        UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)));
+        var daily = true;
+        UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)) { Daily = () => daily, DailyChosen = on => daily = on });
         FeedbackScreen.Connect(Invented.Feedback(), Speech.Of("В журнале только время и названия действий. Файлов и текстов в нём нет.", "The journal has only times and names of actions, no files and no texts."));
         var title = Speech.Of("Деловой сад", "Garden");
         AboutScreen.Connect(new AboutInfo(title, Speech.Of("Показывает все общие окна, кнопки и меню на выдуманных данных.", "Shows all the shared windows, buttons and menus with invented data."), Invented.App.Version,

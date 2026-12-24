@@ -33,12 +33,14 @@ var install = new UpdateInstall(app, journal, demo: false);
 `UpdateSchedule` сам спрашивает GitHub о новом выпуске: через десять секунд после запуска и потом раз в сутки, пока программа работает. Компьютер спал – проверит, когда проснётся. Сеть не ответила – молчит и пробует через час. Скачивать и ставить он не умеет: это только по нажатию.
 
 ```csharp
-var schedule = new UpdateSchedule(checker, () => settings.CheckUpdates); // «Проверять обновления»
+var schedule = new UpdateSchedule(checker, () => settings.CheckUpdates);
 schedule.Checked += ShowDot;   // checker.State == UpdateState.Available
 schedule.Start();              // из потока окон, туда же придёт и ответ
 // При выходе:
 schedule.Dispose();
 ```
+
+Галочку «Проверять обновления раз в сутки» показывает сама страница «Обновление»: `new UpdateSource(app, checker) { Daily = () => settings.CheckUpdates, DailyChosen = on => { settings.CheckUpdates = on; settings.Save(); } }`.
 
 Для сборки без номера выпуска `Start` не вызывают. Кнопка «Проверить» на странице «Обновление» работает и при выключенной настройке.
 

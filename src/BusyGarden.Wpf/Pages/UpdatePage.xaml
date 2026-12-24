@@ -23,6 +23,8 @@
             </WrapPanel>
             <TextBlock x:Name="HowText" Style="{DynamicResource NoteText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
+        <CheckBox x:Name="DailyBox" DockPanel.Dock="Bottom" Content="{w:Say 'Проверять обновления раз в сутки', 'Check for updates once a day'}"
+                  Checked="ChooseDaily" Unchecked="ChooseDaily" Margin="0,8,0,0" Visibility="Collapsed"/>
         <Button x:Name="CheckButton" DockPanel.Dock="Bottom" Click="Check" Content="{w:Say 'Проверить ещё раз', 'Check again'}" Style="{DynamicResource Quiet}"
                 HorizontalAlignment="Left" Margin="-10,6,0,0"/>
 

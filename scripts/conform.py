@@ -166,7 +166,7 @@ def feedback_key(p):
 
 
 def settings_same(p):
-    words = ['Тема и цвета', 'Язык', 'Как в Windows', 'Анимация', 'Проверять обновления', 'Вернуть как было'] + (['Запускать вместе с Windows'] if p.tray else [])
+    words = ['Тема и цвета', 'Язык', 'Как в Windows', 'Анимация', 'Вернуть как было'] + (['Запускать вместе с Windows'] if p.tray else [])
     gone = [w for w in words if not p.says(w)]
     return (NO, 'нет слов: ' + ', '.join(f'«{w}»' for w in gone)) if gone else (LOOK, 'слова есть, посмотреть порядок')
 
@@ -201,7 +201,7 @@ CHECKS = {
     'tray-open': tray_open,
     'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
-    'update-off': lambda p: need(p.find('Проверять обновления'), 'нет настройки «Проверять обновления»'),
+    'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
     'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key,
     'settings-same': settings_same,
     'settings-kept': lambda p: need(p.find('LocalApplicationData|LOCALAPPDATA'), 'не видно папки в %LOCALAPPDATA%'),
