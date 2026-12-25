@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using BusyGarden.Motion;
@@ -91,17 +92,21 @@ public static class FrameFlight
         var painter = new RayPainter();
         var start = FlightMotion.IconIn(Box(near));
         var side = Math.Ceiling(Math.Max(Math.Max(start.Width, start.Height), Math.Max(end.Width, end.Height))) + 8;
-        using var panel = new FlightPanel(SceneLayer.ColorFor("Surface", window), WindowFrame.Border(window));
+        using var panel = new FlightPanel(SceneLayer.ColorFor("Surface", window), WindowFrame.Border(window), new WindowInteropHelper(window).Handle);
         var layer = new SceneLayer { Look = window };
+        var seen = sign.Opacity;
         try
         {
             // Its first picture takes several frames to make. The clock starts after it, or the flight would begin with a jump.
             Paint(0);
             await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input);
             if (!open) WindowFrame.Hold(window, true); // Only now the panel stands in its place.
+            sign.SetCurrentValue(UIElement.OpacityProperty, 0d); // The flower flies above the picture of the window; there must not be two.
             await SceneLayer.Animate("flight", Paint, token);
             if (open && !token.IsCancellationRequested)
             {
+                sign.SetCurrentValue(UIElement.OpacityProperty, seen);
+                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input); // The flower is drawn in its place.
                 WindowFrame.Hold(window, false);
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input); // The window is there before the panel leaves.
             }
@@ -122,7 +127,7 @@ public static class FrameFlight
                 });
             }
         }
-        finally { layer.Close(); }
+        finally { sign.SetCurrentValue(UIElement.OpacityProperty, seen); layer.Close(); }
     }
 
     private static FlightBox Box(Rect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
