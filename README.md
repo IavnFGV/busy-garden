@@ -38,7 +38,7 @@
 **Уже в семье:**
 - [Ирис](https://github.com/IavnFGV/pocket-iris) исправляет раскладку;
 - [Физалис](https://github.com/IavnFGV/LockBlock) не даёт экрану погаснуть;
-- [Ромашка](https://github.com/IavnFGV/handy-steno) расшифровывает звонки.
+- [Ромашка](https://github.com/IavnFGV/busy-daisy) расшифровывает звонки.
 
 Что дальше: [план](docs/plan.md).
 
