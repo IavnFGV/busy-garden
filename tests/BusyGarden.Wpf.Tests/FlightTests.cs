@@ -114,6 +114,28 @@ public class FlightTests
     });
 
     [Fact]
+    public void FlowerStaysAboveThePictureOfTheWindow() => Ui.Run(() =>
+    {
+        var window = new Window { Left = -20000, Top = 0, Width = 400, Height = 240, ShowActivated = false, ShowInTaskbar = false };
+        var layer = new SceneLayer();
+        window.Show();
+        try
+        {
+            using var panel = new FlightPanel(System.Windows.Media.Colors.White, System.Windows.Media.Colors.Gray, new System.Windows.Interop.WindowInteropHelper(window).Handle);
+            panel.Move(new Rect(-20000, 0, 300, 200), 1);
+            layer.Present(new Rect(-20000, 0, 48, 48));
+            panel.Move(new Rect(-20000, 0, 200, 100), 1);
+            var flower = new System.Windows.Interop.WindowInteropHelper(layer).Handle;
+            var above = panel.Handle;
+            while (above != IntPtr.Zero && above != flower) above = GetWindow(above, 3);
+            Assert.Equal(flower, above);
+        }
+        finally { layer.Close(); window.Close(); }
+    });
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint where);
+
+    [Fact]
     public void PanelNeverTakesInput() => Ui.Run(() =>
     {
         using var panel = new FlightPanel(System.Windows.Media.Colors.White, System.Windows.Media.Colors.Gray);
