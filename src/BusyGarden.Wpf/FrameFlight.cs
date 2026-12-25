@@ -1,9 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using BusyGarden.Motion;
+using BusyGarden.Motion.Data;
 
 namespace BusyGarden.Wpf;
 
@@ -16,31 +15,48 @@ public static class FrameFlight
     private sealed class State
     {
         internal bool Wanted;
+        internal Action? Show;
         internal CancellationTokenSource? Flying;
+        internal Task Ended = Task.CompletedTask;
     }
 
     private static readonly ConditionalWeakTable<Window, State> States = new();
 
     /// <summary>Shows and activates the window. During a flight back the window returns at once.</summary>
     /// <param name="from">Pixels of the screen, asked when the flight begins; null is no flight.</param>
-    /// <param name="sign">The flower in the header.</param>
-    public static void Open(Window window, FlowerSign sign, Func<Rect?> from) => Go(window, sign, from, true);
+    /// <param name="sign">The flower or the icon in the header.</param>
+    /// <param name="icon">The icon of the button or of the menu item that opens the window; it turns into the sign on the way.</param>
+    /// <param name="iconAt">Where that icon is; without it, at the left of the place.</param>
+    /// <param name="show">For a program that does more than Show; the user does not see the window yet.</param>
+    /// <returns>The end of the flight, when the window is in its place.</returns>
+    public static Task Open(Window window, FrameworkElement sign, Func<Rect?> from, string? icon = null, Rect? iconAt = null, Action? show = null)
+    {
+        if (icon != null) Icons.Get(icon); // A wrong name is told here, or there would only be no flight.
+        States.GetOrCreateValue(window).Show = show;
+        return Go(window, sign, from, icon, iconAt, true);
+    }
 
     /// <summary>Hides the window where it has come from.</summary>
-    public static void Hide(Window window, FlowerSign sign, Func<Rect?> to) => Go(window, sign, to, false);
+    /// <returns>The end of the flight, when the window is hidden, or open again if that was wanted later.</returns>
+    public static Task Hide(Window window, FrameworkElement sign, Func<Rect?> to) => Go(window, sign, to, null, null, false);
 
     /// <summary>The window is on the way: it is already open or already hidden for the user.</summary>
     internal static bool Flying(Window window) => States.TryGetValue(window, out var state) && state.Flying != null;
 
-    private static async void Go(Window window, FlowerSign sign, Func<Rect?> place, bool open)
+    private static Task Go(Window window, FrameworkElement sign, Func<Rect?> place, string? icon, Rect? iconAt, bool open)
     {
         var state = States.GetOrCreateValue(window);
         state.Wanted = open;
-        if (state.Flying is { } running) { running.Cancel(); return; } // It ends with what is wanted last.
-        if (open == window.IsVisible || !Animations.Allowed || !open && window.WindowState == WindowState.Minimized) { Finish(window, open); return; }
+        if (state.Flying is { } running) { running.Cancel(); return state.Ended; } // It ends with what is wanted last.
+        var minimized = window.WindowState == WindowState.Minimized;
+        if (!Animations.Allowed || (open ? window.IsVisible && !minimized : !window.IsVisible || minimized)) { Finish(window, state, !window.IsVisible || minimized); return Task.CompletedTask; }
+        return state.Ended = Run(window, sign, place, icon, iconAt, open, state);
+    }
 
+    private static async Task Run(Window window, FrameworkElement sign, Func<Rect?> place, string? icon, Rect? iconAt, bool open, State state)
+    {
         using var stop = state.Flying = new();
-        var closed = false;
+        var (closed, showing) = (false, false);
         void Closed(object? sender, EventArgs e) { closed = true; stop.Cancel(); }
         window.Closed += Closed;
         try
@@ -50,28 +66,46 @@ public static class FrameFlight
                 if (open)
                 {
                     WindowFrame.Hold(window, true);
-                    window.Show();
+                    showing = true;
+                    Show(window, state);
+                    showing = false;
                     window.Activate(); // While Windows still lets the program do it.
                     await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.Loaded);
                 }
-                if (!stop.IsCancellationRequested) await Fly(window, sign, near, open, stop.Token);
+                var start = iconAt is { } at ? FlightPicture.Box(at) : FlightMotion.IconIn(FlightPicture.Box(near));
+                if (!stop.IsCancellationRequested) await FlightPicture.Fly(new(window, sign, sign), near, start, icon, open, stop.Token);
             }
         }
-        catch (Exception) { } // A flight that has failed must not keep the window.
+        catch (Exception) when (!showing) { } // A flight that has failed must not keep the window. An error of the program is not ours to hide.
         finally
         {
             window.Closed -= Closed;
             state.Flying = null;
-            if (!closed) Finish(window, state.Wanted);
+            if (!closed) Finish(window, state, open);
         }
     }
 
-    private static void Finish(Window window, bool open)
+    // What the program does is done once, whether there is a flight or not.
+    private static void Show(Window window, State state)
     {
-        if (open)
+        var show = state.Show ?? window.Show;
+        state.Show = null;
+        show();
+    }
+
+    /// <param name="fresh">The window was not on the screen, so its picture may be not ready.</param>
+    private static void Finish(Window window, State state, bool fresh)
+    {
+        if (state.Wanted)
         {
-            window.Show();
-            WindowFrame.Hold(window, false);
+            if (fresh && !window.IsVisible) WindowFrame.Hold(window, true);
+            try { Show(window, state); }
+            finally
+            {
+                // Input goes after Render: without the wait the window would flash white.
+                if (fresh) window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (state is { Wanted: true, Flying: null }) WindowFrame.Hold(window, false); });
+                else WindowFrame.Hold(window, false);
+            }
             window.Activate();
             return;
         }
@@ -79,57 +113,4 @@ public static class FrameFlight
         window.Hide();
         window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => { if (!Flying(window)) WindowFrame.Hold(window, false); });
     }
-
-    private static async Task Fly(Window window, FlowerSign sign, Rect near, bool open, CancellationToken token)
-    {
-        if (RayView.GetFlower(window) is not { } flower) return;
-        var far = WindowFrame.Bounds(window);
-        var end = SceneLayer.Bounds(sign);
-        var size = Math.Min(sign.ActualWidth, sign.ActualHeight);
-        var home = RaySignShape.Of(flower, size < 48 ? flower.IconRays : flower.RaysFor(size));
-        var live = LiveSign.Of(flower) is { } own && own.Flies(null, null) ? own : null;
-        live?.Update(sign.Stage, null, RayMotion.Current, Animations.Now);
-        var painter = new RayPainter();
-        var start = FlightMotion.IconIn(Box(near));
-        var side = Math.Ceiling(Math.Max(Math.Max(start.Width, start.Height), Math.Max(end.Width, end.Height))) + 8;
-        using var panel = new FlightPanel(SceneLayer.ColorFor("Surface", window), WindowFrame.Border(window), new WindowInteropHelper(window).Handle);
-        var layer = new SceneLayer { Look = window };
-        var seen = sign.Opacity;
-        try
-        {
-            // Its first picture takes several frames to make. The clock starts after it, or the flight would begin with a jump.
-            Paint(0);
-            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input);
-            if (!open) WindowFrame.Hold(window, true); // Only now the panel stands in its place.
-            sign.SetCurrentValue(UIElement.OpacityProperty, 0d); // The flower flies above the picture of the window; there must not be two.
-            await SceneLayer.Animate("flight", Paint, token);
-            if (open && !token.IsCancellationRequested)
-            {
-                sign.SetCurrentValue(UIElement.OpacityProperty, seen);
-                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input); // The flower is drawn in its place.
-                WindowFrame.Hold(window, false);
-                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Input); // The window is there before the panel leaves.
-            }
-
-            void Paint(double p)
-            {
-                var t = open ? p : 1 - p;
-                var frame = FlightMotion.At(Box(near), Box(far), Box(end), t, start);
-                panel.Move(Rect(frame.Window), frame.WindowOpacity);
-                var box = Rect(frame.Sign);
-                // One size all the way, or the layer would be made anew in every frame.
-                layer.Present(new(Math.Floor(box.X + box.Width / 2 - side / 2), Math.Floor(box.Y + box.Height / 2 - side / 2), side, side));
-                layer.Draw(canvas =>
-                {
-                    var ink = SceneLayer.ColorFor("Ink", window);
-                    if (live != null) live.Fly(canvas, box, null, null, t, size, LiveSign.Look.Of(layer.Palette, ink), ink);
-                    else painter.Draw(canvas, box, home, layer.Palette, ink, finest: RayPainter.Finest(home.Length));
-                });
-            }
-        }
-        finally { sign.SetCurrentValue(UIElement.OpacityProperty, seen); layer.Close(); }
-    }
-
-    private static FlightBox Box(Rect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
-    private static Rect Rect(FlightBox box) => new(box.X, box.Y, box.Width, box.Height);
 }

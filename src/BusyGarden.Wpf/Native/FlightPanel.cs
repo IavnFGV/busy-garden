@@ -15,14 +15,17 @@ internal sealed class FlightPanel : IDisposable
     private static readonly string Class = "BusyGardenFlight" + Environment.ProcessId;
     private static ushort registered;
     private readonly IntPtr handle, brush, picture;
+    private readonly Rect? part;
     private bool raised;
 
     internal IntPtr Handle => handle;
 
     /// <param name="line">The border, as in the window that flies.</param>
     /// <param name="window">Whose picture to show; it may be held back from the screen, but not hidden.</param>
-    internal FlightPanel(Color fill, Color line, IntPtr window = 0)
+    /// <param name="part">Pixels of the window to show; null is all of it.</param>
+    internal FlightPanel(Color fill, Color line, IntPtr window = 0, Rect? part = null)
     {
+        this.part = part;
         if (registered == 0)
         {
             var look = new WindowClass
@@ -55,6 +58,12 @@ internal sealed class FlightPanel : IDisposable
         {
             // The place and that it is seen. The panel's own see-through applies to the picture too.
             var look = new Picture { Flags = 1 | 8, Right = width, Bottom = height, Visible = 1 };
+            if (part is { } seen)
+            {
+                look.Flags |= 2;
+                (look.SourceLeft, look.SourceTop) = ((int)Math.Round(seen.Left), (int)Math.Round(seen.Top));
+                (look.SourceRight, look.SourceBottom) = ((int)Math.Round(seen.Right), (int)Math.Round(seen.Bottom));
+            }
             DwmUpdateThumbnailProperties(picture, ref look); // Before the painting, or it is late by a frame.
         }
         UpdateWindow(handle);
