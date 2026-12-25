@@ -4,7 +4,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using BusyGarden.Motion;
-using BusyGarden.Motion.Data;
 
 namespace BusyGarden.Wpf;
 
@@ -19,8 +18,8 @@ public static class WindowFlight
         internal FlightBox SignBox(Rect source)
         {
             if (Element?.TryGetTarget(out var element) == true && FindIcon(element) is { IsVisible: true } icon &&
-                PresentationSource.FromVisual(icon) != null) return Box(SceneLayer.Bounds(icon));
-            return FlightMotion.IconIn(Box(source));
+                PresentationSource.FromVisual(icon) != null) return FlightPicture.Box(SceneLayer.Bounds(icon));
+            return FlightMotion.IconIn(FlightPicture.Box(source));
         }
     }
 
@@ -56,7 +55,6 @@ public static class WindowFlight
 
         var journey = new Journey(window, origin);
         active = journey;
-        var opacity = window.Opacity;
         var showActivated = window.ShowActivated;
         var prepared = Environment.TickCount64;
         var closed = false;
@@ -71,10 +69,9 @@ public static class WindowFlight
         try
         {
             var source = origin.Resolve();
-            window.Opacity = 0;
+            WindowFrame.Hold(window, true);
             window.ShowActivated = false;
             window.Show();
-            Screens.PassThrough(window, true);
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
             if (!closed && !journey.Stop.IsCancellationRequested && FlightPreparation.IsFresh(prepared, Environment.TickCount64))
                 await Fly(window, origin, source, false, journey.Stop.Token);
@@ -88,9 +85,8 @@ public static class WindowFlight
             if (!closed)
             {
                 window.ShowActivated = showActivated;
-                if (window.IsVisible) Screens.PassThrough(window, false);
-                if (journey.Closing) FinishClose(window, opacity);
-                else { window.Opacity = opacity; if (!window.IsVisible) window.Show(); if (showActivated) window.Activate(); }
+                if (journey.Closing) FinishClose(window);
+                else { WindowFrame.Hold(window, false); if (!window.IsVisible) window.Show(); if (showActivated) window.Activate(); }
             }
             journey.Stop.Dispose();
         }
@@ -132,12 +128,7 @@ public static class WindowFlight
             var source = journey.Origin.Resolve();
             if (!Screens.OnScreen(source))
                 await SceneLayer.Animate("appear", p => window.Opacity = opacity * (1 - p), journey.Stop.Token);
-            else
-            {
-                window.Opacity = 0;
-                Screens.PassThrough(window, true);
-                await Fly(window, journey.Origin, source, true, journey.Stop.Token);
-            }
+            else await Fly(window, journey.Origin, source, true, journey.Stop.Token);
         }
         catch (Exception) { }
         finally
@@ -146,71 +137,30 @@ public static class WindowFlight
             active = null;
             if (!closed)
             {
-                Screens.PassThrough(window, false);
-                FinishClose(window, opacity);
+                WindowFrame.Hold(window, true); // Windows would fade it out once more.
+                window.Opacity = opacity;
+                FinishClose(window);
             }
             journey.Stop.Dispose();
         }
     }
 
-    private static void FinishClose(BusyGardenWindow window, double opacity)
+    private static void FinishClose(BusyGardenWindow window)
     {
         finishing = window;
         try { window.Close(); }
         finally
         {
             finishing = null;
-            window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => window.Opacity = opacity);
+            // After it is hidden. The program may also have refused to close it.
+            window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => { if (active?.Window != window) WindowFrame.Hold(window, false); });
         }
     }
 
-    private static async Task Fly(BusyGardenWindow window, Origin origin, Rect source, bool reverse, CancellationToken token)
-    {
-        if (!Screens.OnScreen(source) || RayView.GetFlower(window) is not { } flower) return;
-        var target = SceneLayer.Bounds(window);
-        var dpi = VisualTreeHelper.GetDpi(window);
-        target.Inflate(-BusyGardenWindow.Shade * dpi.DpiScaleX, -BusyGardenWindow.Shade * dpi.DpiScaleY);
-        var sign = window.FlightSign is { } element ? SceneLayer.Bounds(element) : target;
-        var bounds = Rect.Union(source, target);
-        bounds.Inflate(FlightMotion.SignLift, FlightMotion.SignLift);
-        var layer = new SceneLayer { Look = window };
-        var painter = new RayPainter();
-        var size = Math.Min(sign.Width, sign.Height) / dpi.DpiScaleX;
-        var home = RaySignShape.Of(flower, size < 48 ? flower.IconRays : flower.RaysFor(size));
-        var icon = origin.Icon == null ? null : Icons.Get(origin.Icon);
-        var landing = window.Sign is MenuIconView { Icon: { } id } ? Icons.Get(id) : null;
-        var live = LiveSign.Of(flower) is { } own && own.Flies(icon, landing) ? own : null;
-        live?.Update((window.Sign as FlowerSign)?.Stage, null, RayMotion.Current, Animations.Now);
-        var sourceSign = origin.SignBox(source);
-        try
-        {
-            layer.Present(bounds);
-            await SceneLayer.Animate("flight", p =>
-            {
-                var t = reverse ? 1 - p : p;
-                var frame = FlightMotion.At(Box(source), Box(target), Box(sign), t, sourceSign);
-                var rays = t < .5 && icon != null ? MenuIconMorph.Frame(flower, icon, FlightMotion.MenuMorph(t)) :
-                    t >= .5 && landing != null ? MenuIconMorph.Frame(flower, landing, FlightMotion.MenuMorph(1 - t)) : home;
-                layer.Draw(canvas =>
-                {
-                    canvas.PushOpacity(frame.WindowOpacity);
-                    canvas.DrawRoundedRectangle(SceneLayer.BrushFor("Surface", window), new Pen(SceneLayer.BrushFor("Line", window), 1), RectOf(frame.Window), 8, 8);
-                    canvas.Pop();
-                    var ink = SceneLayer.ColorFor((t < .5 ? icon : landing)?.Color?.ToString() ?? "Ink", window);
-                    if (live != null)
-                    {
-                        live.Fly(canvas, RectOf(frame.Sign), icon, landing, t, size, LiveSign.Look.Of(layer.Palette, SceneLayer.ColorFor("Ink", window)), ink);
-                        return;
-                    }
-                    painter.Draw(canvas, RectOf(frame.Sign), rays, layer.Palette, ink, finest: RayPainter.Finest(rays.Length));
-                });
-            }, token);
-        }
-        finally { layer.Close(); }
-    }
-
-    private static FlightBox Box(Rect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
-    private static Rect RectOf(FlightBox box) => new(box.X, box.Y, box.Width, box.Height);
+    private static Task Fly(BusyGardenWindow window, Origin origin, Rect source, bool reverse, CancellationToken token) =>
+        Screens.OnScreen(source)
+            ? FlightPicture.Fly(new(window, window.FlightSign, window.Sign, BusyGardenWindow.Shade), source, origin.SignBox(source), origin.Icon, !reverse, token)
+            : Task.CompletedTask;
 
     private static MenuIconView? FindIcon(DependencyObject element)
     {
