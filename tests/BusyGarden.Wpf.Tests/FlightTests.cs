@@ -98,17 +98,43 @@ public class FlightTests
         async Task Rest() { for (var i = 0; i < 100 && FrameFlight.Flying(window); i++) await Task.Delay(20); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
         try
         {
-            FrameFlight.Open(window, sign, Near);
+            _ = FrameFlight.Open(window, sign, Near);
             await Rest();
             Assert.True(window.IsVisible);
-            FrameFlight.Hide(window, sign, Near);
+            _ = FrameFlight.Hide(window, sign, Near);
             await Rest();
             Assert.False(window.IsVisible);
-            FrameFlight.Open(window, sign, Near);
-            FrameFlight.Hide(window, sign, Near);
-            FrameFlight.Open(window, sign, Near);
+            _ = FrameFlight.Open(window, sign, Near);
+            _ = FrameFlight.Hide(window, sign, Near);
+            _ = FrameFlight.Open(window, sign, Near);
             await Rest();
             Assert.True(window.IsVisible);
+        }
+        finally { window.Close(); (Animations.User, BusyGarden.Motion.RayMotion.Current.System) = previous; }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProgramShowsItsWindowOnceAndWaits(bool animated) => await Ui.Run(async () =>
+    {
+        var previous = (Animations.User, BusyGarden.Motion.RayMotion.Current.System);
+        (Animations.User, BusyGarden.Motion.RayMotion.Current.System) = (animated, true);
+        var sign = new FlowerSign { Width = 34, Height = 34 };
+        var window = new Window { Left = -20000, Top = 0, Width = 400, Height = 240, ShowActivated = false, ShowInTaskbar = false, Content = sign };
+        var shown = 0;
+        try
+        {
+            await Assert.ThrowsAsync<KeyNotFoundException>(async () => await FrameFlight.Open(window, sign, () => null, "no-such-icon"));
+            await FrameFlight.Open(window, sign, () => null, show: () => { shown++; window.Show(); });
+            Assert.True(window.IsVisible);
+            Assert.Equal(1, shown);
+            await FrameFlight.Hide(window, sign, () => null);
+            Assert.False(window.IsVisible);
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await FrameFlight.Open(window, sign, () => null, show: () => throw new InvalidOperationException()));
+            await FrameFlight.Open(window, sign, () => null);
+            Assert.True(window.IsVisible);
+            Assert.Equal(1, shown);
         }
         finally { window.Close(); (Animations.User, BusyGarden.Motion.RayMotion.Current.System) = previous; }
     });
