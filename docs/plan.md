@@ -44,7 +44,7 @@
 Шаги, которые не ждут друг друга, идут одновременно у разных помощников, каждый в своей ветке.
 
 ## Что откуда
-Исходники: Стенограф `IavnFGV/handy-steno` (коммит `c9538f0`), Limits Meter `IavnFGV/limits-meter` (`main`).
+Исходники: Стенограф `IavnFGV/busy-daisy` (коммит `c9538f0`), Limits Meter `IavnFGV/limits-meter` (`main`).
 
 | Сюда | Из Стенографа |
 | --- | --- |

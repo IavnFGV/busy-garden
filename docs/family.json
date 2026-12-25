@@ -1,5 +1,5 @@
 [
-  { "name": "Ромашка", "repo": "IavnFGV/handy-steno", "task": 230, "declined": [
+  { "name": "Ромашка", "repo": "IavnFGV/busy-daisy", "task": 230, "declined": [
     { "rule": "feedback-journal", "where": "overlay/HandySteno.Client/CallSupport.cs", "why": "В журнал идут готовые фразы программы, тип и код ошибки. Текста исключения там нет, это держат CallSupportTests. Проверено 24.12.2026" } ] },
   { "name": "Ирис", "repo": "IavnFGV/pocket-iris", "task": 12, "declined": [
     { "rule": "name-font", "where": "src/LayoutFixer/Screens/MainWindow.cs", "why": "Заголовок окна рисует общее BusyGardenWindow, он обычным Onest. Проверено 24.12.2026" } ] },
