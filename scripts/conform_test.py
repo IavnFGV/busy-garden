@@ -66,6 +66,18 @@ class Conform(unittest.TestCase):
         self.assertEqual(rows['update-flower'][0], conform.LOOK)
         self.assertIn('src/App/B.cs:1', rows['look-button-stays'][1])
 
+    def test_update_page_asks_when_opened_and_names_both_versions(self):
+        code = GOOD['src/App/App.cs'] + '\nvar page = new UpdatePage();'
+        rows = self.check(files={'src/App/App.cs': code})
+        self.assertEqual(rows['update-open'][0], conform.NO)
+        self.assertEqual(rows['update-versions'][0], conform.LOOK)  # Without Git the garden of the program is not seen.
+        with mock.patch.object(conform, 'since', return_value='поставить сад v9.0.0'):
+            rows = self.check(files={'src/App/App.cs': code + ' page.Begin();'})
+            for name in ('update-open', 'update-versions'): self.assertEqual((rows[name][0], 'поставить сад v9.0.0' in rows[name][1]), (conform.NO, True))
+        with mock.patch.object(conform, 'since', return_value=''):
+            rows = self.check(files={'src/App/App.cs': code + ' page.Begin();'})
+            self.assertEqual((rows['update-open'][0], rows['update-versions'][0]), (conform.LOOK, conform.OK))
+
     def test_installer_is_not_seen_at_an_update(self):
         def said(**files): return self.check(files={name.replace('__', '/').replace('_ps1', '.ps1').replace('_cs', '.cs').replace('_iss', '.iss'): text for name, text in files.items()})['update-install']
         seen = said(installer__update_ps1="a\n$arguments = '/SILENT /SP-'")

@@ -247,6 +247,23 @@ def update_install(p):
     return LOOK, f'своя ли анимация установки, сделана ли она из цветка: {some(own)}'
 
 
+def update_open(p):
+    if p.common or not p.windows: return LOOK, 'спрашивает ли о новой версии каждый раз, когда «Обновление» открывают'
+    if not p.find(r'\bUpdatePage\b'): return NO, 'нет общей страницы UpdatePage'
+    if not p.find(r'\.Begin\(\)'): return NO, 'страница «Обновление» не спрашивает сама: UpdatePage.Begin не вызван'
+    old = since(p, 'update-open')
+    if old: return NO, f'страница показывает старый ответ и ждёт «Проверить ещё раз»; {old}'
+    return LOOK, ('выпуск сада не виден; ' if old is None else '') + 'зовут ли UpdatePage.Begin при каждом показе раздела: ' + some(p.find(r'\.Begin\(\)'))
+
+
+def update_versions(p):
+    if p.common or not p.windows: return LOOK, 'стоят ли рядом и крупно установленная и новая версии'
+    if not p.find(r'\bUpdatePage\b'): return NO, 'нет общей страницы UpdatePage'
+    old = since(p, 'update-versions')
+    if old: return NO, f'установленная и новая версии не стоят рядом крупно; {old}'
+    return (LOOK, 'выпуск сада не виден') if old is None else (OK, 'общая страница')
+
+
 def update_daily(p):
     place = p.find(r'\bUpdateSchedule\b')
     if place: return need(p.find(r'\.Start\(\)') and place, 'UpdateSchedule есть, но Start не вызван')
@@ -324,7 +341,7 @@ CHECKS = {
     'words-service': words_service, 'words-languages': words_languages, 'motion-spec': motion_spec,
     'motion-times': lambda p: free(p.find(r'new (?:Double|Color|Thickness)Animation\b|Duration="0:'), 'своё движение, проверить время', LOOK),
     'tray-open': tray_open, 'tray-flight': tray_flight,
-    'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-flower': update_flower, 'update-install': update_install, 'update-daily': update_daily,
+    'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-open': update_open, 'update-versions': update_versions, 'update-flower': update_flower, 'update-install': update_install, 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
     'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
     'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key, 'feedback-crash': feedback_crash, 'feedback-hung': feedback_hung, 'calm-cost': calm_cost,

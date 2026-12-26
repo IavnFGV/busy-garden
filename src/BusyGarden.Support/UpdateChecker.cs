@@ -29,9 +29,13 @@ public sealed class UpdateChecker(AppInfo app, HttpMessageHandler? handler = nul
         State = UpdateState.Available;
     }
 
-    public async Task CheckAsync()
+    private Task? running;
+
+    /// <summary>Who asks during a check waits for its answer: the page must not stay at «Проверяем…».</summary>
+    public Task CheckAsync() => running is { IsCompleted: false } ? running : running = LookAsync();
+
+    private async Task LookAsync()
     {
-        if (State == UpdateState.Checking) return;
         State = UpdateState.Checking;
         Newest = null;
         try

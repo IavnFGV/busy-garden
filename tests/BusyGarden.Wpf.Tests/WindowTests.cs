@@ -131,6 +131,66 @@ public class WindowTests
         Assert.Equal(Visibility.Collapsed, page.DownloadButton.Visibility);
     });
 
+    // Rule update-open.
+    [Fact]
+    public async Task OpenedPageAsksByItselfOnceForEveryOpening() => await Ui.Run(async () =>
+    {
+        var answer = new Changing("[]");
+        var checker = new UpdateChecker(App, answer);
+        await checker.CheckAsync(); // The daily check: its answer may be a day old.
+        var page = new UpdatePage();
+        page.Connect(new UpdateSource(App, checker));
+        var window = Ui.Hidden(new BusyGardenWindow { Width = 900, Height = 640, Content = page });
+        page.Begin();
+        await Ui.Settle();
+        Assert.Equal(2, answer.Asked);
+        page.Visibility = Visibility.Collapsed; // Another section and back.
+        page.Visibility = Visibility.Visible;
+        page.Begin();
+        await Ui.Settle();
+        Assert.Equal(2, answer.Asked);
+        answer.Body = Newer;
+        window.Hide();
+        window.Show(); // The program keeps its window and opens it on the same page.
+        await Ui.Settle();
+        Assert.Equal((3, "1.1.0, сборка 6"), (answer.Asked, page.NewText.Text));
+        window.Hide();
+        window.Show();
+        page.Begin();
+        await Ui.Settle();
+        Assert.Equal(3, answer.Asked); // Already found.
+        window.Close();
+    });
+
+    // Rule update-versions.
+    [Fact]
+    public async Task BothVersionsAreAlwaysNamed() => await Ui.Run(async () =>
+    {
+        foreach (var (body, next) in new[] { (Newer, "1.1.0, сборка 6"), (Newer.Replace(Next.Tag[1..], App.Version.Tag[1..]), "новее нет"), ("[]", "пока нет"), (null, "пока неизвестно") })
+        {
+            var page = new UpdatePage();
+            page.Connect(new UpdateSource(App, new UpdateChecker(App, new Answer(body))));
+            Assert.Equal(("1.0.0, сборка 5", "пока неизвестно"), (page.InstalledText.Text, page.NewText.Text));
+            await page.CheckAsync();
+            Assert.Equal(("1.0.0, сборка 5", next), (page.InstalledText.Text, page.NewText.Text));
+        }
+        var ready = await Offered();
+        ready.Preview(new DownloadProgress(118, 184));
+        Assert.Equal("1.1.0, сборка 6", ready.NewText.Text);
+    });
+
+    private sealed class Changing(string body) : HttpMessageHandler
+    {
+        internal string Body = body;
+        internal int Asked;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            Asked++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Body) });
+        }
+    }
+
     // Rule look-button-stays: a second click must not get into another button.
     [Fact]
     public async Task PressedButtonStaysInItsPlace() => await Ui.Run(async () =>
