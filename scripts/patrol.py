@@ -55,13 +55,13 @@ def task(folder, rows, before, declined=(), only=None, new=()):
 
 В прошлый раз ты нашёл:
 {known}
-Осталось – повтори с тем же rule. Исправлено – не пиши.
+Ответь про каждую: осталась – повтори с тем же rule, исправлена – verdict "fixed" и место, где это видно. Промолчал – считается, что осталась.
 
 Человек проверил и отклонил. Не повторяй, пока причина верна:
 {no}
 
-В конце ответа дай один блок ```json со списком, пустой список тоже годится. verdict: broken – нарушение, unsure – не уверен, script-wrong – скрипт ошибся. whose: чей код виноват, программы или общий код сада.
-[{{"rule": "имя правила", "verdict": "broken, unsure или script-wrong", "whose": "program или garden", "where": "путь/файл:строка", "why": "одно-два простых предложения по-русски: что сейчас и что нужно"}}]'''
+В конце ответа дай один блок ```json со списком, пустой список тоже годится. verdict: broken – нарушение, fixed – было и исправлено, unsure – не уверен, script-wrong – скрипт ошибся. whose: чей код виноват, программы или общий код сада.
+[{{"rule": "имя правила", "verdict": "broken, fixed, unsure или script-wrong", "whose": "program или garden", "where": "путь/файл:строка", "why": "одно-два простых предложения по-русски: что сейчас и что нужно"}}]'''
 
 
 def judged(answer, folder):
@@ -72,7 +72,7 @@ def judged(answer, folder):
     for one in json.loads(blocks[-1]):
         rule, verdict, where, why = (str(one.get(key, '')).strip() for key in ('rule', 'verdict', 'where', 'why'))
         place = re.fullmatch(r'([^:]+?)(?::(\d+)(?:-\d+)?)?', where.replace('\\', '/'))
-        if verdict not in ('broken', 'unsure', 'script-wrong') or rule not in names or not why or not place: continue
+        if verdict not in ('broken', 'fixed', 'unsure', 'script-wrong') or rule not in names or not why or not place: continue
         file = (pathlib.Path(folder) / place[1]).resolve()
         if not file.is_relative_to(pathlib.Path(folder).resolve()) or not file.is_file(): continue
         if place[2] and int(place[2]) > len(file.read_text('utf-8', errors='replace').splitlines()): continue
@@ -84,6 +84,12 @@ def read(folder, rows, before, declined=(), only=None, new=()):
     answer = run('copilot', '-p', task(folder, rows, before, declined, only, new), '--no-ask-user', '--disable-builtin-mcps', '--no-custom-instructions', '--no-auto-update',
                  '--available-tools=view,grep,glob', f'--add-dir={conform.GARDEN}', f'--max-ai-credits={CREDITS}', cwd=folder, timeout=900)
     return [one for one in judged(answer, folder) if not one['where'].startswith(DIFF)]
+
+
+def merged(old, said):
+    """Silence mends nothing: what was found stays until the reader says otherwise about the same rule."""
+    told = {one['rule'] for one in said}
+    return [one for one in old if one['verdict'] == 'broken' and one['rule'] not in told] + [one for one in said if one['verdict'] != 'fixed']
 
 
 def mark(row):
@@ -98,13 +104,16 @@ def reading(folder, commit, rows, before, reader, declined):
     new = sorted(name for name in marks if was is None or was.get(name) != marks[name])
     if was is not None and before.get('commit') == commit:
         kept = [one for one in found if one['rule'] in marks and one['rule'] not in new]
-        if new: kept += [one for one in reader(folder, rows, [one for one in found if one['rule'] in new], declined, only=new) if one['rule'] in new]
+        if new:
+            old = [one for one in found if one['rule'] in new]
+            kept += merged(old, [one for one in reader(folder, rows, old, declined, only=new) if one['rule'] in new])
         return {'commit': commit, 'marks': marks, 'found': kept}
     diff = ''
     if was is not None and conform.git(folder, 'cat-file', '-t', before['commit']) == 'commit': diff = conform.git(folder, 'diff', before['commit'], commit)
     file = pathlib.Path(folder, DIFF)
     if 0 < len(diff) < 200_000: file.write_text(diff, 'utf-8')  # A bigger one is as good as reading everything anew.
-    try: return {'commit': commit, 'marks': marks, 'found': [one for one in reader(folder, rows, [one for one in found if one['rule'] in marks], declined, new=new if diff else ()) if one['rule'] in marks]}
+    old = [one for one in found if one['rule'] in marks]
+    try: return {'commit': commit, 'marks': marks, 'found': merged(old, [one for one in reader(folder, rows, old, declined, new=new if diff else ()) if one['rule'] in marks])}
     finally: file.unlink(missing_ok=True)
 
 
