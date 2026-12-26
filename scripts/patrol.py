@@ -3,7 +3,8 @@ python -X utf8 scripts/patrol.py                 only prints, without Copilot
 python -X utf8 scripts/patrol.py --look <file>   looks, with Copilot when it is installed, and keeps what is seen in the file
 python -X utf8 scripts/patrol.py --note <number> shows a new reply in the reports at once, looks at nothing. Needs gh
 python -X utf8 scripts/patrol.py --tell <file>   writes the page of answers, ticks what is mended in the tickets of the rounds and opens one ticket for what is new. Needs gh
-Programs are only read. Looking and telling are apart: who reads the code cannot write to GitHub.
+python -X utf8 scripts/patrol.py --lay <file>    makes tickets in the programs of what is new in the reports. Needs gh with a key that may only write tickets
+Programs are only read. Looking and telling are apart: who reads the code cannot write to GitHub, and who writes tickets reads no code.
 Exit code: 0 - all were looked at, 2 - some were not."""
 import datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
@@ -199,7 +200,9 @@ def followed(rows, said, state_of):
                 if main not in known:
                     try: known[main] = state_of(main)
                     except Exception: known[main] = True; unknown.add(main)
-                state, status[name] = conform.WORK, f'в работе, {main}' if known[main] else f'{main} закрыт, а итога здесь нет'
+                if known[main]: state, status[name] = conform.WORK, f'в работе, {main}'
+                else: word = DONE  # The ticket is closed and nobody has said so here: the check finds out by itself.
+            if word == conform.WORK: pass
             elif word != DONE: state, note = word, reply['why']
             elif state == conform.NO: status[name] = f'сделано, {main}, но проверка не согласна'
             elif 'код' in whole[name] or name in conform.CHECKS:
@@ -405,15 +408,80 @@ def tell(seen):
     return (f'новое: {made}' if count else 'ничего нового') + (f'; закрыто: {", ".join(closed)}' if closed else '')
 
 
+# One problem is one ticket in the program, and one work is one problem: name, what the rules begin with, title, words.
+WORKS = [
+    ('garden-version look-button-stays update- feedback-crash feedback-hung', 'Взять из Делового сада новое', f'В свежем выпуске сада это уже есть, как подключить – [support.md]({BLOB}docs/support.md). Анимации программа рисует свои, из своего цветка, макет утверждает автор.'),
+    ('journal-', 'Журнал: по отчёту можно повторить сбой', f'Что писать и как проверить – [journal.md]({BLOB}style/journal.md). Программа делает журнал своим кодом, общего не ждать.'),
+    ('calm-', 'Замерить, сколько программа тратит: память, диск, сеть', f'Как мерить и форма таблицы – [cost.md]({BLOB}docs/cost.md). Нашлось чтение по кругу – отдельная задача здесь же.'),
+    ('', 'Требования сада: исправить мелочи и ответить на остальное', 'На каждый вопрос – ответ с местом в коде, снимком или числом. Не выполнено – исправить.'),
+]
+GARDEN_REPO = 'IavnFGV/busy-garden'
+
+
+def fresh(reports, seen):
+    """What nobody has answered yet: {program: {rule: (words, is it broken, number of the report)}}. Only what Copilot has looked at too, and does not call a mistake of the script."""
+    found = {}
+    for number, body in sorted(reports):
+        for box, words, key in LINE.findall(body):
+            repo, rule, kind = key.split()
+            got = seen.get(repo) or {}
+            if box != ' ' or STATUS in words or not got.get('read') or 'unread' in got or 'failed' in got: continue
+            if any(one['rule'] == rule and one['verdict'] == 'script-wrong' for one in got['read'].get('found', [])): continue
+            if kind == 'no' or rule not in found.get(repo, {}): found.setdefault(repo, {})[rule] = (words.split(' <!-- item ')[0], kind == 'no', number)
+    return found
+
+
+def works(rules):
+    """The rules by what is one work, each once."""
+    left, parts = dict(rules), []
+    for starts, title, about in WORKS:
+        part = {rule: left.pop(rule) for rule in list(left) if rule.startswith(tuple(starts.split()) or '')}
+        if part: parts.append((title, about, part))
+    return parts
+
+
+def errand(repo, main, about, part):
+    """The text of a ticket for a program, or of a comment to the one that is already there."""
+    demand = {name: words for name, words, *_ in conform.rules()}
+    broken = [f'- [ ] {words}' for words, bad, _ in part.values() if bad]
+    ask = [f'- [ ] `{rule}`: ' + re.sub(r'\[([^\]]+)\]\((?!http)[^)]*\)', r'\1', demand.get(rule, '')) for rule, (_, bad, _) in part.items() if not bad]
+    reports = sorted({number for *_, number in part.values()})
+    return '\n'.join([about, '', *(['## Исправить', *broken, ''] if broken else []), *(['## Проверить и ответить', *ask, ''] if ask else []), '## Перед закрытием',
+        f'Пришло из отчётов Делового сада: {", ".join(f"{GARDEN_REPO}#{number}" for number in reports)}. Когда всё решено, а правки в главной ветке, написать комментарий в {GARDEN_REPO}#{reports[-1]}:', '',
+        f'    /ответ {repo} {", ".join(part)}: сделано {main}. <где видно>', '',
+        f'Находка неверна – ответить так же и показать место: проверка посмотрит ещё раз. Делать не будем – спросить автора и ответить «исключение» с днём и причиной. Форма – [requirements.md]({BLOB}docs/requirements.md#отчёт).', '',
+        'Эту задачу завёл прогон, `scripts/patrol.py`. Текст написан по коду, но проверяющий может ошибаться: сначала посмотреть самому.'])
+
+
+def lay(seen):
+    """Tickets and comments, nothing else: the key of this step cannot do more."""
+    reports = [(one['number'], one['body']) for one in json.loads(run('gh', 'issue', 'list', '--repo', GARDEN_REPO, '--label', ROUND, '--state', 'open', '--json', 'number,body', '--limit', '200'))]
+    told, family = [], {one['repo'] for one in FAMILY}
+    for repo, rules in fresh(reports, seen).items():
+        if repo not in family: continue
+        common = {rule: one for rule, one in rules.items() if 'Чинить в саду.' in one[0]}
+        parts = [(repo, *one) for one in works({rule: one for rule, one in rules.items() if rule not in common})]
+        if common: parts.append((GARDEN_REPO, f'Общий код: нашлось в {repo.split("/")[1]}', 'Виноват общий код, чинить один раз здесь.', common))
+        for place, title, about, part in parts:
+            there = [one['number'] for one in json.loads(run('gh', 'issue', 'list', '--repo', place, '--state', 'open', '--json', 'number,title', '--limit', '200')) if one['title'] == title]
+            number = there[0] if there else int(run('gh', 'issue', 'create', '--repo', place, '--title', title, '--body', 'Текст сейчас появится.').strip().split('/')[-1])
+            text = errand(repo, f'{place}#{number}', about, part)
+            run('gh', 'issue', *(('comment', str(number)) if there else ('edit', str(number))), '--repo', place, '--body-file', '-', text='Прогон нашёл ещё.\n\n' + text if there else text)
+            last = str(max(number for *_, number in part.values()))
+            run('gh', 'issue', 'comment', last, '--repo', GARDEN_REPO, '--body', f'/ответ {repo} {", ".join(part)}: в работе {place}#{number}')
+            told.append(f'{place}#{number}')
+    return 'задачи: ' + ', '.join(told) if told else 'раскладывать нечего'
+
+
 def main():
     conform.agree()
     mode, file = sys.argv[1:] if len(sys.argv) == 3 else (None, None)
     if mode == '--note':
         print('look' if note(file, os.environ['REPLY']) else 'noted')
         return 0
-    if mode == '--tell':
+    if mode in ('--tell', '--lay'):
         seen = json.loads(pathlib.Path(file).read_text('utf-8'))
-        print(tell(seen))
+        print((tell if mode == '--tell' else lay)(seen))
     else:
         before = issue() if mode == '--look' and os.environ.get('GH_REPO') else None
         seen = around(remembered(before['body']) if before else {}, read if mode == '--look' and os.environ.get('COPILOT') == 'yes' and shutil.which('copilot') else None)
