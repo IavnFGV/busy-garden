@@ -27,6 +27,7 @@
 | `settings-same` | да | `SettingsWindow.cs:205` | – |
 | `settings-broken` | да | `AppSettings.cs:40`, пороги – `MonitorConfig.Load` | – |
 | `calm-processor` | да | 0,3 % одного ядра за минуту, проверка установщика в DirStat#5 | – |
+| `calm-memory` | да | 51,3 → 52,3 МБ за десять минут, WORKLOG.md. Правка войдёт в сборку после 0001 | – |
 | `calm-still` | да | Кадры только при чтении диска, это проверяет `AppTests`. Раз в пять секунд программа спрашивает свободное место | – |
 | `net-told` | да | `about.network` в «О программе» и README | – |
 | `net-only` | да | Своих обращений нет, только общие обновление и отзывы | – |
