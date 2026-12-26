@@ -147,14 +147,11 @@ public class WindowTests
             await Ui.Settle();
             var before = Picture(page.LiveFlower);
             page.Preview(new DownloadProgress(20, 100));
-            await Ui.Settle();
-            var some = Picture(page.LiveFlower);
+            var some = await Other(page.LiveFlower, before, $"{flower.Id}: the flower does not change");
             page.Preview(new DownloadProgress(80, 100));
-            await Ui.Settle();
+            await Other(page.LiveFlower, some, $"{flower.Id}: the share is not seen");
             Assert.True(page.LiveFlower.IsVisible, flower.Id);
             Assert.Empty(Inside<ProgressBar>(page));
-            Assert.False(before.SequenceEqual(some), $"{flower.Id}: the flower does not change");
-            Assert.False(some.SequenceEqual(Picture(page.LiveFlower)), $"{flower.Id}: the share is not seen");
             page.ProgressView = new Border(); // Two pictures of one download would be too many.
             Assert.False(page.LiveFlower.IsVisible);
             window.Close();
@@ -166,6 +163,18 @@ public class WindowTests
            "assets": [{ "name": "Sample-{{Next.Tag[1..]}}-win-x64-setup.exe", "state": "uploaded" }] }]
         """;
     private static readonly BuildVersion Next = new(1, 1, 0, 6);
+
+    // Another test may have switched the animation on meanwhile: then the first frame is still the old picture.
+    private static async Task<byte[]> Other(FrameworkElement of, byte[] than, string why)
+    {
+        for (var i = 0; i < 40; i++)
+        {
+            await Ui.Settle();
+            if (Picture(of) is var now && !now.SequenceEqual(than)) return now;
+            await Task.Delay(50);
+        }
+        throw new Xunit.Sdk.XunitException(why);
+    }
 
     private static byte[] Picture(FrameworkElement of)
     {
