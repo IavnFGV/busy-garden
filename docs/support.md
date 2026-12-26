@@ -54,6 +54,28 @@ if (rescue)
 
 Новое в этих файлах повторить в `src/AppSupport` Limits Meter: у него своя копия опоры.
 
+## Если программа зависла
+Запущена одна копия, вторая просит её показаться и выходит. Первая зависла – для человека программа просто не запускается, и он не знает почему.
+
+- Вторая копия просит первую показаться и **ждёт ответа** до 15 секунд: первая могла ещё не открыться. Отвечает та же нить, что рисует окна, иначе зависшее окно ответит «всё хорошо».
+- Ответа нет – строка `start` с ошибкой `NotResponding` в журнале и `RescueWindow` с `hung: true`: сказано, что копия не отвечает и как её закрыть, есть обновление и письмо разработчику.
+- Старая сборка отвечать не умеет. Нет события с ответом – считать, что показалась, и молча выйти.
+
+```csharp
+using var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Alpha.Show", out var first);
+if (!first)
+{
+    if (!EventWaitHandle.TryOpenExisting(@"Local\Alpha.Shown", out var answer)) { show.Set(); return 0; } // An older build does not answer.
+    answer.Reset();
+    show.Set();
+    if (answer.WaitOne(TimeSpan.FromSeconds(15))) return 0;
+    journal.Add(new JournalEvent(Guid.NewGuid().ToString(), "failed", "start", new EventError("NotResponding", null, null)));
+    return Rescue(hung: true); // new RescueWindow(…, hung: true)
+}
+using var shown = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Alpha.Shown");
+ThreadPool.RegisterWaitForSingleObject(show, (_, _) => app.Dispatcher.BeginInvoke(() => { app.ShowMain(); shown.Set(); }), null, -1, executeOnlyOnce: false);
+```
+
 ## Пока ставится обновление
 Программа закрыта, её файлы заменяются, и нарисовать она ничего не может. Поэтому всё рисуется заранее, а показывает отдельный процесс: PowerShell, который есть в каждой Windows. Из папки программы он ничего не открывает.
 

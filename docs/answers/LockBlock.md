@@ -9,7 +9,6 @@
 | `look-window` | да | `MainWindow.cs:13` | – |
 | `look-screens` | да | Все разделы, обе темы, оба языка, три ширины: LockBlock#5 | – |
 | `words-languages` | да | По-русски в коде только название языка, `MainWindow.cs:190` | – |
-| `motion-off` | да | `App.cs:41` | – |
 | `icons-common` | да | `MainWindow.cs:113` | – |
 | `tray-menu` | да | `App.cs:164` | – |
 | `tray-close` | да | `HideOnClose`, `MainWindow.cs:33`; второй запуск зовёт первый, `Program.cs:13` | – |

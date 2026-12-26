@@ -7,19 +7,23 @@ using BusyGarden.Wpf.Pages;
 namespace BusyGarden.Wpf;
 
 /// <summary>
-/// After a failure: says so and gives the two ways out, a new version and a message to the developer.
-/// It is opened by another process of the same program, started with Crash.Argument, before anything of the program itself is loaded.
+/// After a failure, or when the copy that already runs does not answer: says so and gives the two ways out, a new version and a message to the developer.
+/// It is opened by another process of the same program, started with Crash.Argument or by the user again, before anything of the program itself is loaded.
 /// </summary>
 public sealed class RescueWindow : BusyGardenWindow
 {
     internal readonly UpdatePage Update = new();
     internal readonly FeedbackPage Letter = new();
     internal readonly RadioButton ToUpdate = new() { IsChecked = true }, ToLetter = new();
+    private readonly bool hung;
+    internal TextBlock Heading => title;
     private readonly TextBlock title = Text("PageText"), about = Text("BodyText");
 
     /// <param name="journal">The same sentence as for FeedbackPage.Connect.</param>
-    public RescueWindow(string name, UpdateSource source, Feedback feedback, string journal)
+    /// <param name="hung">Nothing has failed here: the first copy runs and does not answer.</param>
+    public RescueWindow(string name, UpdateSource source, Feedback feedback, string journal, bool hung = false)
     {
+        this.hung = hung;
         (Title, Width, Height, MinWidth, MinHeight) = (name, 632, 632, 512, 572);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Sign = new FlowerSign();
@@ -50,7 +54,7 @@ public sealed class RescueWindow : BusyGardenWindow
 
     private void Draw()
     {
-        (title.Text, about.Text) = (Speech.Text("garden.rescue.title"), Speech.Text("garden.rescue.about"));
+        (title.Text, about.Text) = (Speech.Text(hung ? "garden.rescue.hung" : "garden.rescue.title"), Speech.Text(hung ? "garden.rescue.hung-about" : "garden.rescue.about"));
         (ToUpdate.Content, ToLetter.Content) = (Speech.Text("garden.rescue.update"), Speech.Text("garden.sections.feedback"));
     }
 

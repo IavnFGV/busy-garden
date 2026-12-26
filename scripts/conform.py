@@ -268,6 +268,28 @@ def feedback_crash(p):
     return need(not p.windows and ['окон нет'] or p.find(r'\bRescueWindow\b'), 'после падения человеку ничего не показано: нет RescueWindow')
 
 
+def feedback_hung(p):
+    if not p.code: return LOOK, 'не .NET: что видно, если первая копия зависла'
+    single = p.find(r'\bnew EventWaitHandle\([^;\n]*\bout\b|\bSingleInstance\b')
+    if p.find(r'\bhung: '): return LOOK, 'отвечает ли первая копия из нити окон: ' + some(single)
+    if not single: return LOOK, 'что делает вторая копия, не видно'
+    old = '' if p.common else since(p, 'feedback-hung')
+    return NO, 'вторая копия не ждёт ответа первой: ' + some(single, 2) + (f'; окно для этого: {old}' if old else '')
+
+
+def look_no_flash(p):
+    pages = p.find(r'\bnew WebView2\b|<(?:\w+:)?WebView2\b')
+    if pages and not p.find(r'\bDefaultBackgroundColor\b'): return NO, 'страница белая до загрузки, нужен DefaultBackgroundColor: ' + some(pages)
+    return LOOK, 'показано ли окно уже нарисованным'
+
+
+def calm_cost(p):
+    table = p.read('docs/cost.md')
+    if not table: return NO, 'не измерено: нет docs/cost.md'
+    gone = [word for word in ('Покой', 'Обычная работа') if not re.search(rf'^\| *{word} *\|(?:[^|]*\|){{2}}[^|]*\d', table, re.M)]
+    return (NO, 'в docs/cost.md нет замера: ' + ', '.join(gone)) if gone else (LOOK, 'docs/cost.md: понятны ли пределы и причины, не старше ли замер самой программы')
+
+
 def settings_same(p):
     words = ['Тема и цвета', 'Язык', 'Как в Windows', 'Анимация', 'Вернуть как было'] + (['Запускать вместе с Windows'] if p.tray else [])
     gone = [w for w in words if not p.says(w)]
@@ -298,14 +320,14 @@ def release_licences(p):
 CHECKS = {
     'garden-version': garden_version, 'garden-no-copy': garden_no_copy, 'garden-dotnet': garden_dotnet, 'garden-theme': garden_theme,
     'name-approved': name_approved, 'readme-why': readme_why, 'readme-languages': readme_languages,
-    'look-names': look_names, 'look-button-stays': look_button_stays, 'look-no-emoji': lambda p: free(p.find(EMOJI.pattern), 'эмодзи'),
+    'look-names': look_names, 'look-button-stays': look_button_stays, 'look-no-flash': look_no_flash, 'look-no-emoji': lambda p: free(p.find(EMOJI.pattern), 'эмодзи'),
     'words-service': words_service, 'words-languages': words_languages, 'motion-spec': motion_spec,
     'motion-times': lambda p: free(p.find(r'new (?:Double|Color|Thickness)Animation\b|Duration="0:'), 'своё движение, проверить время', LOOK),
     'tray-open': tray_open, 'tray-flight': tray_flight,
     'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-flower': update_flower, 'update-install': update_install, 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
     'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
-    'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key, 'feedback-crash': feedback_crash,
+    'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key, 'feedback-crash': feedback_crash, 'feedback-hung': feedback_hung, 'calm-cost': calm_cost,
     'settings-same': settings_same,
     'settings-kept': lambda p: need(p.find('LocalApplicationData|LOCALAPPDATA'), 'не видно папки в %LOCALAPPDATA%'),
     'settings-reset': lambda p: need(p.says('Вернуть как было') and ['есть'], 'нет «Вернуть как было»'),

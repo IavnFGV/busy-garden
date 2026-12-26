@@ -24,6 +24,7 @@ python scripts/plan.py           обновить таблицу и карту �
 python scripts/petal.py          собрать заново шрифт названий, нужен scripts/petal-requirements.txt
 python scripts/conform.py <папка программы>   проверить программу по style/rules.md, ничего в ней не меняет
 python -X utf8 scripts/patrol.py   проверить сразу все программы из docs/family.json, ничего в них не меняет
+python -X utf8 scripts/measure.py <имя процесса>   сколько запущенная программа тратит, docs/cost.md, ничего в ней не меняет
 python scripts/data.py           обновить data/data.js после правки data/, формат в docs/data.md
 ```
 
