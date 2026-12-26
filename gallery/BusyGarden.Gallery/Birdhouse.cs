@@ -181,12 +181,28 @@ internal static class Birdhouse
     private static double Mix(double a, double b, double t) => a + (b - a) * t;
 }
 
-/// <summary>The birdhouse in a window. Under the mouse the bird looks out, the ladybird walks and the bee flies.</summary>
+/// <summary>The birdhouse in a window. Under the mouse the bird looks out, the ladybird walks and the bee flies. During a download everybody is busy too: the house is pale and gets its colors from the ground up.</summary>
 internal sealed class BirdhouseSign : RayView
 {
     private const double OpenSeconds = .65;
-    private double progress, seconds, last;
+    private const double Pale = .25;
+    private double progress, seconds, last, load, shown;
     private bool hovered;
+    private double? share;
+
+    /// <summary>How much of a file is here, from 0 to 1. Null: nothing is being downloaded.</summary>
+    internal double? Share
+    {
+        get => share;
+        set
+        {
+            if (!Moving(Now)) last = Now;
+            if (share == null && value != null && load == 0) shown = value.Value;
+            share = value;
+            Refresh();
+        }
+    }
+    private bool Busy => hovered || share != null;
 
     public BirdhouseSign()
     {
@@ -203,19 +219,26 @@ internal sealed class BirdhouseSign : RayView
 
     protected override void OnConnected() => last = Now;
     protected override void OnDisconnected() => hovered = false;
-    protected override void Reset() => progress = seconds = 0;
+    protected override void Reset() => progress = seconds = load = 0;
 
     protected override void UpdateFrame(double now)
     {
         // Without animation only the picture at rest is shown.
-        if (!Animations.Allowed) { Reset(); return; }
+        if (!Animations.Allowed)
+        {
+            Reset();
+            (load, shown) = share is { } there ? (1, there) : (0, 0);
+            return;
+        }
         var passed = Clamp(now - last, 0, .05); // A late frame must not make the guests jump.
         last = now;
-        progress = Clamp(progress + (hovered ? passed : -passed) / OpenSeconds, 0, 1);
+        progress = Clamp(progress + (Busy ? passed : -passed) / OpenSeconds, 0, 1);
+        load = Clamp(load + (share != null ? passed : -passed) / OpenSeconds, 0, 1);
+        if (share is { } goal) shown += (goal - shown) * (1 - Exp(-9 * passed));
         seconds = progress > 0 ? seconds + passed : 0;
     }
 
-    protected override bool Moving(double now) => Animations.Allowed && (hovered || progress > 0);
+    protected override bool Moving(double now) => Animations.Allowed && (Busy || progress > 0);
 
     protected override void OnRender(DrawingContext canvas)
     {
@@ -223,7 +246,15 @@ internal sealed class BirdhouseSign : RayView
         var box = new Rect(RenderSize);
         canvas.DrawRectangle(Brushes.Transparent, null, box);
         if (Theme.Current is not { } theme) return;
-        Birdhouse.Draw(canvas, box, Min(box.Width, box.Height), SceneLayer.PaletteOf(this), theme.Dark, theme.Contrast,
+        if (load > 0) canvas.PushOpacity(1 - (1 - Pale) * load);
+        House();
+        if (load <= 0) return;
+        canvas.Pop();
+        canvas.PushClip(new RectangleGeometry(new Rect(0, box.Height * (1 - shown), box.Width, box.Height * shown)));
+        House();
+        canvas.Pop();
+
+        void House() => Birdhouse.Draw(canvas, box, Min(box.Width, box.Height), SceneLayer.PaletteOf(this), theme.Dark, theme.Contrast,
             progress * progress * (3 - 2 * progress), seconds);
     }
 }

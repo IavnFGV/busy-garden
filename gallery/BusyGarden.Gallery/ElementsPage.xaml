@@ -47,10 +47,6 @@
             <ProgressBar Maximum="100" Value="64" AutomationProperties.Name="{w:Text progress.title}"/>
             <TextBlock Text="{w:Text progress.sample}" Style="{DynamicResource NoteText}" Typography.NumeralAlignment="Tabular" Margin="0,6,0,0"/>
 
-            <TextBlock Text="{w:Text install.title}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
-            <TextBlock Text="{w:Text install.about}" Style="{DynamicResource NoteText}" TextWrapping="Wrap"/>
-            <Button x:Name="InstallButton" Content="{w:Text install.show}" Click="ShowInstall" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-
             <TextBlock Text="{w:Text texts.title}" Style="{DynamicResource SectionText}" Margin="0,14,0,6"/>
             <TextBlock Text="{w:Text texts.usual}" Style="{DynamicResource BodyText}"/>
             <TextBlock Text="{w:Text texts.note}" Style="{DynamicResource NoteText}"/>

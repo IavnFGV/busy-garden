@@ -147,6 +147,32 @@ public class WindowTests
         window.Close();
     });
 
+    [Fact]
+    public async Task RehearsalGoesTheWholeWayAndBack() => await Ui.Run(async () =>
+    {
+        var (page, played, picture) = (await Offered(), 0, new Border());
+        page.Rehearsal = () => { played++; return Task.CompletedTask; };
+        page.ProgressView = picture;
+        page.Preview();
+        Assert.Equal((picture, Visibility.Collapsed), (page.ProgressPlace.Content, page.LiveFlower.Visibility)); // Not the flower of another program.
+        void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        async Task Until(string words)
+        {
+            for (var i = 0; i < 200 && !(page.DownloadButton.IsEnabled && (string)page.DownloadButton.Content == words); i++) await Task.Delay(100);
+            Assert.Equal((true, words), (page.DownloadButton.IsEnabled, (string)page.DownloadButton.Content));
+        }
+        Press(page.DownloadButton);
+        await Task.Delay(300);
+        Press(page.CancelButton);
+        await Until("Продолжить");
+        Press(page.DownloadButton);
+        await Until("Перезапустить");
+        Assert.Equal(0, played);
+        Press(page.DownloadButton);
+        await Until("Обновить");
+        Assert.Equal(1, played);
+    });
+
     // Rule update-flower: for every flower, those to come too.
     [Fact]
     public async Task EveryFlowerShowsTheDownloadItself() => await Ui.Run(async () =>

@@ -71,7 +71,7 @@ public partial class UpdatePage : UserControl
 
     private void ShowFlower()
     {
-        var own = ProgressView != null && Amounts.Visibility == Visibility.Visible;
+        var own = ProgressView != null && (Rehearsal != null || Amounts.Visibility == Visibility.Visible);
         Show(LiveFlower, !own);
         Show(ProgressPlace, own);
         LiveFlower.Width = LiveFlower.Height = Lantern.Of(LiveFlower.Flower) != null ? 120 : 96; // The lantern leaves place for its fallen berry.
@@ -254,7 +254,8 @@ public partial class UpdatePage : UserControl
 
     private async void Update(object sender, RoutedEventArgs e)
     {
-        if (!CanInstall) Manual(sender, e);
+        if (Rehearsal != null) await RehearseAsync();
+        else if (!CanInstall) Manual(sender, e);
         else if (verified != null) await RestartAsync();
         else await DownloadAsync();
     }
@@ -304,6 +305,45 @@ public partial class UpdatePage : UserControl
     {
         installable = true;
         Draw();
+    }
+
+    /// <summary>For the gallery: the buttons go through a whole update, but nothing is downloaded and nothing installed. This plays the installation.
+    /// The gallery has no flower, so its ProgressView is there all the time.</summary>
+    internal Func<Task>? Rehearsal { get; set; }
+
+    private async Task RehearseAsync()
+    {
+        if (transfer != null || installing) return;
+        if (previewed)
+        {
+            Preview(pressed: true);
+            await Rehearsal!();
+            (previewed, installing, selected, progress) = (false, false, null, default);
+            flower.Restarted(Now);
+            flower.Check(Now);
+            Answer();
+            Draw();
+            return;
+        }
+        const int steps = 60, size = 184_000_000;
+        (selected, problem) = (source!.Checker.Newest!.Version, null);
+        using var cancel = transfer = new CancellationTokenSource();
+        flower.Download(Now);
+        try
+        {
+            for (var step = (int)(progress.Done * steps / size); step <= steps; step++)
+            {
+                progress = new(size / steps * step, size);
+                Report(DownloadState.Running);
+                await Task.Delay(100, cancel.Token);
+            }
+            if (!stopped) Preview(pressed: false);
+        }
+        catch (OperationCanceledException)
+        {
+            (transfer, problem) = (null, Speech.Text("garden.update.paused"));
+            if (!stopped) Report(DownloadState.Paused);
+        }
     }
 
     /// <summary>A picture of the download, without a download.</summary>
