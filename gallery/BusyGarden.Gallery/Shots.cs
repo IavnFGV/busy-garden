@@ -137,7 +137,7 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
     /// <summary>The window of an installation: moments of a movie, then a program that has none.</summary>
     private async Task Install(string name)
     {
-        const int moments = 4, pixels = 288;
+        const int moments = 10, pixels = 288;
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (movie, frames) in new[] { (ElementsPage.Movie(), moments), (null, 1) })
         {

@@ -33,7 +33,57 @@ internal static class Birdhouse
         var brushes = Brushes(gradient, dark, contrast);
         canvas.PushTransform(new TranslateTransform(box.X + (box.Width - 100 * scale) / 2, box.Y + (box.Height - 100 * scale) / 2));
         canvas.PushTransform(new ScaleTransform(scale, scale));
-        foreach (var line in size < Full ? Small(size) : Whole(open, seconds))
+        Lines(canvas, size < Full ? Small(size) : Whole(open, seconds), brushes);
+        canvas.Pop();
+        canvas.Pop();
+    }
+
+    /// <summary>An update is being installed: the house is put together from its boards, then everybody moves in. At the end all leave the way they came, the last one first, and it begins again.</summary>
+    /// <param name="moment">From 0 to 1, the whole round.</param>
+    internal static void Install(DrawingContext canvas, Rect box, (Color First, Color Second, Color Hero) house, bool dark, bool contrast, double moment)
+    {
+        var scale = Min(box.Width, box.Height) / 100;
+        var brushes = Brushes(new LinearGradientBrush(house.First, house.Second, new Point(5, 0), new Point(95, 0)) { MappingMode = BrushMappingMode.Absolute }, dark, contrast);
+        canvas.PushTransform(new TranslateTransform(box.X + (box.Width - 100 * scale) / 2, box.Y + (box.Height - 100 * scale) / 2));
+        canvas.PushTransform(new ScaleTransform(scale, scale));
+        canvas.PushClip(new RectangleGeometry(new Rect(-50, -50, 200, 145.7))); // The flowers come out of the ground.
+        var wave = Sin(Tau * moment * 4);
+        Lines(canvas, [Straight(20, 94, 82, 94, 3.4), Straight(50, 75, 50, 93, 5.4)], brushes);
+        Part(0, 0, -34, 0, Straight(33, 70, 67, 70, 5.4));
+        Part(.06, -26, -14, -30, Straight(29, 44, 29, 66, 5.4));
+        Part(.12, 26, -14, 30, Straight(71, 44, 71, 66, 5.4));
+        Part(.18, -10, -10, -12, Straight(20, 40, 47, 16, 5.4));
+        Part(.24, 10, -10, 12, Straight(53, 16, 80, 40, 5.4));
+        Part(.32, 0, 0, 0, [.. Circle(50, 49, 10, 10, 3.4, Paint.House).Select(line => line with { Opacity = .6 })]);
+        Part(.40, 0, 14, 0, [.. Flower(30, 80, 8, 8, 3.4, Paint.Petal, .2 * wave), Straight(30, 93, 30, 86, 3.4)]);
+        Part(.44, 0, 14, 0, [.. Flower(72, 83, 7, 12, 2.2, Paint.Bird, -.2 * wave), Straight(72, 93, 72, 88, 3.4)]);
+        Part(.48, 28, -14, 0, [.. Bird(52, 49, .85)]);
+        Part(.54, 22, 18, 0, [.. Beetle(68, 24, .727)]);
+        Part(.58, -26, 10, 0, [.. Bee(20, 27 + 2 * wave, Sin(Tau * moment * 20))]);
+        canvas.Pop();
+        canvas.Pop();
+        canvas.Pop();
+
+        // Comes from aside to its place, stays there and goes back.
+        void Part(double from, double x, double y, double turn, params Line[] lines)
+        {
+            var come = Smooth((moment - from) / .14) * (1 - Smooth((moment - .82 - (.58 - from) * .14) / .09));
+            if (come <= 0) return;
+            canvas.PushOpacity(Min(1, come * 1.6));
+            canvas.PushTransform(new TranslateTransform(x * (1 - come), y * (1 - come)));
+            canvas.PushTransform(new RotateTransform(turn * (1 - come), 50, 50));
+            Lines(canvas, lines, brushes);
+            canvas.Pop();
+            canvas.Pop();
+            canvas.Pop();
+        }
+    }
+
+    private static double Smooth(double t) => (t = Clamp(t, 0, 1)) * t * (3 - 2 * t);
+
+    private static void Lines(DrawingContext canvas, IEnumerable<Line> lines, Dictionary<Paint, Brush> brushes)
+    {
+        foreach (var line in lines)
         {
             var path = new StreamGeometry();
             using (var to = path.Open())
@@ -45,8 +95,6 @@ internal static class Birdhouse
             canvas.DrawGeometry(null, new Pen(brushes[line.Paint], line.Width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, path);
             if (line.Opacity < 1) canvas.Pop();
         }
-        canvas.Pop();
-        canvas.Pop();
     }
 
     /// <summary>The house has the colors of the theme, each guest has a color of the family.</summary>

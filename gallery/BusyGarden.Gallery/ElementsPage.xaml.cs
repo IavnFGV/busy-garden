@@ -2,8 +2,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using BusyGarden.Motion;
-using BusyGarden.Motion.Data;
 using BusyGarden.Wpf;
 
 namespace BusyGarden.Gallery;
@@ -39,22 +37,11 @@ public partial class ElementsPage : UserControl
         }
     }
 
-    /// <summary>An example of a movie: a flower goes down into the ground and comes up again. A program has one of its own.</summary>
+    /// <summary>An example for the programs: the birdhouse is the sign of this window itself. Each program makes a movie of its own sign.</summary>
     internal static InstallMovie Movie()
     {
-        var (flower, painter) = (Flower.Get("daisy"), new RayPainter());
-        var rays = RaySignShape.Of(flower, flower.RaysFor(104));
-        var sign = (ColorOf("SignFirst"), ColorOf("SignSecond"), ColorOf("Hero"));
-        var ground = new Pen(new SolidColorBrush(ColorOf("Line")), 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        return new(TimeSpan.FromSeconds(Timings.Get("lap").Seconds), (canvas, box, moment) =>
-        {
-            var up = .5 + .5 * Math.Cos(Math.Tau * moment);
-            var level = box.Bottom - 14;
-            canvas.PushClip(new RectangleGeometry(new Rect(box.X, box.Y, box.Width, level - box.Y)));
-            painter.Draw(canvas, new Rect(box.X + 20, box.Y + 8 + (1 - up) * 70, box.Width - 40, box.Width - 40), rays, sign);
-            canvas.Pop();
-            canvas.DrawLine(ground, new Point(box.X + 24, level), new Point(box.Right - 24, level));
-        });
+        var (theme, colors) = (Theme.Current!, (ColorOf("SignFirst"), ColorOf("SignSecond"), ColorOf("Hero")));
+        return new(TimeSpan.FromSeconds(4), (canvas, box, moment) => Birdhouse.Install(canvas, box, colors, theme.Dark, theme.Contrast, moment)) { Still = .75 }; // Everybody is at home.
 
         Color ColorOf(string name) => ((SolidColorBrush)Application.Current.Resources[name]).Color;
     }
