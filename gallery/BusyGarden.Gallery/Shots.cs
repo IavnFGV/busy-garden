@@ -25,6 +25,9 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Dark })
         {
             theme.Choose(choice);
+            Card(new UpdateSheet(), "download-warm"); // The first one is slow and would show its moments too late.
+            File.Delete(Path.Combine(folder, "download-warm.png"));
+            Card(new UpdateSheet(), $"download-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
             foreach (var flower in Flower.All.Where(flower => flower.Eye == null && FlowerLife.Of(flower).SignTurns.Count > 0))
                 Card(new TurnSheet(flower, choice == ThemeChoice.Dark), $"{flower.Id}-turns-{(choice == ThemeChoice.Dark ? "dark" : "light")}");
             foreach (var flower in Flower.All.Where(flower => flower.Lantern != null))
@@ -93,6 +96,9 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         Save(window, $"elements-end-{name}");
 
         window.Section = 2;
+        window.UpdateScreen.Preview();
+        await Settle();
+        Save(window, $"update-{name}");
         window.UpdateScreen.Preview(new DownloadProgress(118_000_000, 184_000_000));
         await Settle();
         Save(window, $"update-download-{name}");

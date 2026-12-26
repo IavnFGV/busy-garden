@@ -54,6 +54,34 @@ class Conform(unittest.TestCase):
         rows = self.check(files={'src/App/texts/en.json': '{}', 'src/App/A.xaml': "<A T=\"{garden:Say 'Да', 'Yes'}\" U=\"{garden:Say 'Нет', 'No'}\"/>"})
         self.assertIn('фраз парами в коде: 2', rows['words-service'][1])
 
+    def test_download_is_shown_by_the_flower(self):
+        self.assertEqual(self.check()['update-flower'][0], conform.LOOK)  # Without Git the garden of the program is not seen.
+        rows = self.check(files={'src/App/A.xaml': '<Grid>\n<ProgressBar Maximum="1"/></Grid>'})
+        self.assertEqual(rows['update-flower'][0], conform.NO)
+        self.assertIn('src/App/A.xaml:2', rows['update-flower'][1])
+        self.assertIn('/busy-daisy/', rows['update-flower'][1])  # The examples are the other programs of the family,
+        self.assertNotIn('/pocket-iris/', rows['update-flower'][1])  # and not the program itself.
+        rows = self.check(files={'src/App/B.cs': 'updates.ProgressView = ring; SaveButton.Visibility = Visibility.Collapsed;'})
+        self.assertEqual(rows['update-flower'][0], conform.LOOK)
+        self.assertIn('src/App/B.cs:1', rows['look-button-stays'][1])
+
+    def test_old_garden_is_named(self):
+        kept, known = conform.git, {'v9.0.0': False}
+        def fake(folder, *words):
+            if words[0] == 'rev-parse': return 'abc'
+            if words[0] == 'cat-file': return 'commit'
+            if words[0] == 'tag': return 'v9.0.0'
+            return '| `update-flower` | да |' if words[0] == 'show' and known.get(words[1].split(':')[0]) else ''
+        p = type('P', (), {'git': True, 'garden': 'garden', 'folder': '.', 'flower': 'iris', 'find': lambda *a: []})()
+        try:
+            conform.git = fake
+            self.assertIn('ждёт его выпуска', conform.update_flower(p)[1])
+            known['v9.0.0'] = True
+            self.assertIn('поставить сад v9.0.0', conform.update_flower(p)[1])
+            known['abc'] = True
+            self.assertEqual(conform.update_flower(p)[0], conform.LOOK)  # Whether it is its own one, a script cannot see.
+        finally: conform.git = kept
+
     def test_counted_colours_and_demo_pictures_are_let_through(self):
         fine = {'src/App/Ink.cs': 'Color.FromRgb((byte)(ink >> 16), g, b); Color.FromArgb(0x70, text.R, text.G, text.B);', 'src/App/PlayerDemo.cs': 'Color.FromRgb(0x23, 0x3b, 0x5c)',
                 'src/App/Themes/Dark.xaml': '<SolidColorBrush x:Key="MicCut" Color="#FF8080"/>'}

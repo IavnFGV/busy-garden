@@ -11,6 +11,27 @@ public sealed class DaisyLife : FlowerLife
     public override RayStroke[] InIcon(Flower flower, int count, double seconds) => HeaderBloom.Circle(flower, count, seconds / Lap,
         Math.Clamp(Math.Min(seconds, Lap - seconds) / Timings.Get("lap-fade").Seconds, 0, 1));
 
+    /// <summary>The tail goes round the ring as far as the file is there and leaves the color behind it. The petals near it stand up.</summary>
+    public override RayStroke[] Loading(Flower flower, int count, LanternLoading loading)
+    {
+        var home = RaySignShape.Of(flower, count);
+        var hero = home.Single(ray => ray.Hero);
+        var (load, from, turn) = (loading.Load, Math.Atan2(hero.X, -hero.Y), Math.Tau * loading.Share);
+        var wave = loading.Time is { } time ? .02 * load * Math.Sin(Math.Tau * time / Timings.Get("drip").Seconds) : 0;
+        return [.. home.Select(ray =>
+        {
+            if (ray.Hero)
+            {
+                // On the way home from the end there is nowhere to go: the whole turn is made.
+                var (radius, angle) = (Math.Sqrt(ray.X * ray.X + ray.Y * ray.Y) + wave, from + turn * load);
+                return ray with { X = radius * Math.Sin(angle), Y = -radius * Math.Cos(angle), Angle = ray.Angle + turn * load };
+            }
+            var way = ((Math.Atan2(ray.X, -ray.Y) - from) % Math.Tau + Math.Tau) % Math.Tau;
+            var near = Math.Pow(.5 + .5 * Math.Cos(way - turn), 8);
+            return Lit(ray, (turn - way) * count / Math.Tau + 1, load) with { Half = ray.Half + (.05 + wave) * near * load };
+        })];
+    }
+
     public override IReadOnlyList<SignTurn> SignTurns { get; } =
     [
         Drop,

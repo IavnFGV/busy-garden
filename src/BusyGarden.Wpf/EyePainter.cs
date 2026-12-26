@@ -76,6 +76,22 @@ public static class EyePainter
         }
     }
 
+    /// <summary>A drop on its way into the eye, with its tail up.</summary>
+    internal static void Drop(DrawingContext canvas, Point at, double radius, LiveSign.Look look)
+    {
+        if (radius <= .1) return;
+        var shape = new StreamGeometry();
+        using (var path = shape.Open())
+        {
+            path.BeginFigure(at - new Vector(0, radius * 2.1), true, true);
+            path.QuadraticBezierTo(at + new Vector(radius, -radius * .7), at + new Vector(radius, 0), false, true);
+            path.ArcTo(at - new Vector(radius, 0), new Size(radius, radius), 0, true, SweepDirection.Clockwise, false, true);
+            path.QuadraticBezierTo(at + new Vector(-radius, -radius * .7), at - new Vector(0, radius * 2.1), false, true);
+        }
+        shape.Freeze();
+        canvas.DrawGeometry(Solid(look.Second), null, shape);
+    }
+
     private static Geometry Without(Geometry whole, Geometry hole)
     {
         var left = new CombinedGeometry(GeometryCombineMode.Exclude, whole, hole);

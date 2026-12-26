@@ -39,6 +39,7 @@ public sealed class FlowerPage : ScrollViewer
 
         if (flower.Lantern != null) Lantern(panel);
         if (flower.Eye != null) Board(panel, flower);
+        Download(panel);
 
         Add(panel, Speech.Text("flower.colors"), Speech.Text("flower.colors-about"));
         panel.Children.Add(colors);
@@ -85,16 +86,22 @@ public sealed class FlowerPage : ScrollViewer
         panel.Children.Add(icons);
     }
 
-    // What a program shows with a lantern: its work and a download, both by the tables of data/motion.json.
+    private static FlowerSign Big(IFlowerStage stage) => new() { BloomOnHover = true, Width = 130, Height = 130, Stage = stage, HorizontalAlignment = HorizontalAlignment.Left };
+
+    // What a program shows with a lantern of its work, by the table LT of data/motion.json.
     private static void Lantern(Panel panel)
     {
-        static FlowerSign Big(ILanternStage stage) => new() { BloomOnHover = true, Width = 130, Height = 130, Stage = stage, HorizontalAlignment = HorizontalAlignment.Left };
-        var (state, update, on, share) = (new LanternState(true, RayMotion.Current), new LanternUpdate(RayMotion.Current), true, -1.0);
+        var (state, on) = (new LanternState(true, RayMotion.Current), true);
 
         Add(panel, Speech.Text("work.title"), Speech.Text("work.about"));
         panel.Children.Add(Big(state));
         panel.Children.Add(Button(Speech.Text("work.toggle"), () => state.Work(on = !on, Animations.Now)));
+    }
 
+    // Every flower shows a download with itself, by the table UP.
+    private static void Download(Panel panel)
+    {
+        var (update, share) = (new FlowerUpdate(RayMotion.Current), -1.0);
         Add(panel, Speech.Text("download.title"), Speech.Text("download.about"));
         panel.Children.Add(Big(update));
         var file = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };

@@ -15,7 +15,7 @@ public delegate RayStroke[] SignTurn(Flower flower, int count, double seconds);
 public class FlowerLife
 {
     private static readonly FlowerLife Calm = new();
-    private static readonly ConcurrentDictionary<string, FlowerLife> Lives = new() { ["daisy"] = new DaisyLife(), ["iris"] = new IrisLife(), ["eyebright"] = new EyebrightLife() };
+    private static readonly ConcurrentDictionary<string, FlowerLife> Lives = new() { ["daisy"] = new DaisyLife(), ["iris"] = new IrisLife(), ["eyebright"] = new EyebrightLife(), ["forget-me-not"] = new ForgetMeNotLife() };
 
     public static FlowerLife Of(Flower flower) => Lives.GetValueOrDefault(flower.Id, Calm);
 
@@ -42,6 +42,15 @@ public class FlowerLife
 
     /// <summary>What it does in the header under the mouse, one after another and round again. The next visit of the mouse starts with the next one.</summary>
     public virtual IReadOnlyList<SignTurn> SignTurns => [];
+
+    /// <summary>How it shows a download, by the table UP. Null: it has no way of its own and gathers into the icon of an update.</summary>
+    /// <param name="loading">Load is 0 for the flower at rest: the picture begins and ends there. Share is how much of the file is here.</param>
+    public virtual RayStroke[]? Loading(Flower flower, int count, LanternLoading loading) => null;
+
+    /// <summary>A ray that the download has not reached yet is pale.</summary>
+    /// <param name="lit">From 0 to 1. In few steps: rays of one opacity are drawn as one picture.</param>
+    protected static RayStroke Lit(RayStroke ray, double lit, double load) =>
+        ray with { Opacity = RaySignShape.Mix(1, RaySignShape.Mix(.25, 1, Math.Round(Math.Clamp(lit, 0, 1) * 6) / 6), load) };
 
     /// <summary>The name of the time of one of SignTurns, if it is not the common one.</summary>
     public virtual string SignTiming(int turn) => "header-life";

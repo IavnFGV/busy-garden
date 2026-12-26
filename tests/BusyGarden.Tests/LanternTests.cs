@@ -87,7 +87,7 @@ public sealed class LanternTests
         var header = new LanternHeader(state, policy);
         header.PageChosen(2);
         Assert.Equal(LanternPose.Lit, header.At(2).Pose);
-        var update = new LanternUpdate(policy);
+        var update = new FlowerUpdate(policy);
         update.Check(3);
         Assert.False(update.Moving(3));
         update.Answer(true, 3);
@@ -151,7 +151,7 @@ public sealed class LanternTests
     [Fact]
     public void DownloadShowsBothDrawingsInTurn()
     {
-        var update = new LanternUpdate(new());
+        var update = new FlowerUpdate(new());
         var first = new List<LanternDownload>();
         for (var visit = 0; visit < 2; visit++)
         {

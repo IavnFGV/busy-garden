@@ -49,10 +49,14 @@ public enum LanternDownload
 }
 
 /// <param name="Load">0 the lantern, 1 the drawing of the download.</param>
-/// <param name="Share">How much is downloaded. There is exactly as much gold.</param>
+/// <param name="Share">How much is downloaded. There is exactly as much gold, or color in the other flowers.</param>
 /// <param name="Drop">The way of one drop, from 0 to 1; null when nothing drips.</param>
 /// <param name="Swap">From the drawing Was to the drawing Kind.</param>
-public readonly record struct LanternLoading(double Load, double Light, double Share, LanternDownload Kind, double? Drop = null, LanternDownload Was = LanternDownload.Ring, double Swap = 1);
+public readonly record struct LanternLoading(double Load, double Light, double Share, LanternDownload Kind, double? Drop = null, LanternDownload Was = LanternDownload.Ring, double Swap = 1)
+{
+    /// <summary>Seconds since the download has begun, for a flower with a pace of its own; null when nothing moves.</summary>
+    public double? Time { get; init; }
+}
 
 /// <param name="Lit">For every Step of the points: how much of the color of the hero it takes.</param>
 /// <param name="Widths">For every Step, or one for all.</param>

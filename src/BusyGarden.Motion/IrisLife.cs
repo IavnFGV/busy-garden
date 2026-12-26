@@ -11,6 +11,21 @@ public sealed class IrisLife : FlowerLife
     // A menu is looked at for a second: only the rainbow, once.
     public override RayStroke[] InIcon(Flower flower, int count, double seconds) => Rainbow(flower, count, seconds, Lap);
 
+    /// <summary>It drinks the rainbow: the color goes up from the stem along the veins, and the petals breathe.</summary>
+    public override RayStroke[] Loading(Flower flower, int count, LanternLoading loading)
+    {
+        var (load, time) = (loading.Load, loading.Time ?? 0);
+        var rays = RaySignShape.Of(flower, count, new(1, 0, .05 * load * Math.Sin(Math.Tau * time / Lap)));
+        var (top, bottom) = (rays.Min(ray => ray.Y), rays.Max(ray => ray.Y));
+        const double soft = .12;
+        return [.. rays.Select(ray =>
+        {
+            var height = (bottom - ray.Y) / (bottom - top);
+            var lit = (loading.Share * (1 + soft) - height) / soft;
+            return Lit(ray, lit, load) with { Rainbow = ray.Hero ? 0 : load * Math.Clamp(lit, 0, 1), Hue = height * .8 - time / Lap };
+        })];
+    }
+
     public override IReadOnlyList<SignTurn> SignTurns { get; } = [(flower, count, seconds) => Rainbow(flower, count, seconds, Header), Wind, Petal];
 
     private static double Strength(double seconds, double life) => MotionEase.At("flight", Math.Min(seconds, life - seconds) / Timings.Get("flight").Seconds);
