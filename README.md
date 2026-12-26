@@ -41,7 +41,8 @@
 - [Ирис](https://github.com/IavnFGV/pocket-iris) исправляет раскладку;
 - [Физалис](https://github.com/IavnFGV/LockBlock) не даёт экрану погаснуть;
 - [Ромашка](https://github.com/IavnFGV/busy-daisy) расшифровывает звонки;
-- [Очанка](https://github.com/IavnFGV/busy-eyebright) присматривает за чатами с агентами.
+- [Очанка](https://github.com/IavnFGV/busy-eyebright) присматривает за чатами с агентами;
+- [Подсолнух](https://github.com/IavnFGV/DirStat) показывает, чем занят диск.
 
 Что дальше: [план](docs/plan.md).
 
