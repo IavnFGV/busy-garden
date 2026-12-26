@@ -4,6 +4,7 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import patrol
+from patrol import STATUS
 
 FAMILY = [{'name': 'Мак', 'repo': 'some/poppy', 'task': 7}, {'name': 'Лён', 'repo': 'some/flax'}]
 
@@ -38,26 +39,60 @@ class Patrol(unittest.TestCase):
         got = seen({'net-told': 'нет'}, [one('idle-cpu')], states={'net-told': 'нет', 'idle-cpu': 'ответ', 'tray-open': 'ответ', 'look-names': 'посмотреть'})
         self.assertEqual([patrol.standing(got, name) for name in ('net-told', 'idle-cpu', 'tray-open', 'look-names', 'no-such')], ['**нет**', '**нет**', 'да', 'нет ответа', 'не проверено'])
 
-    def test_main_ticket_keeps_the_round_silent_until_it_is_closed(self):
-        work = lambda name, sees: (name, patrol.conform.WORK, f'some/poppy#9. Сейчас: {sees}', 'Надо')
-        rows = [work('feedback-crash', 'нарушено: нет Crash.Watch'), work('journal-run', 'код')]
-        def after(said, reader=None, old=None):
+    def test_reply_is_a_claim_and_the_check_decides(self):
+        rows = [('feedback-crash', patrol.conform.NO, 'нет Crash.Watch', 'Надо'), ('journal-run', patrol.conform.LOOK, 'код', 'Надо'), ('calm-memory', patrol.conform.LOOK, 'замер', 'Надо')]
+        def after(word, reader=None, old=None, state=lambda _: True):
+            said = {name: {'word': word, 'main': 'some/poppy#9', 'why': 'a.cs:1'} for name, *_ in rows}
             with mock.patch.object(patrol.conform, 'report', return_value=(rows, [])), mock.patch.object(patrol.conform, 'Program'), mock.patch.object(patrol.conform, 'git', return_value='abc'):
-                return patrol.look('.', old or {}, reader, state_of=mock.Mock(side_effect=said) if isinstance(said, Exception) else lambda _: said)
-        old = {'read': {'commit': 'abc', 'marks': {}, 'found': [one('journal-run')]}}
-        for said in ('open', RuntimeError('нет сети')):
-            got = after(said, None, old)
-            self.assertEqual(patrol.standing(got, 'journal-run'), 'в работе some/poppy#9')
-            self.assertEqual(patrol.open_items('some/poppy', got), {})
-        self.assertEqual(got['unknown'], ['some/poppy#9'])
-        got = after('completed')
-        self.assertIn('some/poppy#9 закрыт, а проблема осталась: нет Crash.Watch', got['broken']['feedback-crash'])
-        self.assertEqual(patrol.standing(got, 'journal-run'), 'тикет закрыт, сверить')
-        self.assertEqual(patrol.standing(after('completed', lambda *_, **__: []), 'journal-run'), 'да')
-        got = after('completed', lambda *_, **__: [one('journal-run')])
+                return patrol.look('.', old or {}, reader, said=said, state_of=state)
+        report = patrol.ticket({'some/poppy': seen({'feedback-crash': 'нет', 'journal-run': 'нет', 'calm-memory': 'нет'}), 'some/flax': seen()}, set())[1]
+        def lines(got): return patrol.LINE.findall(patrol.ticked(report, {'some/poppy': got}))
+        got = after('в работе', None, {'read': {'commit': 'abc', 'marks': {}, 'found': [one('journal-run')]}})
+        self.assertEqual(patrol.open_items('some/poppy', got), {})
+        self.assertEqual([box for box, *_ in lines(got)], [' '] * 3)  # In work is not mended.
+        self.assertTrue(all('в работе, some/poppy#9' in words for _, words, _ in lines(got)))
+        self.assertIn('а итога здесь нет', after('в работе', state=lambda _: False)['status']['journal-run'])
+        self.assertEqual(after('в работе', state=mock.Mock(side_effect=RuntimeError))['unknown'], ['some/poppy#9'])
+        got = after('сделано', lambda *_, **__: [])  # Said nothing: not a «да», and asked again.
+        self.assertIn('проверка не согласна', got['status']['feedback-crash'])
+        self.assertIn('ждёт проверки', patrol.standing(got, 'journal-run'))
+        self.assertIn('решает автор', patrol.standing(got, 'calm-memory'))
+        author = patrol.followed([('calm-memory', patrol.conform.SAID, '76 МБ', 'Надо')], {'calm-memory': {'word': 'сделано', 'main': 'some/poppy#9', 'why': ''}}, None)
+        self.assertEqual((author[0][0][1], author[1]), (patrol.conform.SAID, {}))
+        reader = mock.Mock(return_value=[one('journal-run', verdict='fixed')])
+        got = after('сделано', reader, got)
+        self.assertEqual(patrol.standing(got, 'journal-run'), 'да')
+        self.assertEqual({key.split()[1]: box for box, _, key in lines(got)}, {'feedback-crash': ' ', 'journal-run': 'x', 'calm-memory': ' '})
+        self.assertEqual(patrol.standing(after('сделано', reader, got), 'journal-run'), 'да')
+        got = after('сделано', lambda *_, **__: [one('journal-run')])
         self.assertEqual(patrol.standing(got, 'journal-run'), '**нет**')
-        self.assertIn('а проблема осталась', patrol.open_items('some/poppy', got)['some/poppy journal-run no'])
-        self.assertEqual(set(after('not_planned')['broken']), {'feedback-crash', 'journal-run'})
+        self.assertIn('проверка не согласна', got['status']['journal-run'])
+
+    def test_reply_is_read(self):
+        text = '/ответ some/poppy net-told, idle-cpu: в работе some/poppy#9\nслова\n/ответ some/poppy tray-open: исключение 24.12.2026. Значка нет'
+        text = text.replace('idle-cpu', 'net-only')
+        said, unclear = patrol.understood(text)
+        self.assertEqual((set(said), unclear), ({'some/poppy net-told', 'some/poppy net-only', 'some/poppy tray-open'}, 0))
+        self.assertEqual(said['some/poppy tray-open'], {'word': 'исключение', 'why': 'Значка нет (24.12.2026)'})
+        for bad in ('net-told: сделано', 'net-told: сделано other/repo#1', 'no-rule: сделано some/poppy#1', 'net-told: исключение Так', 'net-told: готово'):
+            self.assertEqual(patrol.understood(f'/ответ some/poppy {bad}'), ({}, 1), bad)
+
+    def test_only_the_owner_is_heard_and_the_last_word_counts(self):
+        def comment(who, when, word): return {'authorAssociation': who, 'createdAt': when, 'body': f'/ответ some/poppy net-told: {word} some/poppy#9'}
+        reports = [{'comments': [comment('OWNER', '2', 'сделано'), comment('NONE', '3', 'в работе')]}, {'comments': [comment('OWNER', '1', 'в работе')]}]
+        with mock.patch.object(patrol, 'run', return_value=json.dumps(reports)): self.assertEqual(patrol.replies()['some/poppy net-told']['word'], 'сделано')
+
+    def test_reply_is_shown_at_once(self):
+        report, did = patrol.ticket({'some/poppy': seen({'net-told': 'нет', 'tray-open': 'нет'}), 'some/flax': seen()}, set())[1], []
+        def run(*words, text=None):
+            did.append((words[2], text))
+            return json.dumps([{'number': 5, 'body': report}])
+        with mock.patch.object(patrol, 'run', run):
+            self.assertFalse(patrol.note('5', '/ответ some/poppy net-told: в работе some/poppy#9'))
+            self.assertEqual([STATUS in words for _, words, _ in patrol.LINE.findall(did[-1][1])], [True, False])
+            self.assertTrue(patrol.note('5', '/ответ some/poppy net-told: сделано some/poppy#9. a.cs:1'))
+            patrol.note('5', '/ответ чепуха')
+        self.assertEqual(did[-1][0], 'comment')
 
     def test_silence_of_the_model_mends_nothing(self):
         old = [one('look-window'), one('icons-common'), one('net-told'), one('idle-cpu', verdict='unsure')]
@@ -70,9 +105,9 @@ class Patrol(unittest.TestCase):
         self.assertIn('Не уверен', patrol.page({'some/poppy': got, 'some/flax': seen()}, '', ''))
 
     def test_model_knows_what_is_expected_and_what_is_in_work(self):
-        said = patrol.task('.', [('journal-run', patrol.conform.WORK, 'some/poppy#9. Сейчас: код', 'Надо')], [])
+        said = patrol.task('.', [('journal-run', patrol.conform.WORK, 'код', 'Надо')], [])
         self.assertIn('Улучшений не придумывать', said)
-        self.assertIn('- journal-run: some/poppy#9', said)
+        self.assertIn('- journal-run: код', said)
 
     def test_round_writes_tickets_and_the_page(self):
         now = {'some/poppy': seen({'net-told': 'нет'}), 'some/flax': seen()}
