@@ -1,0 +1,31 @@
+name: Требование
+description: Так должно быть у всех программ
+labels: [требование]
+body:
+  - type: textarea
+    attributes:
+      label: Что случилось
+      description: В какой программе и на каком экране. Лучше со снимком, без личных данных.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Как должно быть
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Кого касается
+      options: [Всех программ, Программ с окнами, Программ со значком у часов, Программ, которые обращаются к сети]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Путь
+      description: Порядок – docs/requirements.md
+      value: |
+        - [ ] Требование в `style/rules.md`
+        - [ ] Проверка
+        - [ ] Где чинить: в саду или в программах
+        - [ ] Прогон
+        - [ ] Задачи в программах

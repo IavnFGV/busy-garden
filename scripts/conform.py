@@ -6,6 +6,7 @@ import json, os, pathlib, re, subprocess, sys
 
 GARDEN = pathlib.Path(__file__).resolve().parent.parent
 OK, NO, LOOK, SKIP = 'да', 'нет', 'посмотреть', 'не касается'
+SAID, EXCUSED = 'ответ', 'исключение'  # SAID: the program answers «да», a script cannot see it.
 CYRILLIC = re.compile('[А-Яа-яЁё]')
 EMOJI = re.compile('[\U0001F300-\U0001FAFF\u2600-\u26FF\u2705\u274C\u2728]')
 
@@ -294,22 +295,38 @@ CHECKS = {
 }
 
 
+def repo(folder):
+    """The name of the program on GitHub: a folder may be called anything."""
+    return re.sub(r'\.git$', '', git(folder, 'remote', 'get-url', 'origin').replace('\\', '/').rstrip('/').split('/')[-1]) or pathlib.Path(folder).name
+
+
+def answers(name):
+    """docs/answers/<repository>.md: rule, answer, where or why, when the author allowed it."""
+    file = GARDEN / f'docs/answers/{name}.md'
+    rows = re.findall(r'^\| `([a-z-]+)` \| ([^|]+) \| ([^|]*) \| ([^|]*) \|\r?$', file.read_text('utf-8') if file.is_file() else '', re.M)
+    return {rule: (word.strip(), why.strip(), when.strip()) for rule, word, why, when in rows}
+
+
 def exceptions(p):
-    """docs/garden.md of the program: rule, why, when the author allowed it."""
-    return {name: (why.strip(), when.strip()) for name, why, when in re.findall(r'^\| *`?([a-z][a-z-]+)`? *\| *([^|]+)\| *([^|]*)\|', p.read('docs/garden.md'), re.M)}
+    """docs/garden.md of the program, the old place of exceptions: it still counts, an answer in the garden goes first."""
+    return {name: (EXCUSED, why.strip(), when.strip()) for name, why, when in re.findall(r'^\| *`?([a-z][a-z-]+)`? *\| *([^|]+)\| *([^|]*)\|', p.read('docs/garden.md'), re.M)}
+
+
+def allowed(why, when): return bool(why) and bool(re.search(r'\d{2}\.\d{2}\.\d{4}', when))
 
 
 def report(p):
-    told, rows = exceptions(p), []
-    own = not p.common
+    told = exceptions(p) | answers(repo(p.folder))
+    rows, own = [], not p.common
     fits = {'все': True, 'окна': own and p.windows, 'часы': own and p.windows and p.tray, 'сеть': own and p.net}
     for name, demand, whom, how in rules():
         if not fits[whom]: state, note = SKIP, f'правило для «{whom}»'
         elif name in CHECKS: state, note = CHECKS[name](p)
         else: state, note = LOOK, how
         if name in told and state in (NO, LOOK):
-            why, when = told[name]
-            if why and re.search(r'\d{2}\.\d{2}\.\d{4}', when): state, note = 'исключение', f'{why} ({when})'
+            word, why, when = told[name]
+            if word == OK: state, note = (SAID, why) if state == LOOK else (NO, f'{note}; в ответах программы стоит «да»')
+            elif allowed(why, when): state, note = word, f'{why} ({when})'
             else: note = f'{note}; исключение без причины или без слова автора'
         rows.append((name, state, note, demand))
     return rows, sorted(set(told) - {name for name, *_ in rules()})
@@ -324,6 +341,16 @@ def agree():
     assert all(whom in ('все', 'окна', 'часы', 'сеть') for _, _, whom, _ in listed), 'style/rules.md: for whom'
     script = {name for name, _, _, how in listed if 'скрипт' in how}
     assert script == set(CHECKS), f'rules and checks differ: {sorted(script ^ set(CHECKS))}'
+    family = {one['repo'].split('/')[1] for one in json.loads((GARDEN / 'docs/family.json').read_text('utf-8'))}
+    there = {file.stem for file in (GARDEN / 'docs/answers').glob('*.md')}
+    assert family == there, f'docs/answers and docs/family.json differ: {sorted(family ^ there)}'
+    for name in sorted(there):
+        whole = len(re.findall(r'^\| `', (GARDEN / f'docs/answers/{name}.md').read_text('utf-8'), re.M))
+        assert whole == len(answers(name)), f'docs/answers/{name}.md: a rule is there twice or a row is not read'
+        for rule, (word, why, when) in answers(name).items():
+            assert rule in names, f'docs/answers/{name}.md: no rule {rule}'
+            assert word in (OK, EXCUSED, SKIP) and why, f'docs/answers/{name}.md: {rule} needs a known answer and where or why'
+            assert word == OK or allowed(why, when), f'docs/answers/{name}.md: {rule} needs the day the author allowed it'
 
 
 def main():
@@ -341,9 +368,9 @@ def main():
         if behind := git(p.folder, 'rev-list', '--count', 'HEAD..@{upstream}').strip('0'): print(f'\n**Копия отстаёт от GitHub на {behind} правок: сначала обновить её.**')
         if git(p.folder, 'status', '--porcelain', '--untracked-files=no'): print('\n**В копии есть незаписанные правки, проверены вместе с ними.**')
     if strange: print('\nВ docs/garden.md названы правила, которых нет: ' + ', '.join(strange))
-    count = {state: sum(row[1] == state for row in rows) for state in (NO, LOOK, OK, 'исключение', SKIP)}
+    count = {state: sum(row[1] == state for row in rows) for state in (NO, LOOK, SAID, EXCUSED, OK, SKIP)}
     print('\n' + ', '.join(f'{state}: {n}' for state, n in count.items() if n))
-    for state in (NO, LOOK, 'исключение', OK, SKIP):
+    for state in (NO, LOOK, SAID, EXCUSED, OK, SKIP):
         if part := [row for row in rows if row[1] == state]:
             print(f'\n## {state[0].upper() + state[1:]}\n\n| Правило | Что видно | Что требуется |\n| --- | --- | --- |')
             for name, _, note, demand in part: print(f'| `{name}` | {note.replace("|", "/") or "–"} | {demand} |')

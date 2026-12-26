@@ -4,7 +4,7 @@
 
 | Требование | Ответ | Где или почему | Разрешено |
 | --- | --- | --- | --- |
-| `name-places` | да | Имя с делом в установщике и меню, LockBlock#3 | – |
+| `name-places` | да | Имя с делом в установщике, `busy-physalis.iss:46`, и у часов, `Phrases.Tip` | – |
 | `name-font` | да | Имя пишет общая `AboutPage`, `MainWindow.cs:323` | – |
 | `look-window` | да | `MainWindow.cs:13` | – |
 | `look-screens` | да | Все разделы, обе темы, оба языка, три ширины: LockBlock#5 | – |

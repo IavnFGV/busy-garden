@@ -9,7 +9,7 @@ FAMILY = [{'name': 'Мак', 'repo': 'some/poppy', 'task': 7}, {'name': 'Лён'
 
 
 def seen(broken=None, found=None, **more):
-    return {'commit': 'abc', 'broken': broken or {}, 'excused': {}, 'strange': [], 'read': None if found is None else {'key': 'abc 1', 'found': found}} | more
+    return {'commit': 'abc', 'states': {name: 'нет' for name in broken or {}}, 'broken': broken or {}, 'excused': {}, 'strange': [], 'read': None if found is None else {'commit': 'abc', 'marks': {}, 'found': found}} | more
 
 
 def one(rule, where='a.cs:1', verdict='broken', why='Так нельзя'): return {'rule': rule, 'verdict': verdict, 'where': where, 'why': why}
@@ -17,34 +17,46 @@ def one(rule, where='a.cs:1', verdict='broken', why='Так нельзя'): retu
 
 @mock.patch.object(patrol, 'FAMILY', FAMILY)
 class Patrol(unittest.TestCase):
-    def test_moved_line_is_not_news_but_another_file_is(self):
-        old = {'look-names': 'числом: a.cs:1, b.cs:2'}
-        self.assertEqual(patrol.fresh(old, {'look-names': 'числом: a.cs:9'}), {})
-        self.assertIn('look-names', patrol.fresh(old, {'look-names': 'числом: a.cs:1, c.cs:3'}))
-        self.assertIn('net-told', patrol.fresh(old, old | {'net-told': 'нет'}))
-        self.assertEqual(patrol.fresh({'garden-version': 'v0.4.0'}, {'garden-version': 'v0.5.0'}), {})
+    def test_ticket_is_only_about_what_no_open_ticket_tells(self):
+        now = {'some/poppy': seen({'net-told': 'нет: a.cs:1'}, [one('idle-cpu'), one('other', 'b.cs:3')], states={'net-told': 'нет', 'look-names': 'посмотреть', 'tray-open': 'да'}), 'some/flax': seen()}
+        count, body = patrol.ticket(now, set())
+        self.assertEqual(count, 4)
+        for key in ('net-told no', 'idle-cpu no', 'other:b.cs no', 'look-names ask'): self.assertIn(f'<!-- item some/poppy {key} -->', body)
+        self.assertNotIn('Лён', body)
+        known = {key for _, _, key in patrol.LINE.findall(body)}
+        moved = now | {'some/poppy': now['some/poppy'] | {'broken': {'net-told': 'нет: a.cs:9'}}}
+        self.assertEqual(patrol.ticket(moved, known), (0, ''))
 
-    def test_other_words_of_the_model_are_not_news(self):
-        old = {'found': [one('net-told'), one('other', 'a.cs:1')]}
-        self.assertEqual(patrol.noticed(old, {'found': [one('net-told', 'b.cs:5', why='Иначе'), one('other', 'a.cs:9')]}), [])
-        self.assertEqual(len(patrol.noticed(old, {'found': [one('idle-cpu'), one('other', 'b.cs:1'), one('look-names', verdict='script-wrong')]})), 2)
+    def test_ticket_is_ticked_by_what_is_seen(self):
+        now = {'some/poppy': seen({'net-told': 'нет', 'tray-open': 'нет'}), 'some/flax': seen({'net-told': 'нет'})}
+        body = patrol.ticket(now, set())[1].replace('net-told`: нет <', 'net-told`: нет → some/poppy#9 <', 1).replace('[ ]', '[x]', 1)
+        after = patrol.ticked(body, {'some/poppy': seen({'net-told': 'нет'}), 'some/flax': {'failed': 'нет сети'}})
+        self.assertEqual([box for box, *_ in patrol.LINE.findall(after)], [' ', 'x', ' '])  # Ticked by hand, but broken; mended; not looked at.
+        self.assertIn('→ some/poppy#9', after)
+
+    def test_check_goes_before_the_answer(self):
+        got = seen({'net-told': 'нет'}, [one('idle-cpu')], states={'net-told': 'нет', 'idle-cpu': 'ответ', 'tray-open': 'ответ', 'look-names': 'посмотреть'})
+        self.assertEqual([patrol.standing(got, name) for name in ('net-told', 'idle-cpu', 'tray-open', 'look-names', 'no-such')], ['**нет**', '**нет**', 'да', 'нет ответа', 'не проверено'])
+
+    def test_round_writes_tickets_and_the_page(self):
+        now = {'some/poppy': seen({'net-told': 'нет'}), 'some/flax': seen()}
+        old = patrol.ticket({'some/poppy': seen({'tray-open': 'нет'}), 'some/flax': seen()}, set())[1]
+        said = []
+        def run(*words, text=None):
+            said.append((words, text))
+            if words[:3] == ('gh', 'issue', 'list'): return json.dumps([{'number': 5, 'body': old}] if patrol.ROUND in words else [{'number': 1, 'body': '', 'state': 'CLOSED'}])
+            return 'https://example.com/6'
+        with mock.patch.object(patrol, 'run', run): self.assertEqual(patrol.tell(now), 'новое: https://example.com/6; закрыто: 5')
+        did = [(words[2], words[3]) for words, _ in said if words[1] == 'issue' and words[2] != 'list']
+        self.assertEqual(did, [('edit', '5'), ('close', '5'), ('create', '--title'), ('reopen', '1'), ('edit', '1')])
 
     def test_page_remembers_its_state(self):
         body = patrol.page({'some/poppy': seen({'look-names': 'a -- b --> c'}, [one('net-told', why='@all | <b>')], unread='нет лимита'), 'some/flax': {'failed': 'нет сети'}}, '24.12.2026', 'v1')
         self.assertEqual(list(patrol.remembered(body)), ['some/poppy'])
-        self.assertEqual(patrol.remembered(body)['some/poppy']['read']['key'], 'abc 1')
+        self.assertEqual(patrol.remembered(body)['some/poppy']['read']['commit'], 'abc')
         for words in ('some/poppy#7', 'Не удалось проверить', 'нет лимита'): self.assertIn(words, body)
         self.assertNotIn('@all', body.split('<!-- state')[0])
         self.assertEqual(patrol.remembered('чужой текст'), {})
-
-    def test_first_look_is_silent(self):
-        now = {'some/poppy': seen({'net-told': 'нет'}, [one('idle-cpu')]), 'some/flax': seen({'net-told': 'нет'})}
-        self.assertEqual(patrol.news({}, now), '')
-        told = patrol.news({'some/poppy': seen(), 'some/flax': now['some/flax']}, now)
-        self.assertIn('some/poppy#7', told)
-        self.assertNotIn('idle-cpu', told)  # Copilot has read it for the first time.
-        self.assertNotIn('some/flax', told)
-        self.assertIn('idle-cpu', patrol.news({'some/poppy': seen(now['some/poppy']['broken'], [])}, now))
 
     def test_invented_places_and_rules_are_dropped(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -62,14 +74,25 @@ class Patrol(unittest.TestCase):
                 self.assertIn(no['rule'], {name for name, *_ in patrol.conform.rules()})
                 self.assertTrue(no['where'] and no['why'])
 
-    def test_same_code_is_not_read_twice_and_a_refusal_keeps_the_old(self):
-        with tempfile.TemporaryDirectory() as folder:
-            reader = mock.Mock(return_value=[one('net-told')])
+    def test_only_the_new_is_read(self):
+        git = lambda *words: patrol.run('git', '-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@t', *words)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            git('init', '-q'); pathlib.Path(folder, 'a.cs').write_text('1\n', 'utf-8'); git('add', '.'); git('commit', '-qm', '1')
+            diffs = []
+            def answer(folder, *_, **more): diffs.append(pathlib.Path(folder, patrol.DIFF).is_file()); return [one('words-danger')]
+            reader = mock.Mock(side_effect=answer)
             first = patrol.look(folder, {}, reader)
             self.assertEqual(patrol.look(folder, first, reader)['read'], first['read'])
             self.assertEqual(reader.call_count, 1)
-            again = patrol.look(folder, {'read': {'key': 'old', 'found': [one('idle-cpu')]}}, mock.Mock(side_effect=RuntimeError('лимит')))
-            self.assertEqual(again['read']['key'], 'old')
+            older = json.loads(json.dumps(first)); older['read']['marks'].pop('feedback-journal')  # A requirement that was not there.
+            self.assertEqual(patrol.look(folder, older, reader)['read']['marks'], first['read']['marks'])
+            self.assertEqual(reader.call_args.kwargs, {'only': ['feedback-journal']})
+            pathlib.Path(folder, 'a.cs').write_text('2\n', 'utf-8'); git('commit', '-qam', '2')
+            patrol.look(folder, first, reader)
+            self.assertEqual(diffs, [False, False, True])
+            self.assertFalse(pathlib.Path(folder, patrol.DIFF).exists())
+            again = patrol.look(folder, {'read': {'key': 'old 1', 'found': [one('idle-cpu')]}}, mock.Mock(side_effect=RuntimeError('лимит')))
+            self.assertEqual(again['read']['key'], 'old 1')
             self.assertIn('лимит', again['unread'])
 
 

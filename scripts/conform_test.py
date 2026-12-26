@@ -1,5 +1,6 @@
 """The checker sees what is broken and lets through what is right. An invented program in a temporary folder."""
 import pathlib, sys, tempfile, unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import conform
@@ -106,6 +107,16 @@ class Conform(unittest.TestCase):
         self.assertEqual(rows['tray-open'], ('исключение', 'Окна нет (24.12.2026)'))
         self.assertEqual(rows['update-daily'][0], conform.NO)
         self.assertEqual(self.strange, ['no-such-rule'])
+
+    def test_answer_does_not_hide_what_the_script_sees(self):
+        said = {'tray-open': ('да', 'App.cs', ''), 'tray-menu': ('да', 'App.cs:5', ''), 'tray-close': ('не касается', 'Окна нет', '24.12.2026'), 'tray-flight': ('исключение', 'Так', '')}
+        with mock.patch.object(conform, 'answers', return_value=said):
+            rows = self.check(files={'src/App/App.cs': 'Theme.Attach(this, "iris"); new TrayIcon(a, b);'})
+        self.assertEqual(rows['tray-open'][0], conform.NO)
+        self.assertIn('стоит «да»', rows['tray-open'][1])
+        self.assertEqual(rows['tray-menu'], (conform.SAID, 'App.cs:5'))
+        self.assertEqual(rows['tray-close'], (conform.SKIP, 'Окна нет (24.12.2026)'))
+        self.assertIn('без слова автора', rows['tray-flight'][1])
 
     def test_english_may_send_to_russian_for_development(self):
         files = {'README.md': GOOD['README.md'] + '## Разработка\n'}
