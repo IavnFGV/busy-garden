@@ -114,7 +114,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 ## Готовые страницы
 Службы описаны в [support.md](support.md).
 
-- `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. `Daily` и `DailyChosen` – галочка «Проверять обновления раз в сутки». По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Вместо полосы можно поставить свой рисунок: `ProgressView` и событие `Progressed`.
+- `UpdatePage.Connect(new UpdateSource(app, checker) { Download, Install, Busy, Freeze, Unfreeze, Close })`. `Begin()` – когда страницу открыли, `WorkChanged()` – когда программа занялась или освободилась, `Stop()` – при выходе. `Daily` и `DailyChosen` – галочка «Проверять обновления раз в сутки». По `Ready` программа может спросить о перезапуске и вызвать `RestartAsync()`. Загрузку показывает цветок программы, делать ничего не нужно. Свой рисунок из того же цветка: `ProgressView` и событие `Progressed`.
 - `FeedbackPage.Connect(feedback, "Что бывает в журнале и чего в нём нет.")`. `Attach(пути)` прикладывает картинки сама, например снимок окна.
 - `AboutPage.Connect(new AboutInfo(имя, что делает, версия, легенда), цветок)`. Имя страница пишет сама, по-английски вместе с Busy. `Network` – куда программа обращается, когда и что отправляет.
 
@@ -136,7 +136,7 @@ icon.OpenAsked += () => { menu.Dismiss(); window.Show(); window.Activate(); }; /
 
 У цветка-фонарика знаку можно дать `Stage`: `new LanternState(on, RayMotion.Current)` показывает работу программы, `LanternHeader` добавляет поворот при смене страницы. Один `Stage` можно отдать нескольким знакам. Значок у часов повторяет его: `icon.Follow(theme.Flower, state)`. Время для `Work` и `Failed` – `Animations.Now`. Страница «Обновление» показывает загрузку фонариком сама.
 
-У Очанки свой `Stage`, `EyeState`: программа говорит, кто ждёт человека, а глаз смотрит туда или дремлет. Значок у часов – отдельный `EyeState` без последнего ответа: смотреть там некуда, видно одно веко. На странице «Обновление» глаз просто смотрит, о загрузке говорит полоса.
+У Очанки свой `Stage`, `EyeState`: программа говорит, кто ждёт человека, а глаз смотрит туда или дремлет. Значок у часов – отдельный `EyeState` без последнего ответа: смотреть там некуда, видно одно веко. На странице «Обновление» он показывает загрузку, как любой цветок: `FlowerUpdate`.
 
 ```csharp
 var board = new EyeState(theme.Flower, RayMotion.Current, id => ВСторонуКарточки(id)); // вектор от глаза к карточке, она уже на месте

@@ -189,6 +189,35 @@ def tray_flight(p):
     return (LOOK, f'полёт есть: {some(flies, 3)}; проверить остальные окна, которые открывают от часов') if flies else (NO, 'окна открываются без полёта: нет OpenFrom и FrameFlight')
 
 
+def since(p, rule):
+    """What the garden does by itself is there as soon as the program has a garden that knows the rule. None: the garden of the program is not seen."""
+    commit = git(p.folder, 'rev-parse', f'HEAD:{p.garden}') if p.git and p.garden else ''
+    if not commit or not git(GARDEN, 'cat-file', '-t', commit): return None
+    if f'| `{rule}` |' in git(GARDEN, 'show', f'{commit}:style/rules.md'): return ''
+    tags = [t for t in git(GARDEN, 'tag', '--sort=-v:refname').splitlines() if re.fullmatch(r'v\d+\.\d+\.\d+', t)]
+    released = tags and f'| `{rule}` |' in git(GARDEN, 'show', f'{tags[0]}:style/rules.md')
+    return f'поставить сад {tags[0]}' if released else 'в саду исправлено, ждёт его выпуска'
+
+
+def look_button_stays(p):
+    old = since(p, 'look-button-stays')
+    if old: return NO, f'на странице «Обновление» нажатая кнопка исчезает; {old}'
+    hides = p.find(r'\b\w*Button\.Visibility = |Show\(\w*Button,')
+    return LOOK, 'кнопки, которые прячут: ' + some(hides) if hides else 'в своих окнах: гаснет ли нажатая кнопка на месте'
+
+
+def update_flower(p):
+    bars = p.find(r'<(?:\w+:)?ProgressBar\b|\bnew ProgressBar\b')
+    if bars: return NO, 'полоса вместо цветка: ' + some(bars)
+    own = p.find(r'\.ProgressView = ')
+    if own: return LOOK, 'свой рисунок загрузки, сделан ли он из цветка: ' + some(own)
+    file = GARDEN / f'data/flowers/{p.flower}.json'
+    if p.flower and file.exists() and 'lantern' in json.loads(file.read_text('utf-8')): return OK, 'фонарик'  # It could do it before the others.
+    old = since(p, 'update-flower')
+    if old is None: return LOOK, 'выпуск сада не виден'
+    return (NO, f'на странице «Обновление» полоса вместо цветка; {old}') if old else (OK, '')
+
+
 def update_daily(p):
     place = p.find(r'\bUpdateSchedule\b')
     if place: return need(p.find(r'\.Start\(\)') and place, 'UpdateSchedule есть, но Start не вызван')
@@ -234,11 +263,11 @@ def release_licences(p):
 CHECKS = {
     'garden-version': garden_version, 'garden-no-copy': garden_no_copy, 'garden-dotnet': garden_dotnet, 'garden-theme': garden_theme,
     'name-approved': name_approved, 'readme-why': readme_why, 'readme-languages': readme_languages,
-    'look-names': look_names, 'look-no-emoji': lambda p: free(p.find(EMOJI.pattern), 'эмодзи'),
+    'look-names': look_names, 'look-button-stays': look_button_stays, 'look-no-emoji': lambda p: free(p.find(EMOJI.pattern), 'эмодзи'),
     'words-service': words_service, 'words-languages': words_languages, 'motion-spec': motion_spec,
     'motion-times': lambda p: free(p.find(r'new (?:Double|Color|Thickness)Animation\b|Duration="0:'), 'своё движение, проверить время', LOOK),
     'tray-open': tray_open, 'tray-flight': tray_flight,
-    'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-daily': update_daily,
+    'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-flower': update_flower, 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
     'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
     'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key,

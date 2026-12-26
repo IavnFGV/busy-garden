@@ -126,24 +126,55 @@ internal abstract class LiveSign(Flower flower)
     private sealed class EyeSign(Flower flower, Eye eye) : LiveSign(flower)
     {
         private EyeHover? visit;
+        private double aside;
+        private const double Apart = .44; // The eye is nearer to the middle than this, in units of the flower.
         private EyePose pose = EyePose.Calm;
+        private LanternLoading? loading;
 
-        private void Paint(DrawingContext canvas, Rect box, EyePicture picture, Look look) =>
+        private void Paint(DrawingContext canvas, Rect box, EyePicture picture, Look look)
+        {
             EyePainter.Draw(canvas, box, picture, new(look.First, look.Second, look.Hero, look.Ink, Theme.Color(Flower.Eye!.Ink)));
+        }
 
         internal override void Rest() => visit = null;
 
         internal override void Update(IFlowerStage? stage, bool? hovered, RayMotion policy, double now)
         {
             pose = (stage as IEyeStage)?.At(now) ?? EyePose.Calm;
+            (loading, aside) = (null, 0);
+            if (stage is FlowerUpdate update)
+            {
+                var scene = update.At(now);
+                loading = scene.Loading;
+                pose = EyePose.Mix(pose, EyebrightLife.Glance(Flower, scene.Pose.Seconds / Timings.Get("lap").Seconds), scene.Pose.Strength);
+                aside = scene.Pose.X;
+            }
             if (hovered is not { } on) return;
             visit ??= new(Flower, policy);
             visit.Hover(on, pose, now);
             pose = visit.At(pose, now);
         }
 
-        internal override bool Moving(IFlowerStage? stage, double now) => visit?.Moving(now) == true || (stage as IEyeStage)?.Moving(now) == true;
-        internal override void Sign(DrawingContext canvas, Rect box, Look look) => Paint(canvas, box, eye.Draw(pose, Side(box)), look);
+        internal override bool Moving(IFlowerStage? stage, double now) => visit?.Moving(now) == true || stage is IEyeStage or FlowerUpdate && stage.Moving(now);
+
+        internal override void Sign(DrawingContext canvas, Rect box, Look look)
+        {
+            box.Offset(aside * Side(box) / 2, 0);
+            if (loading is not { } file)
+            {
+                Paint(canvas, box, eye.Draw(pose, Side(box)), look);
+                return;
+            }
+            // Its petals keep their form: the drops fall into the eye, the edge is colored.
+            var (falling, drop) = EyebrightLife.Drops(file);
+            var picture = eye.Draw(falling, Side(box));
+            var unit = Side(box) / 2 / picture.Reach;
+            UpdatePainter.Around(canvas, box, file, Apart * unit, look, colors => Paint(canvas, box, picture, colors));
+            if (drop is not { } falls) return;
+            var (from, to) = (-picture.Reach * .9, picture.Gold.Spot.Y);
+            EyePainter.Drop(canvas, Middle(box) + new Vector(0, from + (to - from) * falls.Fallen) * unit, .1 * falls.Size * unit, look);
+        }
+
         internal override Icon IconOf(RayIcon icon, RayMotion policy) => new Live(this, new(Flower, icon, policy));
 
         internal override bool Unfold(DrawingContext canvas, Rect box, RayIcon icon, double open, Look look)

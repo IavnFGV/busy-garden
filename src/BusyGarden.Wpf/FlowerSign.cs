@@ -12,6 +12,8 @@ public sealed class FlowerSign : RayView
     private RaySignMotion? morph;
     private HeaderBloomMotion? bloom;
     private RayStroke[] frame = [];
+    private readonly RayPainter pale = new(); // Its colors differ: one painter would make its pens anew in every frame.
+    private LanternScene? update;
     private int? icon;
     private int size;
     private bool explicitShape, hovered;
@@ -20,7 +22,7 @@ public sealed class FlowerSign : RayView
         typeof(FlowerSign), new PropertyMetadata(false, (d, _) => ((FlowerSign)d).Refresh()));
     public bool BloomOnHover { get => (bool)GetValue(BloomOnHoverProperty); set => SetValue(BloomOnHoverProperty, value); }
 
-    /// <summary>What a lantern or an eye shows: the work of the program or a download. Without it the lantern is lit and the eye open. The flowers of rays do not have it.</summary>
+    /// <summary>What the flower shows. FlowerUpdate, a download, is for every flower; LanternState and EyeState, the work of the program, only for a lantern and an eye. Without it the lantern is lit and the eye open.</summary>
     public IFlowerStage? Stage
     {
         get => stage;
@@ -108,6 +110,14 @@ public sealed class FlowerSign : RayView
             live.Update(stage, size < 30 ? null : IsVisible && BloomOnHover && hovered, Policy, now);
             return;
         }
+        update = (stage as FlowerUpdate)?.At(now);
+        if (update is { Loading: not null }) return;
+        if (update is { Pose: { Strength: > 0 } looks })
+        {
+            var life = FlowerLife.Of(flower).InIcon(flower, Count, looks.Seconds);
+            frame = [.. RaySignShape.Of(flower, Count).Select((ray, i) => RaySignShape.Blend(ray, life[i], looks.Strength))];
+            return;
+        }
         if (morph != null)
         {
             frame = morph.Frame(now);
@@ -120,7 +130,7 @@ public sealed class FlowerSign : RayView
         frame = bloom.Frame(now);
     }
 
-    protected override bool Moving(double now) => morph?.Moving(now) == true || bloom?.Moving(now) == true || Live?.Moving(stage, now) == true;
+    protected override bool Moving(double now) => morph?.Moving(now) == true || bloom?.Moving(now) == true || (Live is { } live ? live.Moving(stage, now) : (stage as FlowerUpdate)?.Moving(now) == true);
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
@@ -130,8 +140,26 @@ public sealed class FlowerSign : RayView
             live.Sign(dc, new Rect(RenderSize), Look);
             return;
         }
-        var pad = frame.Any(r => r.Part == RayPart.Stem) ? Math.Min(ActualWidth, ActualHeight) * .12 : 0;
+        var side = Math.Min(ActualWidth, ActualHeight);
+        var pad = frame.Any(r => r.Part == RayPart.Stem) ? side * .12 : 0;
         var box = new Rect(RenderSize);
+        if (update?.Loading is { } file && Flower is { } flower)
+        {
+            if (FlowerLife.Of(flower).Loading(flower, Count, file) is { } own)
+            {
+                box.Inflate(-pad, -pad);
+                Painter.Draw(dc, box, own, Palette);
+                return;
+            }
+            // The ring of the icon goes a little out of its box.
+            pad = RaySignShape.Mix(side * .1, pad, 1 - file.Load);
+            box.Inflate(-pad, -pad);
+            var bold = UpdatePainter.Bold(file.Load);
+            RayStroke[] rays = [.. MenuIconMorph.Frame(flower, Icons.Get("update"), 1 - file.Load, Count).Select(ray => ray with { Width = ray.Width * bold })];
+            UpdatePainter.Arrow(dc, box, file, (side / 2 - pad) / Icons.Radius, Look, look => (look == Look ? Painter : pale).Draw(dc, box, rays, (look.First, look.Second, look.Hero)));
+            return;
+        }
+        if (update is { } scene) box.Offset(scene.Pose.X * side / 2, 0);
         box.Inflate(-pad, -pad);
         Painter.Draw(dc, box, frame, Palette, finest: Diameter < 48 ? RayPainter.Finest(Count + 1) : 1);
     }

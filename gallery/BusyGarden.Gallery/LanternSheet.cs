@@ -44,7 +44,7 @@ internal sealed class LanternSheet(Flower flower) : FrameworkElement
         Row(2, i => i < 4 ? header.At(i * Timings.Get("hover").Seconds / 4) : new(hover.At(LanternPose.Lit, Timings.Get("header-life").Seconds * ((i - 4) / 2 + .3 + i % 2 * .3))));
         foreach (var row in new[] { 3, 4 })
         {
-            var update = new LanternUpdate(policy);
+            var update = new FlowerUpdate(policy);
             update.Check(0);
             update.Answer(true, 1);
             update.Download(2);

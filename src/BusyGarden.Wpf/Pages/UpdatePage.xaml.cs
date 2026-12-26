@@ -44,13 +44,20 @@ public partial class UpdatePage : UserControl
     private string? problem;
     private bool deferred, installing, stopped, checking;
 
-    private readonly LanternUpdate lantern = new(RayMotion.Current);
+    private bool? installable; // Said by a preview; otherwise the installer knows.
+    private bool previewed;
+    private Func<string> label = () => "";
+    private readonly FlowerUpdate flower = new(RayMotion.Current);
 
     public UpdatePage()
     {
         InitializeComponent();
-        LiveFlower.Stage = lantern;
-        Loaded += (_, _) => ShowFlower();
+        LiveFlower.Stage = flower;
+        Loaded += (_, _) =>
+        {
+            ShowFlower();
+            Draw(); // Only now the buttons have their style and can be measured.
+        };
         Texts.Follow(this, Draw);
         IsVisibleChanged += (_, _) => // The settings may have changed meanwhile.
         {
@@ -61,8 +68,10 @@ public partial class UpdatePage : UserControl
 
     private void ShowFlower()
     {
-        Show(LiveFlower, LiveSign.Of(LiveFlower.Flower) != null);
-        LiveFlower.Width = LiveFlower.Height = Lantern.Of(LiveFlower.Flower) != null ? 120 : 72; // The eye tells nothing here: more place for the words.
+        var own = ProgressView != null && Amounts.Visibility == Visibility.Visible;
+        Show(LiveFlower, !own);
+        Show(ProgressPlace, own);
+        LiveFlower.Width = LiveFlower.Height = Lantern.Of(LiveFlower.Flower) != null ? 120 : 96; // The lantern leaves place for its fallen berry.
     }
 
     private void ShowDaily()
@@ -88,11 +97,15 @@ public partial class UpdatePage : UserControl
     /// <summary>The update waited for the end of the work and can be installed: the program may ask and call RestartAsync.</summary>
     public event Action? Ready;
 
-    /// <summary>Takes the place of the bar, for example a flower of the program that fills with the download.</summary>
+    /// <summary>A drawing of the program itself instead of its flower. It has to be made of the flower too: rule update-flower.</summary>
     public FrameworkElement? ProgressView
     {
         get => ProgressPlace.Content as FrameworkElement;
-        set => ProgressPlace.Content = value ?? Bar;
+        set
+        {
+            ProgressPlace.Content = value;
+            ShowFlower();
+        }
     }
 
     public void Connect(UpdateSource value)
@@ -101,7 +114,7 @@ public partial class UpdatePage : UserControl
         ShowDaily();
         Draw();
         if (value.Checker.State is UpdateState.NotChecked or UpdateState.Checking) return;
-        lantern.Check(Now);
+        flower.Check(Now);
         Answer();
     }
 
@@ -115,7 +128,7 @@ public partial class UpdatePage : UserControl
     {
         if (source == null || transfer != null || installing) return;
         var check = source.Checker.CheckAsync();
-        lantern.Check(Now);
+        flower.Check(Now);
         Draw();
         await check;
         Answer();
@@ -125,7 +138,7 @@ public partial class UpdatePage : UserControl
         Checked?.Invoke();
     }
 
-    private void Answer() => lantern.Answer(source!.Checker.State switch { UpdateState.Available => true, UpdateState.Failed => null, _ => false }, Now);
+    private void Answer() => flower.Answer(source!.Checker.State switch { UpdateState.Available => true, UpdateState.Failed => null, _ => false }, Now);
 
     /// <summary>Call when the program becomes busy or free.</summary>
     public void WorkChanged()
@@ -149,7 +162,9 @@ public partial class UpdatePage : UserControl
     public static string Title(BuildVersion version) =>
         version.Released ? Speech.Text("garden.update.build", version.Product, version.Build) : Speech.Text("garden.update.built-by-hand", version.Product);
 
-    private bool CanInstall => source is { Download: not null, Install.CanInstall: true };
+    private bool CanInstall => installable ?? source is { Download: not null, Install.CanInstall: true };
+
+    private bool HasFile => verified != null || previewed;
 
     private void Draw()
     {
@@ -159,7 +174,7 @@ public partial class UpdatePage : UserControl
         var available = updates.State == UpdateState.Available;
         var active = transfer != null || installing;
         var chosen = available || selected != null;
-        Moves.Words(StateText, installing ? Speech.Text("garden.update.preparing") : verified != null ? Speech.Text("garden.update.ready")
+        Moves.Words(StateText, installing ? Speech.Text("garden.update.preparing") : HasFile ? Speech.Text("garden.update.ready")
             : checking ? Speech.Text("garden.update.verifying") : transfer != null ? Speech.Text("garden.update.downloading") : updates.State switch
         {
             UpdateState.Available => newest!.Version.Product == version.Product ? Speech.Text("garden.update.new-build", newest.Version.Build) : Speech.Text("garden.update.new-version", Title(newest.Version)),
@@ -174,27 +189,48 @@ public partial class UpdatePage : UserControl
         NotesText.Text = Plain(newest?.Notes ?? "");
         Show(NotesView, NotesText.Text != "");
 
-        Show(DownloadButton, !active && chosen);
+        Show(DownloadButton, chosen);
         // A plain button has no fill: its text and not its edge stands in line with the page.
-        Actions.Margin = new Thickness(!active && chosen ? 0 : -10, 14, 0, 0);
-        DownloadButton.IsEnabled = !(deferred && busy);
-        DownloadButton.Content = !CanInstall ? Speech.Text("garden.update.browser") : busy ? source.LaterText
-            : verified != null ? Speech.Text("garden.update.restart") : selected != null ? Speech.Text("garden.update.continue") : Speech.Text("garden.update.start");
-        Show(CancelButton, transfer != null || deferred && verified != null);
+        Actions.Margin = new Thickness(chosen ? 0 : -10, 14, 0, 0);
+        DownloadButton.IsEnabled = !active && !(deferred && busy);
+        // While its work goes on the button keeps its words, and with them its width.
+        if (!active) label = !CanInstall ? () => Speech.Text("garden.update.browser") : busy ? () => source.LaterText
+            : HasFile ? () => Speech.Text("garden.update.restart") : selected != null ? () => Speech.Text("garden.update.continue") : () => Speech.Text("garden.update.start");
+        if (chosen) Reserve();
+        DownloadButton.Content = label();
+        Show(CancelButton, transfer != null || deferred && HasFile);
         Show(ManualButton, CanInstall && chosen);
+        ManualButton.IsEnabled = !installing;
         CheckButton.IsEnabled = !active && updates.State != UpdateState.Checking;
 
-        Show(ProgressPanel, selected != null && progress.Done > 0 || transfer != null);
-        Bar.Value = Share ?? 0;
+        // Hidden and not collapsed: its line is there from the start.
+        Amounts.Visibility = selected != null && progress.Done > 0 || transfer != null ? Visibility.Visible : Visibility.Hidden;
+        ShowFlower();
         Amounts.Text = progress.Total is > 0 and var total
             ? Speech.Text("garden.update.amounts", Math.Floor(100.0 * progress.Done / total), Size(progress.Done), Size(total))
             : progress.Done > 0 ? Speech.Text("garden.update.downloaded", Size(progress.Done)) : Speech.Text("garden.update.connecting");
         HowText.Say(problem ?? (deferred ? Speech.Text("garden.update.after-work")
             : installing ? Speech.Text("garden.update.will-reopen")
-            : verified != null ? Speech.Text("garden.update.will-update")
+            : HasFile ? Speech.Text("garden.update.will-update")
             : transfer != null || CanInstall && available ? Speech.Text("garden.update.can-work")
             : Speech.Text("garden.update.network")));
         Paint(HowText, problem != null, "Muted");
+    }
+
+    /// <summary>The place for its longest word at once: a button that grows would push the next one under the mouse.</summary>
+    private void Reserve()
+    {
+        DownloadButton.MinWidth = !CanInstall ? 0 : new[] { "garden.update.start", "garden.update.continue", "garden.update.restart" }.Max(word =>
+        {
+            // A button in the window would measure its new words only in the next layout.
+            var like = new Button
+            {
+                Style = DownloadButton.Style, Padding = DownloadButton.Padding, Content = Speech.Text(word),
+                FontFamily = DownloadButton.FontFamily, FontSize = DownloadButton.FontSize, FontWeight = DownloadButton.FontWeight,
+            };
+            like.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return like.DesiredSize.Width;
+        });
     }
 
     private double? Share => progress.Total is > 0 and var total ? (double)progress.Done / total : null;
@@ -233,7 +269,7 @@ public partial class UpdatePage : UserControl
             (progress, checking) = (value, value.Checking);
             Report(DownloadState.Running);
         });
-        lantern.Download(Now);
+        flower.Download(Now);
         Report(DownloadState.Running);
         var state = DownloadState.Done;
         try
@@ -260,12 +296,29 @@ public partial class UpdatePage : UserControl
         WorkChanged();
     }
 
-    /// <summary>A picture of the download for the gallery, without a download.</summary>
+    /// <summary>Before the first press, for the gallery and the tests: as in an installed program.</summary>
+    internal void Preview()
+    {
+        installable = true;
+        Draw();
+    }
+
+    /// <summary>A picture of the download, without a download.</summary>
     internal void Preview(DownloadProgress value)
     {
+        Preview();
         (selected, transfer, progress) = (source!.Checker.Newest!.Version, new(), value);
-        lantern.Download(Now);
+        flower.Download(Now);
         Report(DownloadState.Running);
+    }
+
+    /// <summary>A picture of the end: the file is here, then the button has been pressed.</summary>
+    internal void Preview(bool pressed)
+    {
+        (transfer, previewed) = (null, true);
+        if (!pressed) Report(DownloadState.Done);
+        installing = pressed;
+        Draw();
     }
 
     private void Report(DownloadState state)
@@ -273,10 +326,10 @@ public partial class UpdatePage : UserControl
         Draw();
         switch (state)
         {
-            case DownloadState.Running: lantern.Share(Share ?? 0, Now); break;
-            case DownloadState.Done: lantern.Done(Now); break;
-            case DownloadState.Paused: lantern.Cancelled(Now); break;
-            default: lantern.Failed(Now); break;
+            case DownloadState.Running: flower.Share(Share ?? 0, Now); break;
+            case DownloadState.Done: flower.Done(Now); break;
+            case DownloadState.Paused: flower.Cancelled(Now); break;
+            default: flower.Failed(Now); break;
         }
         Progressed?.Invoke(Share, state);
     }

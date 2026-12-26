@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using BusyGarden.Motion.Data;
 using BusyGarden.Support;
 using BusyGarden.Wpf.Pages;
 using Xunit;
@@ -106,6 +107,83 @@ public class WindowTests
         Assert.Equal(1, told);
         Assert.Equal(Visibility.Collapsed, page.DownloadButton.Visibility);
     });
+
+    // Rule look-button-stays: a second click must not get into another button.
+    [Fact]
+    public async Task PressedButtonStaysInItsPlace() => await Ui.Run(async () =>
+    {
+        var page = await Offered();
+        var window = Ui.Hidden(new BusyGardenWindow { Width = 900, Height = 640, Content = new Grid { Margin = new Thickness(222, 18, 22, 18), Children = { page } } });
+        page.Preview();
+        await Ui.Settle();
+        Rect Place(FrameworkElement button) => button.TransformToAncestor(page).TransformBounds(new Rect(button.RenderSize));
+        var (main, manual) = (Place(page.DownloadButton), Place(page.ManualButton));
+        Assert.True(page.DownloadButton.IsEnabled);
+        var moments = new (Action Go, bool Enabled, string Words)[]
+        {
+            (() => page.Preview(new DownloadProgress(118, 184)), false, "Обновить"),
+            (() => page.Preview(pressed: false), true, "Перезапустить"),
+            (() => page.Preview(pressed: true), false, "Перезапустить"),
+        };
+        foreach (var (go, enabled, words) in moments)
+        {
+            go();
+            await Ui.Settle();
+            Assert.Equal((true, enabled, words), (page.DownloadButton.IsVisible, page.DownloadButton.IsEnabled, (string)page.DownloadButton.Content));
+            Assert.Equal((main, manual), (Place(page.DownloadButton), Place(page.ManualButton)));
+        }
+        window.Close();
+    });
+
+    // Rule update-flower: for every flower, those to come too.
+    [Fact]
+    public async Task EveryFlowerShowsTheDownloadItself() => await Ui.Run(async () =>
+    {
+        foreach (var flower in Flower.All)
+        {
+            var page = await Offered();
+            RayView.SetFlower(page, flower);
+            var window = Ui.Hidden(new BusyGardenWindow { Width = 900, Height = 640, Content = page });
+            await Ui.Settle();
+            var before = Picture(page.LiveFlower);
+            page.Preview(new DownloadProgress(20, 100));
+            await Ui.Settle();
+            var some = Picture(page.LiveFlower);
+            page.Preview(new DownloadProgress(80, 100));
+            await Ui.Settle();
+            Assert.True(page.LiveFlower.IsVisible, flower.Id);
+            Assert.Empty(Inside<ProgressBar>(page));
+            Assert.False(before.SequenceEqual(some), $"{flower.Id}: the flower does not change");
+            Assert.False(some.SequenceEqual(Picture(page.LiveFlower)), $"{flower.Id}: the share is not seen");
+            page.ProgressView = new Border(); // Two pictures of one download would be too many.
+            Assert.False(page.LiveFlower.IsVisible);
+            window.Close();
+        }
+    });
+
+    private static string Newer => $$"""
+        [{ "draft": false, "prerelease": false, "tag_name": "{{Next.Tag}}", "published_at": "2026-12-18T10:00:00Z", "body": "Новое",
+           "assets": [{ "name": "Sample-{{Next.Tag[1..]}}-win-x64-setup.exe", "state": "uploaded" }] }]
+        """;
+    private static readonly BuildVersion Next = new(1, 1, 0, 6);
+
+    private static byte[] Picture(FrameworkElement of)
+    {
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(900, 200, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(of);
+        var bytes = new byte[900 * 200 * 4];
+        bitmap.CopyPixels(bytes, 900 * 4, 0);
+        return bytes;
+    }
+
+    private static async Task<UpdatePage> Offered()
+    {
+        var page = new UpdatePage();
+        page.Connect(new UpdateSource(App, new UpdateChecker(App, new Answer(Newer))));
+        await page.CheckAsync();
+        Assert.Equal(Visibility.Visible, page.DownloadButton.Visibility);
+        return page;
+    }
 
     [Fact]
     public void DailyCheckIsChosenOnThePage() => Ui.Run(() =>

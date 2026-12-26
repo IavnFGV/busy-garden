@@ -260,6 +260,47 @@ public sealed class MotionTests
         public int GetHashCode(RayStroke ray) => 0;
     }
 
+    // A download begins and ends with the flower at rest, never jumps and has all the rays; a new flower without its own way is let through.
+    [Fact]
+    public void DownloadBeginsAndEndsWithTheFlower()
+    {
+        var own = 0;
+        foreach (var flower in Flower.All)
+        {
+            var count = flower.RaysFor(96);
+            RayStroke[]? At(double load, double share, double? time) => FlowerLife.Of(flower).Loading(flower, count, new(load, 1, share, LanternDownload.Ring) { Time = time });
+            if (At(1, 0, 0) is null) continue;
+            own++;
+            var home = RaySignShape.Of(flower, count);
+            foreach (var share in new[] { 0, .37, 1 })
+                foreach (var (ray, rest) in At(0, share, 1.3)!.Zip(home))
+                    Assert.True(Math.Abs(ray.X - rest.X) + Math.Abs(ray.Y - rest.Y) + Math.Abs(ray.Half - rest.Half) + Math.Abs(ray.Angle - rest.Angle) + Math.Abs(ray.Opacity - 1) + ray.Rainbow < 1e-6, flower.Id);
+            Assert.All(At(1, 1, null)!, ray => Assert.Equal(1, ray.Opacity, 6)); // Everything is here: nothing is pale.
+            Assert.Contains(At(1, .5, null)!, ray => ray.Opacity < .5);
+            for (var i = 0; i < 500; i++)
+            {
+                var (a, b) = (At(1, i / 500.0, i * .02)!, At(1, (i + 1) / 500.0, (i + 1) * .02)!);
+                Assert.Equal(home.Length, a.Length);
+                Assert.All(a.Zip(b), pair => Assert.InRange(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y), 0, .06));
+            }
+        }
+        Assert.Equal(3, own);
+    }
+
+    [Fact]
+    public void DropsFallIntoTheEye()
+    {
+        LanternLoading Now(double? time, double load = 1) => new(load, 1, .5, LanternDownload.Ring) { Time = time };
+        var lap = Timings.Get("lap").Seconds;
+        Assert.Equal((EyePose.Calm, null), EyebrightLife.Drops(Now(null)));
+        Assert.Equal(EyePose.Calm, EyebrightLife.Drops(Now(lap * .3, 0)).Pose);
+        var moments = Enumerable.Range(0, 401).Select(i => EyebrightLife.Drops(Now(lap * i / 400))).ToArray();
+        Assert.Contains(moments, moment => moment.Pose.Open < .05);
+        Assert.Contains(moments, moment => moment.Drop is { Fallen: > .95, Size: > .95 });
+        Assert.All(moments.Zip(moments.Skip(1)), pair => Assert.InRange(Math.Abs(pair.First.Pose.Open - pair.Second.Pose.Open) + Math.Abs(pair.First.Pose.Y - pair.Second.Pose.Y), 0, .12));
+        Assert.All(moments, moment => Assert.InRange(moment.Pose.Open, 0, 1.001));
+    }
+
     // The words in style/ and the tables the programs run by are one thing.
     [Fact]
     public void RulesSayWhatTheTablesDo()

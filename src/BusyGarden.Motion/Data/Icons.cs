@@ -157,6 +157,9 @@ public static class Icons
     /// <summary>The box and the pen of the common icons.</summary>
     internal static (RayBox Box, double Width) Common => (Hand.Box, Hand.Width);
 
+    /// <summary>Units of a common icon in the radius of the flower it becomes.</summary>
+    public static double Radius => Hand.Box.Radius;
+
     public static IReadOnlyList<RayIcon> All => [.. Known.Values.OrderBy(icon => icon.Class).ThenBy(icon => icon.Id, StringComparer.Ordinal)];
 
     public static RayIcon Get(string id) => Known.GetValueOrDefault(id)
