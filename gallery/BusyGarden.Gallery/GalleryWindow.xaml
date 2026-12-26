@@ -35,7 +35,10 @@
                     <StackPanel x:Name="Palettes"/>
                 </StackPanel>
             </ScrollViewer>
-            <pages:UpdatePage x:Name="UpdateScreen" Margin="0,0,8,0"/>
+            <DockPanel Margin="0,0,8,0">
+                <local:InstallExample x:Name="Example" DockPanel.Dock="Bottom" Margin="0,8,0,0"/>
+                <pages:UpdatePage x:Name="UpdateScreen"/>
+            </DockPanel>
             <pages:FeedbackPage x:Name="FeedbackScreen" Margin="0,0,8,0"/>
             <pages:AboutPage x:Name="AboutScreen"/>
         </Grid>

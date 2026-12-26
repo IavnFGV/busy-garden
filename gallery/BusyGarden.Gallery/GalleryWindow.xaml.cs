@@ -22,6 +22,12 @@ public partial class GalleryWindow : BusyGardenWindow
 
         var daily = true;
         UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)) { Daily = () => daily, DailyChosen = on => daily = on });
+        // An example for the programs, and of the sign of this window itself.
+        var house = new BirdhouseSign { Width = 96, Height = 96 };
+        UpdateScreen.Rehearsal = Example.PlayAsync;
+        UpdateScreen.ProgressView = house;
+        UpdateScreen.Progressed += (share, state) => house.Share = state == DownloadState.Running ? share ?? 0 : null;
+        UpdateScreen.Preview();
         FeedbackScreen.Connect(Invented.Feedback(), Speech.Text("feedback.journal"));
         var title = Speech.Text("app.short-name");
         AboutScreen.Connect(new AboutInfo(title, Speech.Text("about.purpose"), Invented.App.Version,
@@ -52,7 +58,7 @@ public partial class GalleryWindow : BusyGardenWindow
     {
         if (e.Source != Sections) return;
         for (var i = 0; i < Pages.Children.Count; i++) Pages.Children[i].Visibility = i == Section ? Visibility.Visible : Visibility.Collapsed;
-        if (Pages.Children[Section] == UpdateScreen) UpdateScreen.Begin();
+        if (UpdateScreen.Parent == Pages.Children[Section]) UpdateScreen.Begin();
     }
 
     private static void Add(Panel panel, string group, string name, object content, bool chosen, Action choose)

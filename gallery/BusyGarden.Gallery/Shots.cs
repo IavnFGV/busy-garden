@@ -71,6 +71,8 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
             Save(window, $"{names[i]}-{name}");
         }
 
+        var (house, rehearsal) = (window.UpdateScreen.ProgressView, window.UpdateScreen.Rehearsal);
+        (window.UpdateScreen.ProgressView, window.UpdateScreen.Rehearsal) = (null, null); // The flowers of the programs show it themselves.
         foreach (var page in window.FlowerPages.Where(page => page.ShowBoard != null))
         {
             window.Section = names.Length - Flower.All.Count + window.FlowerPages.ToList().IndexOf(page);
@@ -89,6 +91,7 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
             window.UpdateScreen.Resources.MergedDictionaries.Remove(colors);
         }
         window.UpdateScreen.ClearValue(RayView.FlowerProperty);
+        (window.UpdateScreen.Rehearsal, window.UpdateScreen.ProgressView) = (rehearsal, house);
 
         window.Section = 0;
         await Settle();
@@ -139,7 +142,7 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
     {
         const int moments = 10, pixels = 288;
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (movie, frames) in new[] { (ElementsPage.Movie(), moments), (null, 1) })
+        foreach (var (movie, frames) in new[] { (InstallExample.Movie(), moments), (null, 1) })
         {
             var sheet = await InstallWindow.Sheet(movie, null, frames, pixels);
             for (var i = 0; i < frames; i++)
