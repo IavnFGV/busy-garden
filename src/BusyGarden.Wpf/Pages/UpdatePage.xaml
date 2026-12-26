@@ -11,8 +11,22 @@
                 <ContentControl x:Name="ProgressPlace" Focusable="False" VerticalAlignment="Center" Visibility="Collapsed"/>
             </Grid>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock x:Name="StateText" Style="{DynamicResource PageText}" AutomationProperties.LiveSetting="Polite"/>
-                <TextBlock x:Name="InstalledText" Style="{DynamicResource BodyText}" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
+                <TextBlock x:Name="StateText" Style="{DynamicResource SectionText}" AutomationProperties.LiveSetting="Polite"/>
+                <!-- Both lines are always here, whatever the state is: rule update-versions. -->
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition/>
+                        <RowDefinition/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{w:Text garden.update.installed}" Style="{DynamicResource BodyText}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <TextBlock x:Name="InstalledText" Grid.Column="1" Style="{DynamicResource PageText}"/>
+                    <TextBlock Grid.Row="1" Text="{w:Text garden.update.new}" Style="{DynamicResource BodyText}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <TextBlock x:Name="NewText" Grid.Row="1" Grid.Column="1" Style="{DynamicResource PageText}"/>
+                </Grid>
                 <TextBlock x:Name="Amounts" Style="{DynamicResource NoteText}" Margin="0,4,0,0" Typography.NumeralAlignment="Tabular" Visibility="Hidden"/>
             </StackPanel>
         </DockPanel>
@@ -37,6 +51,7 @@
                       FocusVisualStyle="{DynamicResource Focus}" AutomationProperties.Name="{w:Text garden.update.what-is-new}">
             <StackPanel>
                 <TextBlock Text="{w:Text garden.update.what-is-new}" Style="{DynamicResource SectionText}" Margin="0,0,8,6"/>
+                <TextBlock x:Name="PublishedText" Style="{DynamicResource NoteText}" Margin="0,0,8,6"/>
                 <TextBlock x:Name="NotesText" Style="{DynamicResource BodyText}" Margin="0,0,8,0"/>
             </StackPanel>
         </ScrollViewer>

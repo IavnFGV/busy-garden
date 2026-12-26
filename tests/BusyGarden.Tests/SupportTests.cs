@@ -45,6 +45,31 @@ public sealed class SupportTests : IDisposable
         return checker;
     }
 
+    [Fact]
+    public async Task SecondQuestionWaitsForTheSameAnswer()
+    {
+        var slow = new Slow();
+        var checker = new UpdateChecker(App(), slow);
+        var (first, second) = (checker.CheckAsync(), checker.CheckAsync());
+        Assert.False(second.IsCompleted);
+        slow.Answer.SetResult(new(HttpStatusCode.OK) { Content = new StringContent("[]") });
+        await second;
+        Assert.Equal((1, UpdateState.NoReleases), (slow.Asked, checker.State));
+        await first;
+    }
+
+    private sealed class Slow : HttpMessageHandler
+    {
+        internal readonly TaskCompletionSource<HttpResponseMessage> Answer = new();
+        internal int Asked;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
+        {
+            Asked++;
+            return Answer.Task;
+        }
+    }
+
     private async Task<(UpdateChecker Checker, List<string> Asked)> CheckMoved(Func<Uri, string?> moved)
     {
         var asked = new List<string>();

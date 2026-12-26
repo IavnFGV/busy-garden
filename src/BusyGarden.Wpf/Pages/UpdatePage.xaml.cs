@@ -49,6 +49,8 @@ public partial class UpdatePage : UserControl
     private DownloadProgress progress;
     private string? problem, broken; // Broken: an installation has failed, a report can tell why.
     private bool deferred, installing, stopped, checking;
+    private bool asked; // Since the window was opened.
+    private Window? host;
 
     private bool? installable; // Said by a preview; otherwise the installer knows.
     private bool previewed;
@@ -69,6 +71,7 @@ public partial class UpdatePage : UserControl
         {
             ShowFlower();
             ShowDaily();
+            if (IsVisible && host != null && !asked) Begin(); // The window was hidden and is open again on this page.
         };
     }
 
@@ -136,10 +139,14 @@ public partial class UpdatePage : UserControl
         if (broken != null) source?.Report?.Invoke(broken);
     }
 
-    /// <summary>The page is on the screen: checks once by itself.</summary>
+    /// <summary>The page is on the screen: asks by itself, once for every opening of the window, however fresh the daily answer is. A version already found needs no question. Rule update-open.</summary>
     public void Begin()
     {
-        if (source?.Checker.State is UpdateState.NotChecked or UpdateState.Failed) _ = CheckAsync();
+        if (host == null && (host = Window.GetWindow(this)) != null)
+            host.IsVisibleChanged += (_, _) => asked &= host.IsVisible;
+        if (source == null || source.Checker.State == UpdateState.Available || asked && source.Checker.State != UpdateState.Failed) return;
+        asked = true;
+        _ = CheckAsync();
     }
 
     public async Task CheckAsync()
@@ -195,15 +202,24 @@ public partial class UpdatePage : UserControl
         Moves.Words(StateText, installing ? Speech.Text("garden.update.preparing") : HasFile ? Speech.Text("garden.update.ready")
             : checking ? Speech.Text("garden.update.verifying") : transfer != null ? Speech.Text("garden.update.downloading") : updates.State switch
         {
-            UpdateState.Available => newest!.Version.Product == version.Product ? Speech.Text("garden.update.new-build", newest.Version.Build) : Speech.Text("garden.update.new-version", Title(newest.Version)),
+            UpdateState.Available => Speech.Text("garden.update.available"),
             UpdateState.Latest => Speech.Text("garden.update.latest"),
             UpdateState.NoReleases => Speech.Text("garden.update.no-releases"),
             UpdateState.Failed => Speech.Text("garden.update.check-failed"),
             _ => Speech.Text("garden.update.checking"),
         });
         Paint(StateText, updates.State == UpdateState.Failed && !active, "Ink");
-        InstalledText.Text = Speech.Text("garden.update.installed", Title(version))
-            + (available && newest!.Published is { } date ? Speech.Text("garden.update.published", date.LocalDateTime) : "");
+        InstalledText.Text = Title(version);
+        var next = selected ?? (available ? newest!.Version : null);
+        NewText.Text = next != null ? Title(next) : updates.State switch
+        {
+            UpdateState.Latest => Speech.Text("garden.update.none-newer"),
+            UpdateState.NoReleases => Speech.Text("garden.update.none"),
+            _ => Speech.Text("garden.update.unknown"),
+        };
+        Paint(NewText, false, next != null ? "Ink" : "Muted");
+        PublishedText.Text = available && newest!.Published is { } date ? Speech.Text("garden.update.published", date.LocalDateTime) : "";
+        Show(PublishedText, PublishedText.Text != "");
         NotesText.Text = Plain(newest?.Notes ?? "");
         Show(NotesView, NotesText.Text != "");
 
