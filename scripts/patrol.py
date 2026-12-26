@@ -13,7 +13,7 @@ TITLE, LABEL, ROUND = 'Требования и ответы программ', '
 FAMILY = json.loads((conform.GARDEN / 'docs/family.json').read_text('utf-8'))
 CREDITS = 30  # At most for one program; Copilot takes no smaller limit. The monthly allowance belongs to the author.
 DIFF = '.garden-diff.patch'
-BROKEN = 'нарушено: '
+BROKEN, DONE = 'нарушено: ', ' закрыт: сделано'
 BLOB = 'https://github.com/IavnFGV/busy-garden/blob/main/'
 
 
@@ -52,6 +52,9 @@ def task(folder, rows, before, declined=(), only=None, new=()):
 
 Уже в работе, молчи об этом:
 {chr(10).join(f'- {name}: {note}' for name, state, note, _ in rows if state == conform.WORK) or '- ничего'}
+
+Главный тикет закрыт как сделанный. Проверь по коду и ответь про каждое: "fixed" или "broken". Промолчал – спросим снова:
+{chr(10).join(f'- {name}: {note}' for name, state, note, _ in rows if state == conform.SAID and note.endswith(DONE)) or '- ничего'}
 
 В прошлый раз ты нашёл:
 {known}
@@ -92,6 +95,13 @@ def merged(old, said):
     return [one for one in old if one['verdict'] == 'broken' and one['rule'] not in told] + [one for one in said if one['verdict'] != 'fixed']
 
 
+def answered(rows, marks, new, said):
+    """A closed ticket needs a plain answer. Without one the rule stays unread, so it is asked again the next time."""
+    told = {one['rule'] for one in said if one['verdict'] in ('fixed', 'broken')}
+    for name, state, note, _ in rows:
+        if state == conform.SAID and note.endswith(DONE) and name in new and name not in told: marks.pop(name, None)
+
+
 def mark(row):
     _, state, note, demand = row
     return hashlib.sha256(f'{demand}{note if state in (conform.SAID, conform.EXCUSED) else ""}'.encode()).hexdigest()[:8]
@@ -106,15 +116,20 @@ def reading(folder, commit, rows, before, reader, declined):
         kept = [one for one in found if one['rule'] in marks and one['rule'] not in new]
         if new:
             old = [one for one in found if one['rule'] in new]
-            kept += merged(old, [one for one in reader(folder, rows, old, declined, only=new) if one['rule'] in new])
+            said = [one for one in reader(folder, rows, old, declined, only=new) if one['rule'] in new]
+            kept += merged(old, said)
+            answered(rows, marks, new, said)
         return {'commit': commit, 'marks': marks, 'found': kept}
     diff = ''
     if was is not None and conform.git(folder, 'cat-file', '-t', before['commit']) == 'commit': diff = conform.git(folder, 'diff', before['commit'], commit)
     file = pathlib.Path(folder, DIFF)
     if 0 < len(diff) < 200_000: file.write_text(diff, 'utf-8')  # A bigger one is as good as reading everything anew.
     old = [one for one in found if one['rule'] in marks]
-    try: return {'commit': commit, 'marks': marks, 'found': merged(old, [one for one in reader(folder, rows, old, declined, new=new if diff else ()) if one['rule'] in marks])}
+    try: said = [one for one in reader(folder, rows, old, declined, new=new if diff else ()) if one['rule'] in marks]
     finally: file.unlink(missing_ok=True)
+    found = merged(old, said)
+    answered(rows, marks, new, said)
+    return {'commit': commit, 'marks': marks, 'found': found}
 
 
 def led(name):
@@ -138,7 +153,7 @@ def followed(rows, state_of):
                 state, note = conform.NO, f'{main} закрыт без работы, а в ответах причины нет: записать её или главный тикет; {sees}'
             elif known[main] != 'open':
                 broken = sees.startswith(BROKEN)
-                state, note = (conform.NO, f'{main} закрыт, а проблема осталась: {sees[len(BROKEN):]}') if broken else (conform.SAID, f'{main} закрыт: сделано')
+                state, note = (conform.NO, f'{main} закрыт, а проблема осталась: {sees[len(BROKEN):]}') if broken else (conform.SAID, main + DONE)
                 if not broken: claimed.append(name)
         after.append((name, state, note, demand))
     return after, claimed, sorted(set(unknown))
