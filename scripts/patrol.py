@@ -12,7 +12,6 @@ import conform
 
 TITLE, LABEL, ROUND = 'Требования и ответы программ', 'patrol', 'прогон'
 FAMILY = json.loads((conform.GARDEN / 'docs/family.json').read_text('utf-8'))
-MONTH = 40  # Credits of Copilot for all programs together. A round that has begun to read a program finishes it.
 SPENT = []  # What Copilot has cost in this run.
 CREDITS = 30  # At most for one program; Copilot takes no smaller limit. The monthly allowance belongs to the author.
 DIFF = '.garden-diff.patch'
@@ -327,7 +326,7 @@ def page(seen, when, version):
     lines = [f'Проверено {when} по правилам Делового сада {version}. Эту страницу ведёт `scripts/patrol.py`, руками не править.', '',
              f'Что значит каждое требование – [style/rules.md]({BLOB}style/rules.md). Ответы программ – [docs/answers]({BLOB}docs/answers), порядок – [requirements.md]({BLOB}docs/requirements.md). Новое приходит отдельным тикетом с меткой `{ROUND}`.', '',
              '**нет** – проверка видит нарушение, что бы ни говорила программа. «нет ответа» – проверка сама увидеть не может, а программа не сказала. «–» – требование не для неё. «в работе» – проблему ведёт главный тикет в программе, прогон о ней молчит.', *matrix(seen), '',
-             f'Copilot читает код по понедельникам. В этом месяце потрачено {spent(seen, when_month()):.0f} из {MONTH} единиц.']
+             f'Copilot читает код по понедельникам. В этом месяце потрачено единиц: {spent(seen, when_month()):.0f}.']
     for one in FAMILY:
         got = seen[one['repo']]
         lines += ['', f'## {one["name"]}', '']
@@ -369,13 +368,11 @@ def around(old, reader):
             repo = one['repo']
             place = pathlib.Path(folder, repo.split('/')[1])
             before = old.get(repo, {})
-            over = reader and spent(old | seen, month) >= MONTH
             SPENT.clear()
             try:
                 run('git', 'clone', '-q', '--filter=blob:none', f'https://github.com/{repo}', str(place))
-                seen[repo] = look(place, before, None if over else reader, one.get('declined', []), one.get('common', False),
+                seen[repo] = look(place, before, reader, one.get('declined', []), one.get('common', False),
                                   {key.split()[1]: reply for key, reply in said.items() if key.split()[0] == repo})
-                if over: seen[repo]['unread'] = f'предел на месяц, {MONTH} единиц, исчерпан'
             except Exception as error: seen[repo] = before | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
             seen[repo]['spent'] = [month, round(spent({repo: before}, month) + sum(SPENT), 2)]
     return seen
