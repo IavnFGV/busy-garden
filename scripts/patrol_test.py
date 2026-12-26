@@ -51,7 +51,9 @@ class Patrol(unittest.TestCase):
         self.assertEqual(patrol.open_items('some/poppy', got), {})
         self.assertEqual([box for box, *_ in lines(got)], [' '] * 3)  # In work is not mended.
         self.assertTrue(all('в работе, some/poppy#9' in words for _, words, _ in lines(got)))
-        self.assertIn('а итога здесь нет', after('в работе', state=lambda _: False)['status']['journal-run'])
+        closed = after('в работе', lambda *_, **__: [one('journal-run', verdict='fixed')], state=lambda _: False)  # Mended, and nobody has said so.
+        self.assertEqual(patrol.standing(closed, 'journal-run'), 'да')
+        self.assertIn('проверка не согласна', closed['status']['feedback-crash'])
         self.assertEqual(after('в работе', state=mock.Mock(side_effect=RuntimeError))['unknown'], ['some/poppy#9'])
         got = after('сделано', lambda *_, **__: [])  # Said nothing: not a «да», and asked again.
         self.assertIn('проверка не согласна', got['status']['feedback-crash'])
@@ -81,6 +83,24 @@ class Patrol(unittest.TestCase):
         def comment(who, when, word): return {'authorAssociation': who, 'createdAt': when, 'body': f'/ответ some/poppy net-told: {word} some/poppy#9'}
         reports = [{'comments': [comment('OWNER', '2', 'сделано'), comment('NONE', '3', 'в работе')]}, {'comments': [comment('OWNER', '1', 'в работе')]}]
         with mock.patch.object(patrol, 'run', return_value=json.dumps(reports)): self.assertEqual(patrol.replies()['some/poppy net-told']['word'], 'сделано')
+
+    def test_new_is_laid_out_by_works_and_only_as_tickets(self):
+        now = {'some/poppy': seen({'net-told': 'нет', 'journal-run': 'нет', 'garden-version': 'нет', 'look-names': 'нет'}, [one('look-names', verdict='script-wrong')], states={'journal-work': 'посмотреть'}), 'some/flax': seen({'net-told': 'нет'}, [], unread='лимит')}
+        report = patrol.ticket(now, set())[1]
+        answered = patrol.ticked(report, {'some/poppy': now['some/poppy'] | {'work': ['garden-version'], 'status': {'garden-version': 'в работе, some/poppy#3'}}})
+        did, there = [], [{'number': 4, 'title': patrol.WORKS[1][1]}]
+        def run(*words, text=None):
+            did.append((words, text))
+            if words[2] == 'create': return 'https://github.com/some/poppy/issues/9\n'
+            return json.dumps([{'number': 5, 'body': answered}] if '--label' in words else there)
+        with mock.patch.object(patrol, 'run', run): self.assertEqual(patrol.lay(now), 'задачи: some/poppy#4, some/poppy#9')
+        self.assertEqual({words[:2] for words, _ in did}, {('gh', 'issue')})
+        self.assertLessEqual({words[2] for words, _ in did}, {'list', 'create', 'edit', 'comment'})
+        said = [words[-1] for words, _ in did if words[2] == 'comment' and words[3] == '5']
+        self.assertEqual(said, ['/ответ some/poppy journal-run, journal-work: в работе some/poppy#4', '/ответ some/poppy net-told: в работе some/poppy#9'])  # Not the answered one, not a mistake of the script, not what was not read.
+        self.assertEqual([patrol.understood(line)[1] for line in said], [0, 0])
+        text = next(text for words, text in did if words[2] == 'edit')
+        self.assertIn('/ответ some/poppy net-told: сделано some/poppy#9', text)
 
     def test_reply_is_shown_at_once(self):
         report, did = patrol.ticket({'some/poppy': seen({'net-told': 'нет', 'tray-open': 'нет'}), 'some/flax': seen()}, set())[1], []

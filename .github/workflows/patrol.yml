@@ -14,6 +14,10 @@ on:
         description: Let Copilot read the code too, it spends the monthly allowance
         type: boolean
         default: false
+      lay:
+        description: Make tickets in the programs of what is new, only by the word of the author
+        type: boolean
+        default: false
 
 concurrency:
   group: patrol
@@ -64,4 +68,27 @@ jobs:
       - run: python3 -X utf8 -B scripts/patrol.py --tell "$RUNNER_TEMP/seen.json"
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  lay: # Its key may only write tickets: it cannot change a program, and nothing here reads one.
+    needs: tell
+    if: github.event_name == 'schedule' || inputs.lay
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: seen
+          path: ${{ runner.temp }}
+      - run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::No PROGRAMS_TICKETS key: the reports are not laid out"; exit 0; fi
+          python3 -X utf8 -B scripts/patrol.py --lay "$RUNNER_TEMP/seen.json"
+        env:
+          GH_TOKEN: ${{ secrets.PROGRAMS_TICKETS }}
           GH_REPO: ${{ github.repository }}
