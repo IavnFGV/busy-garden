@@ -12,6 +12,8 @@ import conform
 
 TITLE, LABEL, ROUND = 'Требования и ответы программ', 'patrol', 'прогон'
 FAMILY = json.loads((conform.GARDEN / 'docs/family.json').read_text('utf-8'))
+MONTH = 40  # Credits of Copilot for all programs together. A round that has begun to read a program finishes it.
+SPENT = []  # What Copilot has cost in this run.
 CREDITS = 30  # At most for one program; Copilot takes no smaller limit. The monthly allowance belongs to the author.
 DIFF = '.garden-diff.patch'
 DONE = 'сделано'
@@ -22,7 +24,9 @@ BLOB = 'https://github.com/IavnFGV/busy-garden/blob/main/'
 
 def run(*words, text=None, **more):
     done = subprocess.run(words, input=text, capture_output=True, text=True, encoding='utf-8', errors='replace', **more)
-    if words[0] == 'copilot': print(done.stderr.strip()[-400:], file=sys.stderr)  # What it has cost.
+    if words[0] == 'copilot':
+        print(done.stderr.strip()[-400:], file=sys.stderr)
+        SPENT.extend(float(cost) for cost in re.findall(r'AI Credits\s+([\d.]+)', done.stderr))
     if done.returncode: raise RuntimeError(f'{" ".join(words[:2])}: {(done.stderr or done.stdout).strip()[-300:]}')
     return done.stdout.strip()
 
@@ -316,10 +320,14 @@ def matrix(seen):
     return lines + [f'| `{name}` | ' + ' | '.join(standing(seen[one['repo']], name) for one in FAMILY) + ' |' for name, *_ in conform.rules()]
 
 
+def when_month(): return datetime.date.today().strftime('%Y-%m')
+
+
 def page(seen, when, version):
     lines = [f'Проверено {when} по правилам Делового сада {version}. Эту страницу ведёт `scripts/patrol.py`, руками не править.', '',
              f'Что значит каждое требование – [style/rules.md]({BLOB}style/rules.md). Ответы программ – [docs/answers]({BLOB}docs/answers), порядок – [requirements.md]({BLOB}docs/requirements.md). Новое приходит отдельным тикетом с меткой `{ROUND}`.', '',
-             '**нет** – проверка видит нарушение, что бы ни говорила программа. «нет ответа» – проверка сама увидеть не может, а программа не сказала. «–» – требование не для неё. «в работе» – проблему ведёт главный тикет в программе, прогон о ней молчит.', *matrix(seen)]
+             '**нет** – проверка видит нарушение, что бы ни говорила программа. «нет ответа» – проверка сама увидеть не может, а программа не сказала. «–» – требование не для неё. «в работе» – проблему ведёт главный тикет в программе, прогон о ней молчит.', *matrix(seen), '',
+             f'Copilot читает код по понедельникам. В этом месяце потрачено {spent(seen, when_month()):.0f} из {MONTH} единиц.']
     for one in FAMILY:
         got = seen[one['repo']]
         lines += ['', f'## {one["name"]}', '']
@@ -340,7 +348,7 @@ def page(seen, when, version):
         if got.get('unread'): lines += ['', f'В этот раз Copilot код не прочитал: {cell(got["unread"])}']
         if got['excused']: lines += ['', 'Объяснено:', *(f'- `{name}`: {cell(note)}' for name, note in got['excused'].items())]
         if got['strange']: lines += ['', 'В `docs/garden.md` программы названы правила, которых нет: ' + cell(', '.join(got['strange']))]
-    state = json.dumps({repo: {key: got.get(key) for key in ('commit', 'states', 'broken', 'excused', 'strange', 'read', 'work', 'waits', 'status')} for repo, got in seen.items() if 'broken' in got}, ensure_ascii=False)
+    state = json.dumps({repo: {key: got.get(key) for key in ('commit', 'states', 'broken', 'excused', 'strange', 'read', 'work', 'waits', 'status', 'spent')} for repo, got in seen.items() if 'broken' in got}, ensure_ascii=False)
     return '\n'.join(lines) + f'\n\n<!-- state {state.replace("--", "- -")} -->\n'
 
 
@@ -349,17 +357,27 @@ def issue():
     return found[0] if found else None
 
 
+def spent(seen, month):
+    """The credits of this month, as the page remembers them."""
+    return sum(got['spent'][1] for got in seen.values() if (got.get('spent') or [''])[0] == month)
+
+
 def around(old, reader):
-    seen, said = {}, replies()
+    seen, said, month = {}, replies(), when_month()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         for one in FAMILY:
             repo = one['repo']
             place = pathlib.Path(folder, repo.split('/')[1])
+            before = old.get(repo, {})
+            over = reader and spent(old | seen, month) >= MONTH
+            SPENT.clear()
             try:
                 run('git', 'clone', '-q', '--filter=blob:none', f'https://github.com/{repo}', str(place))
-                seen[repo] = look(place, old.get(repo, {}), reader, one.get('declined', []), one.get('common', False),
+                seen[repo] = look(place, before, None if over else reader, one.get('declined', []), one.get('common', False),
                                   {key.split()[1]: reply for key, reply in said.items() if key.split()[0] == repo})
-            except Exception as error: seen[repo] = old.get(repo, {}) | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
+                if over: seen[repo]['unread'] = f'предел на месяц, {MONTH} единиц, исчерпан'
+            except Exception as error: seen[repo] = before | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
+            seen[repo]['spent'] = [month, round(spent({repo: before}, month) + sum(SPENT), 2)]
     return seen
 
 
@@ -401,7 +419,7 @@ def main():
         print(tell(seen))
     else:
         before = issue() if mode == '--look' and os.environ.get('GH_REPO') else None
-        seen = around(remembered(before['body']) if before else {}, read if mode == '--look' and shutil.which('copilot') else None)
+        seen = around(remembered(before['body']) if before else {}, read if mode == '--look' and os.environ.get('COPILOT') == 'yes' and shutil.which('copilot') else None)
         if mode == '--look': pathlib.Path(file).write_text(json.dumps(seen, ensure_ascii=False), 'utf-8')
         print(page(seen, 'сегодня', 'здесь').split('<!-- state')[0])
         print(ticket(seen, set())[1])
