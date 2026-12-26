@@ -57,7 +57,10 @@ class Conform(unittest.TestCase):
     def test_download_is_shown_by_the_flower(self):
         self.assertEqual(self.check()['update-flower'][0], conform.LOOK)  # Without Git the garden of the program is not seen.
         rows = self.check(files={'src/App/A.xaml': '<Grid>\n<ProgressBar Maximum="1"/></Grid>'})
-        self.assertEqual(rows['update-flower'], (conform.NO, 'полоса вместо цветка: src/App/A.xaml:2'))
+        self.assertEqual(rows['update-flower'][0], conform.NO)
+        self.assertIn('src/App/A.xaml:2', rows['update-flower'][1])
+        self.assertIn('/busy-daisy/', rows['update-flower'][1])  # The examples are the other programs of the family,
+        self.assertNotIn('/pocket-iris/', rows['update-flower'][1])  # and not the program itself.
         rows = self.check(files={'src/App/B.cs': 'updates.ProgressView = ring; SaveButton.Visibility = Visibility.Collapsed;'})
         self.assertEqual(rows['update-flower'][0], conform.LOOK)
         self.assertIn('src/App/B.cs:1', rows['look-button-stays'][1])
@@ -74,9 +77,9 @@ class Conform(unittest.TestCase):
             conform.git = fake
             self.assertIn('ждёт его выпуска', conform.update_flower(p)[1])
             known['v9.0.0'] = True
-            self.assertEqual(conform.update_flower(p), (conform.NO, 'на странице «Обновление» полоса вместо цветка; поставить сад v9.0.0'))
+            self.assertIn('поставить сад v9.0.0', conform.update_flower(p)[1])
             known['abc'] = True
-            self.assertEqual(conform.update_flower(p), (conform.OK, ''))
+            self.assertEqual(conform.update_flower(p)[0], conform.LOOK)  # Whether it is its own one, a script cannot see.
         finally: conform.git = kept
 
     def test_counted_colours_and_demo_pictures_are_let_through(self):

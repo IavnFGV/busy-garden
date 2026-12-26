@@ -206,16 +206,22 @@ def look_button_stays(p):
     return LOOK, 'кнопки, которые прячут: ' + some(hides) if hides else 'в своих окнах: гаснет ли нажатая кнопка на месте'
 
 
+def others(p):
+    """Where to see how it is done in the other programs. Made from the list of the family, so nobody has to keep it fresh."""
+    family = json.loads((GARDEN / 'docs/family.json').read_text('utf-8'))
+    return 'как сделано у других: ' + ', '.join(f'{one["name"]} https://github.com/{one["repo"]}/blob/HEAD/docs/motion.md' for one in family if one['name'] != russian(p))
+
+
 def update_flower(p):
     bars = p.find(r'<(?:\w+:)?ProgressBar\b|\bnew ProgressBar\b')
-    if bars: return NO, 'полоса вместо цветка: ' + some(bars)
+    if bars: return NO, f'полоса вместо своей анимации: {some(bars)}; {others(p)}'
     own = p.find(r'\.ProgressView = ')
-    if own: return LOOK, 'свой рисунок загрузки, сделан ли он из цветка: ' + some(own)
+    if own: return LOOK, f'свой рисунок загрузки, сделан ли он из цветка: {some(own)}; {others(p)}'
     file = GARDEN / f'data/flowers/{p.flower}.json'
-    if p.flower and file.exists() and 'lantern' in json.loads(file.read_text('utf-8')): return OK, 'фонарик'  # It could do it before the others.
-    old = since(p, 'update-flower')
-    if old is None: return LOOK, 'выпуск сада не виден'
-    return (NO, f'на странице «Обновление» полоса вместо цветка; {old}') if old else (OK, '')
+    lantern = p.flower and file.exists() and 'lantern' in json.loads(file.read_text('utf-8'))  # It could do it before the others.
+    old = '' if lantern else since(p, 'update-flower')
+    if old: return NO, f'на странице «Обновление» полоса вместо своей анимации; {old}; {others(p)}'
+    return LOOK, ('выпуск сада не виден; ' if old is None else '') + f'своя ли анимация и в духе ли остальных; {others(p)}'
 
 
 def update_daily(p):
