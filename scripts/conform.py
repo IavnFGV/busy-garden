@@ -229,6 +229,19 @@ def update_flower(p):
     return LOOK, ('выпуск сада не виден; ' if old is None else '') + f'своя ли анимация и в духе ли остальных; {others(p)}'
 
 
+def update_install(p):
+    scripts = {n: p.read(n) for n in p.files if n.endswith('.ps1') and not re.search(r'(^|/)[^/]*tests?[^/]*', n, re.I)}
+    seen = p.find(r'(?<![\w-])/SILENT\b', scripts)
+    old = '' if p.common else since(p, 'update-install')
+    first = f'; {old}, до этого окно установщика не прятать' if old else ''
+    if seen: return NO, f'при обновлении видно окно установщика, нужно /VERYSILENT: {some(seen)}{first}'
+    if not p.find(r'/VERYSILENT\b', scripts): return LOOK, 'чем запускается установщик при обновлении, не видно'
+    if p.common: return LOOK, 'виден ли ход установки, пока программа закрыта'
+    own = p.find(r'\bInstalling = ')
+    if own: return LOOK, f'своя ли анимация установки, сделана ли она из цветка: {some(own)}'
+    return NO, 'нет своей анимации установки: UpdateSource.Installing' + first
+
+
 def update_daily(p):
     place = p.find(r'\bUpdateSchedule\b')
     if place: return need(p.find(r'\.Start\(\)') and place, 'UpdateSchedule есть, но Start не вызван')
@@ -284,7 +297,7 @@ CHECKS = {
     'words-service': words_service, 'words-languages': words_languages, 'motion-spec': motion_spec,
     'motion-times': lambda p: free(p.find(r'new (?:Double|Color|Thickness)Animation\b|Duration="0:'), 'своё движение, проверить время', LOOK),
     'tray-open': tray_open, 'tray-flight': tray_flight,
-    'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-flower': update_flower, 'update-daily': update_daily,
+    'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-flower': update_flower, 'update-install': update_install, 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
     'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
     'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key, 'feedback-crash': feedback_crash,

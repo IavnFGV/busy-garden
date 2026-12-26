@@ -66,6 +66,16 @@ class Conform(unittest.TestCase):
         self.assertEqual(rows['update-flower'][0], conform.LOOK)
         self.assertIn('src/App/B.cs:1', rows['look-button-stays'][1])
 
+    def test_installer_is_not_seen_at_an_update(self):
+        def said(**files): return self.check(files={name.replace('__', '/').replace('_ps1', '.ps1').replace('_cs', '.cs'): text for name, text in files.items()})['update-install']
+        seen = said(installer__update_ps1="a\n$arguments = '/SILENT /SP-'")
+        self.assertEqual((seen[0], 'installer/update.ps1:2' in seen[1]), (conform.NO, True))
+        quiet = "$arguments = '/VERYSILENT /SP-'"
+        self.assertIn('своей анимации', said(installer__update_ps1=quiet)[1])
+        own = said(installer__update_ps1=quiet, src__App__U_cs='Installing = new InstallMovie(lap, Draw)')
+        self.assertEqual((own[0], 'src/App/U.cs:1' in own[1]), (conform.LOOK, True))
+        self.assertEqual(said(installer__test_ps1="Run '/SILENT'")[0], conform.LOOK)  # A test of the installer is not an update.
+
     def test_old_garden_is_named(self):
         kept, known = conform.git, {'v9.0.0': False}
         def fake(folder, *words):

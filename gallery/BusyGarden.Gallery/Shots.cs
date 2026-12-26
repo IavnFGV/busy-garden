@@ -51,6 +51,7 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
             var name = choice == ThemeChoice.Dark ? "dark" : "light";
             foreach (var small in new[] { false, true }) await Windows(name + (small ? "-small" : ""), small);
             await Menus(name);
+            await Install(name);
             Card(TextHint.Preview("ghbdtn", "привет", 0), $"hint-start-{name}");
             Card(TextHint.Preview("ghbdtn", "привет", .5), $"hint-middle-{name}");
             Card(TextHint.Preview("ghbdtn", "привет", 1), $"hint-end-{name}");
@@ -131,6 +132,25 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         // An open popup is always put on the screen, so the card is drawn without opening it.
         Card(ElementsPage.Fill(new ContextMenu()), $"menu-{name}");
         Card(new ToolTip { Content = "Подсказка: длинный текст переходит на вторую строку и не выходит за ширину карточки" }, $"tooltip-{name}");
+    }
+
+    /// <summary>The window of an installation: moments of a movie, then a program that has none.</summary>
+    private async Task Install(string name)
+    {
+        const int moments = 4, pixels = 288;
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (movie, frames) in new[] { (ElementsPage.Movie(), moments), (null, 1) })
+        {
+            var sheet = await InstallWindow.Sheet(movie, null, frames, pixels);
+            for (var i = 0; i < frames; i++)
+            {
+                var card = InstallWindow.Card(out var place);
+                var image = new Image { Width = 144, Height = 144, Source = new CroppedBitmap(sheet, new Int32Rect(i * pixels, 0, pixels, pixels)), Margin = new Thickness(place.X, place.Y, 0, 0) };
+                (image.HorizontalAlignment, image.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
+                row.Children.Add(new Grid { Margin = new Thickness(8), Children = { card, image } });
+            }
+        }
+        Card(row, $"install-{name}");
     }
 
     private void Card(FrameworkElement card, string name)
