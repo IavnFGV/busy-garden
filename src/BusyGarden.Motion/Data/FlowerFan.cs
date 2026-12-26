@@ -52,8 +52,8 @@ public sealed record FlowerFan
 /// <summary>The wedges of one flower cut into rays once.</summary>
 internal static class FanDrawing
 {
-    private readonly record struct Spot(double X, double Y, double Width);
-    private sealed record Line(Func<double, Spot> At);
+    internal readonly record struct Spot(double X, double Y, double Width);
+    internal sealed record Line(Func<double, Spot> At);
     private static readonly ConditionalWeakTable<FlowerFan, Dictionary<int, DataRay[]>> Known = new();
 
     /// <summary>The petals without the hero, clockwise as every flower, and the hero after them.</summary>
@@ -73,6 +73,12 @@ internal static class FanDrawing
         var lines = Enumerable.Range(0, fan.Petals).Where(petal => petal != fan.Hero)
             .SelectMany(petal => Enumerable.Range(0, step.Lines).Select(k => Wedge(fan, step, Math.Tau * petal / fan.Petals, k)))
             .Concat(RayLines.Whole(flower.Lines ?? [], flower.Box!, flower.Width!.Value).Select(Plain)).ToArray();
+        return [.. Cut(lines, count), Hero(fan, step)];
+    }
+
+    /// <summary>Spare rays go one by one to the line whose pieces are the longest. Clockwise as every flower.</summary>
+    internal static DataRay[] Cut(Line[] lines, int count)
+    {
         if (count < lines.Length) throw new ArgumentOutOfRangeException(nameof(count), $"Рисунку нужно хотя бы {lines.Length} лучей.");
         var cuts = lines.Select(_ => 1).ToArray();
         var length = lines.Select(line => Far(line.At(0), line.At(1))).ToArray();
@@ -82,9 +88,8 @@ internal static class FanDrawing
             for (var k = 1; k < cuts.Length; k++) if (length[k] / cuts[k] > length[best] / cuts[best] + 1e-9) best = k;
             cuts[best]++;
         }
-        var petals = lines.SelectMany((line, k) => Enumerable.Range(0, cuts[k]).Select(j => Piece(line, (double)j / cuts[k], (j + 1.0) / cuts[k])))
-            .OrderBy(ray => Math.Round(RayLines.Place(ray), 9)).ThenBy(ray => ray.X * ray.X + ray.Y * ray.Y);
-        return [.. petals, Hero(fan, step)];
+        return [.. lines.SelectMany((line, k) => Enumerable.Range(0, cuts[k]).Select(j => Piece(line, (double)j / cuts[k], (j + 1.0) / cuts[k])))
+            .OrderBy(ray => Math.Round(RayLines.Place(ray), 9)).ThenBy(ray => ray.X * ray.X + ray.Y * ray.Y)];
     }
 
     // The hero lies along the axis of its petal. A blade is told in its half lengths: from -1 to 1 along the axis, so it goes and grows with the hero.
@@ -112,7 +117,7 @@ internal static class FanDrawing
         });
     }
 
-    private static Line Plain(DataRay ray) => new(t =>
+    internal static Line Plain(DataRay ray) => new(t =>
     {
         var (along, across) = ((2 * t - 1) * ray.Half, 4 * t * (1 - t) * ray.Bend);
         return new(ray.X + Math.Cos(ray.Angle) * along - Math.Sin(ray.Angle) * across, ray.Y + Math.Sin(ray.Angle) * along + Math.Cos(ray.Angle) * across, ray.Width);
@@ -120,7 +125,7 @@ internal static class FanDrawing
 
     private static double Far(Spot a, Spot b) => Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
 
-    private static DataRay Piece(Line line, double from, double to)
+    internal static DataRay Piece(Line line, double from, double to)
     {
         var (a, m, b) = (line.At(from), line.At((from + to) / 2), line.At(to));
         var (x, y, angle) = ((a.X + b.X) / 2, (a.Y + b.Y) / 2, Math.Atan2(b.Y - a.Y, b.X - a.X));

@@ -19,9 +19,9 @@ for (const dark of [false, true]) {
   let html = `<h1 style="${type('page')}">${dark ? 'Тёмная тема' : 'Светлая тема'}</h1><p style="${type('text')};color:${t.muted}">Рисует браузер из тех же файлов, что и программы.</p>`;
   for (const f of Object.values(D.flowers)) {
     const pair = D.colors.pairs.find(p => p.id === (f.pair || f.id)), c = pair[dark ? 'dark' : 'light'];
-    const [a, b] = pair.startsWith === 'others' ? [c.others, c.accent] : [c.accent, c.others], w = T.wordmark, sign = 64, hero = f.heroColor && f.heroColor[dark ? 'dark' : 'light'];
+    const [a, b] = c.sign ? [c.sign.first, c.sign.second] : pair.startsWith === 'others' ? [c.others, c.accent] : [c.accent, c.others], w = T.wordmark, sign = 64, hero = f.heroColor && f.heroColor[dark ? 'dark' : 'light'];
     html += `<div class="row" style="margin-top:20px">${bloom(f, 24, sign, false, a, b, hero, t.ink)}<span style="font:${T.weights[w.weight]} ${sign * w.size / w.sign}px/1.2 ${fonts(w.family)}">${f.name}</span></div><div class="row">` +
-      (f.eye ? [[48, 90], [48, 180]] : [[24, 90], [48, 90], [flowerCount(f, 180), 180]]).map(([k, s]) => cell(bloom(f, k, s, false, a, b, hero, t.ink), f.eye ? s : k + (f.fan ? ' и герой' : ' и стебель'))).join('') +
+      (f.eye ? [[48, 90], [48, 180]] : [[24, 90], [48, 90], [flowerCount(f, 180), 180]]).map(([k, s]) => cell(bloom(f, k, s, false, a, b, hero, t.ink), f.eye ? s : k + (f.fan || f.seeds ? ' и герой' : ' и стебель'))).join('') +
       (f.petals && !f.eye ? [0, .5].map(open => cell(paint(flowerRays(f, flowerCount(f, 180), { open }), 180, 1.35, a, b, f.heroColor[dark ? 'dark' : 'light']), open ? 'на полпути' : 'бутон')).join('') : '') +
       [48, 24, 16].map(s => cell(bloom(f, 48, s, true, pair.icon.first, pair.icon.second, f.heroColor && f.heroColor.icon, t.ink), s)).join('') + '</div>';
   }

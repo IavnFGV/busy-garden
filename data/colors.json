@@ -40,6 +40,12 @@
       "light": { "accent": "#6A35C9", "onAccent": "#FFFFFF", "tint": "#6A35C914", "others": "#2B46C4", "accentText": "#6A35C9" },
       "dark": { "accent": "#B18CFF", "onAccent": "#1A0C36", "tint": "#B18CFF24", "others": "#7F9BFF", "accentText": "#B18CFF" },
       "icon": { "first": "#7F8FFF", "second": "#B47CFF" }
+    },
+    {
+      "id": "honey", "name": "Мёд", "english": "Honey", "only": "sunflower",
+      "light": { "accent": "#8A5200", "onAccent": "#FFFFFF", "tint": "#8A520014", "others": "#C45200", "accentText": "#8A5200", "sign": { "first": "#EBA400", "second": "#D95F02" } },
+      "dark": { "accent": "#FFC94A", "onAccent": "#2A1800", "tint": "#FFC94A24", "others": "#FF8A2B", "accentText": "#FFC94A" },
+      "icon": { "first": "#FFD23D", "second": "#FF8A2B" }
     }
   ]
 }

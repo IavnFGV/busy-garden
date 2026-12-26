@@ -284,7 +284,7 @@ public sealed class MotionTests
                 Assert.All(a.Zip(b), pair => Assert.InRange(Math.Abs(pair.First.X - pair.Second.X) + Math.Abs(pair.First.Y - pair.Second.Y), 0, .06));
             }
         }
-        Assert.Equal(3, own);
+        Assert.Equal(4, own);
     }
 
     [Fact]

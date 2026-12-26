@@ -117,9 +117,30 @@
     const blades = each.map(k => wedge(Math.PI / 2, k)).map(at => piece(t => { const [x, y, w] = at(t); return [(x - middle) / half, y / half, w / half]; }, 0, 1));
     return [...petals, { x: Math.sin(a) * middle, y: -Math.cos(a) * middle, angle: a - Math.PI / 2, half, width: blades[Math.floor(step.lines / 2)].width * half, bend: 0, part: 'stem', hero: true, taper: 0, fan: 1, blades }];
   };
-  window.flowerCount = (f, size) => f.fan ? (f.fan.steps.find(s => size <= s.upTo) ?? f.fan.steps.at(-1)).rays : f.steps ? (f.steps.find(s => size <= s.upTo) ?? f.steps.at(-1)).rays : 48;
+  // A head of seeds with petals of rays, the same as FlowerSeeds.cs. All the seeds are one ray, the hero, and each is its blade.
+  const seedRays = (f, count) => {
+    const h = f.seeds, step = h.steps.findLast(s => s.rays <= count) ?? h.steps[0], [x, y] = h.center.map((v, k) => (v - f.box.center[k]) / f.box.radius), r = h.radius / f.box.radius;
+    const spot = ([a, q]) => [x + Math.sin(a) * q * r, y - Math.cos(a) * q * r], n = step.petals, wide = h.spread * Math.PI / n, width = step.width * f.box.radius * r;
+    const way = (from, pull, to) => { const p = [from, pull, to].filter(Boolean).map(spot); return curve(p, { center: [0, 0], radius: 1 }, step.width * r); }, each = Array.from({ length: n }, (_, i) => i);
+    const lines = [...(step.back ? each.map(i => way([(i + .5) * TAU / n, h.behind[0]], null, [(i + .5) * TAU / n, h.behind[1]])) : []),
+      ...each.flatMap(i => Array.from({ length: step.lines }, (_, k) => { const side = 2 * k / (step.lines - 1) - 1, a = i * TAU / n, far = Math.abs(side) ** 1.5;
+        return way([a + side * wide * .66, h.from + .04 * far], [a + side * wide * 1.25, (h.from + h.to) / 2], [a + side * wide * .62, h.to - .2 * far]); })), ...unfold(f.lines ?? [], f.box, f.width)];
+    const cuts = lines.map(() => 1), long = lines.map(chord);
+    for (let spare = count - lines.length; spare > 0; spare--) {
+      let best = 0;
+      for (let k = 1; k < cuts.length; k++) if (long[k] / cuts[k] > long[best] / cuts[best] + 1e-9) best = k;
+      cuts[best]++;
+    }
+    const petals = lines.flatMap((c, k) => Array.from({ length: cuts[k] }, (_, j) => { const [s, t] = [j / cuts[k], (j + 1) / cuts[k]]; return ray({ ...c, p: [at(c.p, s, s), at(c.p, s, t), at(c.p, t, t)] }); }))
+      .sort((a, b) => place(a) - place(b) || a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2);
+    const one = 1 / Math.sqrt(step.seeds), blades = Array.from({ length: step.seeds }, (_, k) => { const far = Math.sqrt((k + .5) / step.seeds), a = k * Math.PI * (3 - Math.sqrt(5)), lies = a - Math.PI / 2;
+      return { x: Math.sin(a) * far, y: -Math.cos(a) * far, angle: lies - Math.PI * Math.round(lies / Math.PI), half: h.long * one, width: h.thick * one, bend: 0, taper: 0 }; });
+    return [...petals, { x, y, angle: 0, half: h.disk * r, width: h.thick * one * h.disk * r, bend: 0, part: 'stem', hero: true, taper: 0, fan: 1, blades }];
+  };
+  window.flowerCount = (f, size) => f.seeds ? (f.seeds.steps.find(s => size <= s.upTo) ?? f.seeds.steps.at(-1)).rays : f.fan ? (f.fan.steps.find(s => size <= s.upTo) ?? f.fan.steps.at(-1)).rays : f.steps ? (f.steps.find(s => size <= s.upTo) ?? f.steps.at(-1)).rays : 48;
   window.flowerRays = (f, count, pose = REST) => {
     if (f.fan) return fanRays(f, count);
+    if (f.seeds) return seedRays(f, count);
     const g = f.ring, s = f.stem, hero = f.hero === 'stem';
     const petals = g ? Array.from({ length: count }, (_, i) => {
       const a = TAU * g.turn + TAU * ((i + .5) / count - .5 / g.slots), crest = (.5 + .5 * Math.cos(g.crests * a)) ** g.crestPower;
@@ -127,8 +148,8 @@
     }) : f.petals ? petalRays(f, count, pose) : cutLines(f.lines, f.box, f.width, count);
     return [...petals, s.points ? ray(curve(s.points, f.box, s.width ?? f.width, hero), 'stem') : radial(TAU * s.turn, s.from, s.to, s.width, { part: 'stem', hero })];
   };
-  // A flower with a fan has its own drawing for every size, so its icons are only for the smallest ones.
-  window.flowerIcon = (f, size, pose = REST) => { if (f.fan && size > f.icons.at(-1).upTo) return flowerRays(f, flowerCount(f, size)); const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
+  // A flower with a fan or seeds has its own drawing for every size, so its icons are only for the smallest ones.
+  window.flowerIcon = (f, size, pose = REST) => { if ((f.fan || f.seeds) && size > f.icons.at(-1).upTo) return flowerRays(f, flowerCount(f, size)); const i = f.icons.find(x => size <= x.upTo) ?? f.icons.at(-1);
     if (i.opens && pose !== REST) return drawn(i.lines, i.box, () => i.width).map(line => posed({ line, s: 0, t: 1 }, i.opens, i.box, pose));
     return unfold(i.lines, i.box, i.width).map(c => ray(c)); };
   // The same as Icons.cs: the rays of an icon and its hero. The flower says how many: f.iconRays ?? 48.
