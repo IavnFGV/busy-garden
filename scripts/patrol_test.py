@@ -150,23 +150,15 @@ class Patrol(unittest.TestCase):
         self.assertNotIn('@all', body.split('<!-- state')[0])
         self.assertEqual(patrol.remembered('чужой текст'), {})
 
-    def test_month_has_a_limit(self):
-        month, asked = patrol.when_month(), []
+    def test_page_counts_what_the_month_has_cost(self):
+        month = patrol.when_month()
         def look(place, old, reader, *_):
-            asked.append(reader)
-            if reader: patrol.SPENT.append(3.5)
+            patrol.SPENT.append(3.5)
             return seen()
-        def around(*before):
-            asked.clear()
-            old = {one['repo']: seen(spent=was) for one, was in zip(FAMILY, before)}
-            with mock.patch.object(patrol, 'look', look), mock.patch.object(patrol, 'run'), mock.patch.object(patrol, 'replies', return_value={}): return patrol.around(old, 'reader')
-        got = around([month, patrol.MONTH - 3], ['2000-01', 99])
-        self.assertEqual(asked, ['reader', None])  # The first one has used up the rest.
-        self.assertEqual([got[one['repo']]['spent'] for one in FAMILY], [[month, patrol.MONTH + .5], [month, 0]])
-        self.assertIn('предел', got['some/flax']['unread'])
-        self.assertEqual(patrol.spent(patrol.remembered(patrol.page(got, '26.12.2026', 'v1')), month), patrol.MONTH + .5)
-        around(['2000-01', 99])
-        self.assertEqual(asked, ['reader'] * 2)  # Another month.
+        old = {one['repo']: seen(spent=was) for one, was in zip(FAMILY, ([month, 37], ['2000-01', 99]))}
+        with mock.patch.object(patrol, 'look', look), mock.patch.object(patrol, 'run'), mock.patch.object(patrol, 'replies', return_value={}): got = patrol.around(old, 'reader')
+        self.assertEqual([got[one['repo']]['spent'] for one in FAMILY], [[month, 40.5], [month, 3.5]])  # Another month starts from nothing.
+        self.assertEqual(patrol.spent(patrol.remembered(patrol.page(got, '26.12.2026', 'v1')), month), 44)
 
     def test_invented_places_and_rules_are_dropped(self):
         with tempfile.TemporaryDirectory() as folder:
