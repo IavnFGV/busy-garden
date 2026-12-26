@@ -9,6 +9,11 @@ on:
     branches: [main]
     paths: [style/rules.md, docs/answers/**, docs/family.json, scripts/conform.py, scripts/patrol.py]
   workflow_dispatch:
+    inputs:
+      copilot:
+        description: Let Copilot read the code too, it spends the monthly allowance
+        type: boolean
+        default: false
 
 concurrency:
   group: patrol
@@ -27,10 +32,13 @@ jobs:
           ref: main
           fetch-depth: 0 # The tags: which release is the last one.
           persist-credentials: false
-      - run: npm install -g @github/copilot || echo "Without Copilot this time"
+      # Everything else is checked by the script alone: Copilot reads once a week, all that has gathered at once.
+      - if: github.event_name == 'schedule' || inputs.copilot
+        run: npm install -g @github/copilot || echo "Without Copilot this time"
       - run: python3 -X utf8 -B scripts/patrol.py --look "$RUNNER_TEMP/seen.json"
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          COPILOT: ${{ (github.event_name == 'schedule' || inputs.copilot) && 'yes' || 'no' }}
           GH_REPO: ${{ github.repository }}
       - uses: actions/upload-artifact@v7
         with:
