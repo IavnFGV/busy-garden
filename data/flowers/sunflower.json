@@ -1,0 +1,50 @@
+{
+  "id": "sunflower",
+  "name": "Подсолнух",
+  "english": "Sunflower",
+  "pair": "honey",
+  "hero": "seeds",
+  "heroColor": { "light": "#5B2F12", "dark": "#F3E2C8", "icon": "#FFF3DC" },
+  "box": { "center": [100, 100], "radius": 100 },
+  "width": 4,
+  "seeds": {
+    "center": [100, 80], "radius": 104,
+    "from": 0.59, "to": 1, "spread": 0.78, "behind": [0.74, 0.92], "disk": 0.5, "long": 0.6, "thick": 0.62,
+    "steps": [
+      { "upTo": 28, "rays": 24, "petals": 10, "lines": 2, "back": false, "seeds": 21, "width": 0.07 },
+      { "upTo": 80, "rays": 48, "petals": 12, "lines": 3, "back": false, "seeds": 34, "width": 0.053 },
+      { "upTo": 200, "rays": 96, "petals": 14, "lines": 5, "back": true, "seeds": 55, "width": 0.025 },
+      { "upTo": 4096, "rays": 132, "petals": 14, "lines": 7, "back": true, "seeds": 89, "width": 0.018 }
+    ]
+  },
+  "lines": [
+    { "points": [[100, 184], [100, 224]] },
+    { "points": [[96.5, 185], [95.5, 204], [95, 224]], "mirror": true }
+  ],
+  "icons": [
+    {
+      "upTo": 19, "box": { "center": [100, 100], "radius": 100 }, "width": 24,
+      "lines": [
+        { "points": [[122.5, 37.7], [131.4, 16.3]], "mirror": true },
+        { "points": [[154.3, 69.5], [175.7, 60.6]], "mirror": true },
+        { "points": [[154.3, 114.5], [175.7, 123.4]], "mirror": true },
+        { "points": [[122.5, 146.3], [131.4, 167.7]], "mirror": true },
+        { "points": [[100, 138], [100, 187]] },
+        { "points": [[90, 92], [110, 92]], "hero": true, "width": 45 }
+      ]
+    },
+    {
+      "upTo": 28, "box": { "center": [100, 100], "radius": 100 }, "width": 17,
+      "lines": [
+        { "points": [[114.8, 37.0], [121.8, 10.9]], "mirror": true },
+        { "points": [[140.3, 51.7], [159.4, 32.6]], "mirror": true },
+        { "points": [[155.1, 77.2], [181.2, 70.2]], "mirror": true },
+        { "points": [[155.1, 106.8], [181.2, 113.8]], "mirror": true },
+        { "points": [[140.3, 132.3], [159.4, 151.4]], "mirror": true },
+        { "points": [[114.8, 147.0], [121.8, 173.1]], "mirror": true },
+        { "points": [[100, 138], [100, 190]] },
+        { "points": [[90, 92], [110, 92]], "hero": true, "width": 45 }
+      ]
+    }
+  ]
+}

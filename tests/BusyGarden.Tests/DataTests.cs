@@ -190,11 +190,11 @@ public class DataTests
     public void HeroDiffersFromTheRaysInEveryPair()
     {
         foreach (var flower in Flower.All)
-            foreach (var pair in Colors.Current.Pairs)
+            foreach (var pair in Colors.Current.Pairs.Where(pair => pair.Suits(flower)))
             {
                 if (flower.HeroColor is not { } hero) continue;
-                Differs(hero.Light, pair.Light.Accent, pair.Light.Others);
-                Differs(hero.Dark, pair.Dark.Accent, pair.Dark.Others);
+                Differs(hero.Light, pair.Sign(false).First, pair.Sign(false).Second);
+                Differs(hero.Dark, pair.Sign(true).First, pair.Sign(true).Second);
                 Differs(hero.Icon, pair.Icon.First, pair.Icon.Second);
 
                 void Differs(Rgba color, Rgba first, Rgba second)

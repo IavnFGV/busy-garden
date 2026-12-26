@@ -33,7 +33,7 @@ public sealed class PairPicker : UserControl
         Focusable = false;
         Selected = selected ?? Theme.Current?.Pair.Id ?? Palette.Current.Pairs[0].Id;
         Content = choices;
-        foreach (var pair in Palette.Current.Pairs)
+        foreach (var pair in Palette.Current.Pairs.Where(pair => pair.Id == Selected || Theme.Current is { } theme && pair.Suits(theme.Flower)))
         {
             var button = new RadioButton { GroupName = group, IsChecked = pair.Id == Selected, Margin = new Thickness(0, 0, 4, 4), Tag = pair };
             button.SetResourceReference(StyleProperty, "PaletteChoice");

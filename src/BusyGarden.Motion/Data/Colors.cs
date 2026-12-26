@@ -54,6 +54,9 @@ public sealed record PairColors
     public required Rgba Tint { get; init; }
     public required Rgba Others { get; init; }
     public required Rgba AccentText { get; init; }
+
+    /// <summary>The colors of the flower when they are too light for a button or a text. Without them it has the two above.</summary>
+    public IconColors? Sign { get; init; }
 }
 
 public sealed record IconColors
@@ -81,9 +84,14 @@ public sealed record ColorPair
     [JsonConverter(typeof(JsonStringEnumConverter<PairEnd>))]
     public PairEnd StartsWith { get; init; }
 
+    /// <summary>The flower these colors belong to: another one may have a hero of the same color, so it does not offer them.</summary>
+    public string? Only { get; init; }
+
+    public bool Suits(Flower flower) => Only is null || Only == flower.Id;
+
     public PairColors In(bool dark) => dark ? Dark : Light;
 
-    public (Rgba First, Rgba Second) Sign(bool dark) =>
+    public (Rgba First, Rgba Second) Sign(bool dark) => In(dark).Sign is { } own ? (own.First, own.Second) :
         StartsWith == PairEnd.Accent ? (In(dark).Accent, In(dark).Others) : (In(dark).Others, In(dark).Accent);
 }
 

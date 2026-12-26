@@ -101,9 +101,9 @@ public sealed class FanTests
     }
 
     [Fact]
-    public void OnlyAFanNeedsAShape()
+    public void OnlyFansAndSeedsNeedAShape()
     {
-        foreach (var flower in Flower.All.Where(flower => flower.Fan == null))
+        foreach (var flower in Flower.All.Where(flower => flower is { Fan: null, Seeds: null }))
             Assert.All(RaySignShape.Of(flower, flower.RaysFor(180)).Concat(Icons.All.SelectMany(icon => MenuIconMorph.Frame(flower, icon, .5))), ray => Assert.False(RayShape.Needed(ray)));
         Assert.All(Icons.All, icon => Assert.All(MenuIconMorph.Frame(Flower, icon, 0), ray => Assert.False(RayShape.Needed(ray))));
     }
