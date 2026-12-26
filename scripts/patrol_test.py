@@ -59,6 +59,11 @@ class Patrol(unittest.TestCase):
         self.assertIn('а проблема осталась', patrol.open_items('some/poppy', got)['some/poppy journal-run no'])
         self.assertEqual(set(after('not_planned')['broken']), {'feedback-crash', 'journal-run'})
 
+    def test_silence_of_the_model_mends_nothing(self):
+        old = [one('look-window'), one('icons-common'), one('net-told'), one('idle-cpu', verdict='unsure')]
+        now = patrol.merged(old, [one('icons-common', verdict='fixed'), one('net-told', 'b.cs:2'), one('journal-run')])
+        self.assertEqual([(f['rule'], f['where']) for f in now], [('look-window', 'a.cs:1'), ('net-told', 'b.cs:2'), ('journal-run', 'a.cs:1')])
+
     def test_unsure_is_only_on_the_page(self):
         got = seen({}, [one('idle-cpu', verdict='unsure')])
         self.assertEqual(patrol.open_items('some/poppy', got), {})
