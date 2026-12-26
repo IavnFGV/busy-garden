@@ -96,7 +96,8 @@ class Patrol(unittest.TestCase):
         now = {'some/poppy': seen({'net-told': 'нет', 'journal-run': 'нет', 'garden-version': 'нет', 'look-names': 'нет'}, [one('look-names', verdict='script-wrong')], states={'journal-work': 'посмотреть'}), 'some/flax': seen({'net-told': 'нет'}, [], unread='лимит')}
         report = patrol.ticket(now, set())[1]
         answered = patrol.ticked(report, {'some/poppy': now['some/poppy'] | {'work': ['garden-version'], 'status': {'garden-version': 'в работе, some/poppy#3'}}})
-        did, there = [], [{'number': 4, 'title': patrol.WORKS[1][1]}]
+        did, there = [], [{'number': 4, 'title': patrol.WORKS[1][1], 'body': '', 'author': {'login': 'some'}, 'labels': []}]
+        now['some/poppy']['covers'] = {}
         def run(*words, text=None):
             did.append((words, text))
             if words[2] == 'create': return 'https://github.com/some/poppy/issues/9\n'
@@ -109,6 +110,38 @@ class Patrol(unittest.TestCase):
         self.assertEqual([patrol.understood(line)[1] for line in said], [0, 0])
         text = next(text for words, text in did if words[2] == 'edit')
         self.assertIn('/ответ some/poppy net-told: сделано some/poppy#9', text)
+
+    def test_ticket_that_is_already_there_is_taken(self):
+        def one_ticket(number, title, body='', who='some'): return {'number': number, 'title': title, 'body': body, 'author': {'login': who}, 'labels': []}
+        there = [one_ticket(2, 'Тише в фоне', '- [x] `net-told`\n- [ ] `idle-cpu`'), one_ticket(3, 'Рассказать про сеть'), one_ticket(8, 'net-told', who='stranger')]
+        now = {'some/poppy': seen({'net-told': 'нет', 'idle-cpu': 'нет', 'look-names': 'нет'}, []), 'some/flax': seen()}
+        report = patrol.ticket(now, set())[1]
+        def after(covers):
+            did = []
+            def run(*words, text=None):
+                did.append(words)
+                return 'https://github.com/some/poppy/issues/9' if words[2] == 'create' else json.dumps([{'number': 5, 'body': report}] if '--label' in words else there)
+            with mock.patch.object(patrol, 'run', run): told = patrol.lay({'some/poppy': now['some/poppy'] | {'covers': covers}})
+            return told, sum(words[2] == 'create' for words in did), [words[-1] for words in did if words[2] == 'comment' and words[3] == '5']
+        told, made, said = after({'net-told': 3, 'look-names': 77})  # 77 is closed or invented.
+        self.assertEqual((made, said), (1, [f'/ответ some/poppy {rule}: в работе some/poppy#{n}' for rule, n in (('idle-cpu', 2), ('net-told', 3), ('look-names', 9))]))
+        told, made, said = after(None)  # Nobody has compared: only what a ticket names.
+        self.assertEqual((made, len(said), 'не сверено' in told), (0, 1, True))
+
+    def test_tickets_are_compared_by_meaning(self):
+        there, asked = [{'number': 2, 'title': 'Тише', 'body': '`idle-cpu`'}, {'number': 3, 'title': 'Сеть', 'body': ''}], []
+        def after(answer, items=('idle-cpu', 'net-told', 'look-names')):
+            with tempfile.TemporaryDirectory() as folder:
+                def asker(_, words):
+                    asked.append((words, pathlib.Path(folder, patrol.TICKETS).read_text('utf-8')))
+                    return '```json\n' + json.dumps(answer) + '\n```'
+                return patrol.covered(folder, 'some/poppy', dict.fromkeys(items, 'нет'), there, asker)
+        self.assertEqual(after([{'rule': 'net-told', 'ticket': 3}, {'rule': 'look-names', 'ticket': 55}]), {'net-told': 3})
+        self.assertNotIn('- idle-cpu', asked[0][0])  # A ticket names it: nothing to ask.
+        self.assertIn('Задача 3: Сеть', asked[0][1])
+        with self.assertRaises(ValueError): after([{'rule': 'net-told', 'ticket': 3}])  # Silence is not «there is none».
+        asked.clear()
+        self.assertEqual((after([], ['idle-cpu']), asked), ({}, []))
 
     def test_reply_is_shown_at_once(self):
         report, did = patrol.ticket({'some/poppy': seen({'net-told': 'нет', 'tray-open': 'нет'}), 'some/flax': seen()}, set())[1], []
