@@ -194,7 +194,8 @@ def followed(rows, said, state_of):
     whole = {name: how for name, _, _, how in conform.rules()}
     for name, state, note, demand in rows:
         reply = said.get(name)
-        if reply and state in (conform.NO, conform.LOOK, conform.SAID):
+        # An exception may cover only a part of a rule, and the rest is in work.
+        if reply and (state in (conform.NO, conform.LOOK, conform.SAID) or state == conform.EXCUSED and reply['word'] == conform.WORK):
             word, main = reply['word'], reply.get('main')
             if word == conform.WORK:
                 if main not in known:
@@ -202,7 +203,7 @@ def followed(rows, said, state_of):
                     except Exception: known[main] = True; unknown.add(main)
                 if known[main]: state, status[name] = conform.WORK, f'в работе, {main}'
                 else: word = DONE  # The ticket is closed and nobody has said so here: the check finds out by itself.
-            if word == conform.WORK: pass
+            if word == conform.WORK or state == conform.EXCUSED: pass
             elif word != DONE: state, note = word, reply['why']
             elif state == conform.NO: status[name] = f'сделано, {main}, но проверка не согласна'
             elif 'код' in whole[name] or name in conform.CHECKS:
