@@ -130,7 +130,9 @@ class Patrol(unittest.TestCase):
 
     def test_key_may_only_write_tickets(self):
         def after(**codes):
-            def run(words, **_): return mock.Mock(stderr=f'gh: No (HTTP {codes[words[4].split("/")[-1]]})')
+            def run(words, input, **_):
+                what = words[4].split('/')[-1]
+                return mock.Mock(stderr=f'gh: No (HTTP {422 if what == "refs" and "sha" not in input else codes[what]})')  # As GitHub does.
             with mock.patch.object(patrol.subprocess, 'run', run): patrol.safe(['some/poppy'])
         after(issues=422, refs=403, pulls=403)
         for codes, words in ((dict(issues=403, refs=403, pulls=403), 'не может'), (dict(issues=422, refs=422, pulls=403), 'может больше'), (dict(issues=422, refs=403, pulls=422), 'может больше'), (dict(issues=401, refs=401, pulls=401), 'не проверить')):

@@ -495,9 +495,13 @@ def errand(repo, main, about, part):
         'Эту задачу завёл прогон, `scripts/patrol.py`. Текст написан по коду, но проверяющий может ошибаться: сначала посмотреть самому.'])
 
 
+# Requests that cannot succeed: no title, no such commit, no such branch. For git/refs an empty one is not enough, it is refused as wrong to everybody.
+PROBES = {'issues': {}, 'git/refs': {'ref': 'refs/heads/no-such-branch', 'sha': '0' * 39 + '1'}, 'pulls': {'title': 'no', 'head': 'no-such-branch', 'base': 'main'}}
+
+
 def allowed(repo, what):
-    """What the key may do, without doing it: an empty request is refused as wrong (422) only to a key that has the right."""
-    done = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/{what}', '--input', '-'], input='{}', capture_output=True, text=True, encoding='utf-8')
+    """What the key may do, without doing it: a wrong request is refused as wrong (422) only to a key that has the right."""
+    done = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/{what}', '--input', '-'], input=json.dumps(PROBES[what]), capture_output=True, text=True, encoding='utf-8')
     code = re.search(r'HTTP (\d+)', done.stderr)
     if not code or code[1] not in ('403', '404', '422'): raise RuntimeError(f'{repo}, {what}: ключ не проверить: {done.stderr.strip()[-200:]}')
     return code[1] == '422'
