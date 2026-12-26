@@ -28,6 +28,9 @@ public sealed record UpdateSource(AppInfo App, UpdateChecker Checker)
     /// <summary>What is shown while the program is closed for the installation: rule update-install. Without it the flower stands still.</summary>
     public InstallMovie? Installing { get; init; }
 
+    /// <summary>Opens the message to the developer with these words, see FeedbackPage.Problem. The report already has the log of the installer; only the person sends it.</summary>
+    public Action<string>? Report { get; init; }
+
     /// <summary>Whether the program looks for updates by itself, see UpdateSchedule. Without it the page has no such choice.</summary>
     public Func<bool>? Daily { get; init; }
     public Action<bool> DailyChosen { get; init; } = _ => { };
@@ -44,7 +47,7 @@ public partial class UpdatePage : UserControl
     private BuildVersion? selected;
     private VerifiedUpdate? verified;
     private DownloadProgress progress;
-    private string? problem;
+    private string? problem, broken; // Broken: an installation has failed, a report can tell why.
     private bool deferred, installing, stopped, checking;
 
     private bool? installable; // Said by a preview; otherwise the installer knows.
@@ -119,6 +122,18 @@ public partial class UpdatePage : UserControl
         if (value.Checker.State is UpdateState.NotChecked or UpdateState.Checking) return;
         flower.Check(Now);
         Answer();
+    }
+
+    /// <summary>The last installation has failed: says so and offers a report. The words are of UpdateInstall.TakeResult.</summary>
+    public void Failed(string message)
+    {
+        problem = broken = message;
+        Draw();
+    }
+
+    private void Report(object sender, RoutedEventArgs e)
+    {
+        if (broken != null) source?.Report?.Invoke(broken);
     }
 
     /// <summary>The page is on the screen: checks once by itself.</summary>
@@ -201,6 +216,7 @@ public partial class UpdatePage : UserControl
             : HasFile ? () => Speech.Text("garden.update.restart") : selected != null ? () => Speech.Text("garden.update.continue") : () => Speech.Text("garden.update.start");
         if (chosen) Reserve();
         DownloadButton.Content = label();
+        Show(ReportButton, broken != null && source.Report != null);
         Show(CancelButton, transfer != null || deferred && HasFile);
         Show(ManualButton, CanInstall && chosen);
         ManualButton.IsEnabled = !installing;
@@ -264,7 +280,7 @@ public partial class UpdatePage : UserControl
     {
         if (source?.Download is not { } download || transfer != null || stopped) return;
         selected ??= source.Checker.Newest!.Version;
-        problem = null;
+        problem = broken = null;
         deferred = source.Busy();
         using var cancel = transfer = new CancellationTokenSource();
         var samples = new Progress<DownloadProgress>(value =>
@@ -387,7 +403,7 @@ public partial class UpdatePage : UserControl
             Draw();
             return;
         }
-        (installing, deferred, problem) = (true, false, null);
+        (installing, deferred, problem, broken) = (true, false, null, null);
         Draw();
         var locked = false;
         var opening = WindowAsync(installer); // Both start PowerShell, it takes seconds: side by side.
@@ -422,7 +438,7 @@ public partial class UpdatePage : UserControl
         }
         catch (UpdateException error)
         {
-            problem = error.Message;
+            problem = broken = error.Message;
             if (error.Kind == "VerifyBeforeLaunch") (verified, progress) = (null, default); // The file has changed: download it anew.
             if (locked) source.Unfreeze();
         }
@@ -437,7 +453,7 @@ public partial class UpdatePage : UserControl
     /// <summary>Null when it cannot be made: the update is more important than its picture.</summary>
     private async Task<InstallWindow?> WindowAsync(UpdateInstall installer)
     {
-        try { return await InstallWindow.PrepareAsync(this, source!.Installing, Path.Combine(source.App.DataFolder, "updates", "window"), installer.Receipt, installer.Exe); }
+        try { return await InstallWindow.PrepareAsync(this, source!.Installing, Path.Combine(source.App.DataFolder, "updates", "window"), installer.Receipt, installer.Progress, installer.Exe); }
         catch (Exception error)
         {
             installer.WindowShown(error.GetType().Name);

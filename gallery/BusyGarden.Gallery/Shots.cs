@@ -107,6 +107,11 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         await Settle();
         Save(window, $"update-download-{name}");
 
+        window.UpdateScreen.Preview(pressed: false);
+        window.UpdateScreen.Failed("Установщик не завершил обновление. Скачайте и запустите его вручную.");
+        await Settle();
+        Save(window, $"update-failed-{name}");
+
         window.Section = 3;
         window.FeedbackScreen.Problem("Окно открылось не на том экране, где была кнопка.");
         window.FeedbackScreen.Add([() => Screenshot.FromBytes(Picture()), () => Screenshot.FromBytes(Picture())]);
@@ -137,23 +142,27 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         Card(new ToolTip { Content = "Подсказка: длинный текст переходит на вторую строку и не выходит за ширину карточки" }, $"tooltip-{name}");
     }
 
-    /// <summary>The window of an installation: moments of a movie, then a program that has none.</summary>
+    /// <summary>The window of an installation: moments of a movie, everybody busy at its end, then a program that has none.</summary>
     private async Task Install(string name)
     {
-        const int moments = 10, pixels = 288;
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (movie, frames) in new[] { (InstallExample.Movie(), moments), (null, 1) })
+        const int moments = 8, pixels = 288;
+        var (row, movie, numbers) = (new StackPanel { Orientation = Orientation.Horizontal }, InstallExample.Movie(), InstallWindow.Numbers(2));
+        foreach (var (draw, frames) in new[] { (movie.Draw, moments), (movie.Ready, 3), (null, 1) })
         {
-            var sheet = await InstallWindow.Sheet(movie, null, frames, pixels);
+            var sheet = await InstallWindow.Sheet(draw, null, frames, pixels);
             for (var i = 0; i < frames; i++)
             {
-                var card = InstallWindow.Card(out var place);
-                var image = new Image { Width = 144, Height = 144, Source = new CroppedBitmap(sheet, new Int32Rect(i * pixels, 0, pixels, pixels)), Margin = new Thickness(place.X, place.Y, 0, 0) };
-                (image.HorizontalAlignment, image.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
-                row.Children.Add(new Grid { Margin = new Thickness(8), Children = { card, image } });
+                var (card, share) = (InstallWindow.Card(out var place, out var number), frames == moments ? 100 * i / (moments - 1) : 100);
+                row.Children.Add(new Grid { Margin = new Thickness(8), Children = { card, Part(sheet, i, pixels, pixels, place), Part(numbers, share, 144, 40, number) } });
             }
         }
         Card(row, $"install-{name}");
+
+        static Image Part(BitmapSource sheet, int i, int width, int height, Point at) => new()
+        {
+            Width = width / 2, Height = height / 2, Margin = new Thickness(at.X, at.Y, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            Source = new CroppedBitmap(sheet, new Int32Rect(i % 10 * width, i / 10 * height, width, height)),
+        };
     }
 
     private void Card(FrameworkElement card, string name)

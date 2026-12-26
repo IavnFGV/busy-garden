@@ -320,6 +320,30 @@ public sealed class SupportTests : IDisposable
     }
 
     [Fact]
+    public void FailedInstallationTellsWhyAndNotWho()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var app = App() with { InstallRoot = Path.Combine(folder, "My Games"), ReportSettings = Settings() };
+        var (journal, install) = (new Journal(app), new UpdateInstall(app, new Journal(app), demo: false));
+        Directory.CreateDirectory(Path.GetDirectoryName(install.Receipt)!);
+        File.WriteAllLines(install.SetupLog, ["1   Setup command line: /DIR=\"" + app.InstallRoot + "\"", "2   Original: C:\\Users\\Кто Нибудь\\a.exe",
+            "3   -- File entry --", "4   Dest filename: C:\\secret.txt", $"5   User name: {Environment.UserName}", "6   Exception message:", "    No space"]);
+        File.WriteAllLines(install.Receipt, [app.Version.Tag, "Install:5", "0"]);
+        Assert.NotNull(install.TakeResult(relaunched: false)!.Value.Error);
+        var report = Feedback.Describe(new Feedback(app, journal).Build(true, "", null));
+        foreach (var kept in new[] { "Setup exit code 5", "No space", "{app}", "{user}" }) Assert.Contains(kept, report);
+        foreach (var gone in new[] { "My Games", "Кто Нибудь", "secret.txt", $"User name: {Environment.UserName}" }) Assert.DoesNotContain(gone, report);
+        Assert.False(File.Exists(install.SetupLog));
+
+        // It is open, but the installer has stumbled: the person is not told, the journal is.
+        File.WriteAllLines(install.SetupLog, ["1   Runtime error (at 7:201)"]);
+        File.WriteAllLines(install.Receipt, [app.Version.Tag, "Pending", "0"]);
+        using (File.Open(install.SetupLog, FileMode.Open, FileAccess.Write, FileShare.Read)) // Setup is still writing.
+            Assert.Null(install.TakeResult(relaunched: true)!.Value.Error);
+        Assert.Contains("AfterInstall", journal.Read());
+    }
+
+    [Fact]
     public void LibrarySourcesDoNotContainApplicationNames()
     {
         DirectoryInfo? root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -328,7 +352,7 @@ public sealed class SupportTests : IDisposable
         Assert.NotNull(root);
         var library = Path.Combine(root.FullName, "src", "BusyGarden.Support");
         var files = Directory.GetFiles(library, "*.cs");
-        Assert.Equal(8, files.Length);
+        Assert.Equal(9, files.Length);
         foreach (var file in files)
         {
             var source = File.ReadAllText(file);
