@@ -54,7 +54,9 @@ public sealed class RescueWindow : BusyGardenWindow
 
     private void Draw()
     {
-        (title.Text, about.Text) = (Speech.Text(hung ? "garden.rescue.hung" : "garden.rescue.title"), Speech.Text(hung ? "garden.rescue.hung-about" : "garden.rescue.about"));
+        (title.Text, about.Text) = hung
+            ? (Speech.Text("garden.rescue.hung"), Speech.Text("garden.rescue.hung-about"))
+            : (Speech.Text("garden.rescue.title"), Speech.Text("garden.rescue.about"));
         (ToUpdate.Content, ToLetter.Content) = (Speech.Text("garden.rescue.update"), Speech.Text("garden.sections.feedback"));
     }
 
