@@ -128,6 +128,14 @@ class Patrol(unittest.TestCase):
         told, made, said = after(None)  # Nobody has compared: only what a ticket names.
         self.assertEqual((made, len(said), 'не сверено' in told), (0, 1, True))
 
+    def test_key_may_only_write_tickets(self):
+        def after(**codes):
+            def run(words, **_): return mock.Mock(stderr=f'gh: No (HTTP {codes[words[4].split("/")[-1]]})')
+            with mock.patch.object(patrol.subprocess, 'run', run): patrol.safe(['some/poppy'])
+        after(issues=422, refs=403, pulls=403)
+        for codes, words in ((dict(issues=403, refs=403, pulls=403), 'не может'), (dict(issues=422, refs=422, pulls=403), 'может больше'), (dict(issues=422, refs=403, pulls=422), 'может больше'), (dict(issues=401, refs=401, pulls=401), 'не проверить')):
+            with self.assertRaisesRegex(RuntimeError, words): after(**codes)
+
     def test_tickets_are_compared_by_meaning(self):
         there, asked = [{'number': 2, 'title': 'Тише', 'body': '`idle-cpu`'}, {'number': 3, 'title': 'Сеть', 'body': ''}], []
         def after(answer, items=('idle-cpu', 'net-told', 'look-names')):

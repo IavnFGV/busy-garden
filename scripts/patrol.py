@@ -495,6 +495,22 @@ def errand(repo, main, about, part):
         'Эту задачу завёл прогон, `scripts/patrol.py`. Текст написан по коду, но проверяющий может ошибаться: сначала посмотреть самому.'])
 
 
+def allowed(repo, what):
+    """What the key may do, without doing it: an empty request is refused as wrong (422) only to a key that has the right."""
+    done = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/{what}', '--input', '-'], input='{}', capture_output=True, text=True, encoding='utf-8')
+    code = re.search(r'HTTP (\d+)', done.stderr)
+    if not code or code[1] not in ('403', '404', '422'): raise RuntimeError(f'{repo}, {what}: ключ не проверить: {done.stderr.strip()[-200:]}')
+    return code[1] == '422'
+
+
+def safe(repos):
+    """The key writes tickets everywhere and code nowhere. Otherwise nothing is laid out."""
+    for repo in repos:
+        if not allowed(repo, 'issues'): raise RuntimeError(f'{repo}: ключ не может писать тикеты')
+        for what in ('git/refs', 'pulls'):
+            if allowed(repo, what): raise RuntimeError(f'{repo}: ключ может больше, чем тикеты ({what}). Сделать новый, с одним правом Issues')
+
+
 def lay(seen):
     """Tickets and comments, nothing else: the key of this step cannot do more."""
     reports = [(one['number'], one['body']) for one in json.loads(run('gh', 'issue', 'list', '--repo', GARDEN_REPO, '--label', ROUND, '--state', 'open', '--json', 'number,body', '--limit', '200'))]
@@ -530,6 +546,9 @@ def main():
         return 0
     if mode in ('--tell', '--lay'):
         seen = json.loads(pathlib.Path(file).read_text('utf-8'))
+        if mode == '--lay':
+            safe([GARDEN_REPO, *(one['repo'] for one in FAMILY)])
+            print('ключ: только тикеты')
         print((tell if mode == '--tell' else lay)(seen))
     else:
         before = issue() if mode == '--look' and os.environ.get('GH_REPO') else None
