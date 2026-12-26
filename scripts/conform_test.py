@@ -8,7 +8,7 @@ STORY = next(line.split('** ', 1)[1] for line in (conform.GARDEN / 'style/flower
 GOOD = {
     'src/App/App.csproj': '<Project><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF></Project>',
     'src/App/App.cs': '''Theme.Attach(this, "iris"); tray = new TrayIcon(draw, Speech.Text("tray.name")); Speech.Load(typeof(App).Assembly);
-tray.OpenAsked += Open; var schedule = new UpdateSchedule(checker, () => on); schedule.Start(); // просто слова
+Crash.Watch(journal, Crash.Restart); new RescueWindow(name, source, feedback, about); tray.OpenAsked += Open; var schedule = new UpdateSchedule(checker, () => on); schedule.Start(); // просто слова
 var a = new UpdateSource(app, checker) { Daily = () => on, DailyChosen = x => on = x };''',
     'src/App/texts/ru.json': '{"tray.name": "Ирис: исправляет (почти всё)", "view.reset": "Вернуть как было"}', 'src/App/texts/en.json': '{"tray.name": "Busy Iris", "view.reset": "Reset"}',
     'README.md': f'# Ирис\n## Почему Ирис\n\n{STORY}\n\nИрис растёт в [Деловом саду](https://example.com).\n',
@@ -31,7 +31,7 @@ class Conform(unittest.TestCase):
 
     def test_good_program_passes(self):
         rows = self.check()
-        for name in ('garden-theme', 'garden-dotnet', 'readme-why', 'readme-languages', 'tray-open', 'update-daily', 'update-off', 'look-names', 'words-service', 'words-languages', 'settings-reset', 'release-ci'):
+        for name in ('garden-theme', 'garden-dotnet', 'readme-why', 'readme-languages', 'tray-open', 'update-daily', 'update-off', 'look-names', 'words-service', 'words-languages', 'settings-reset', 'release-ci', 'feedback-crash'):
             self.assertEqual(rows[name][0], conform.OK, (name, rows[name]))
 
     def test_broken_places_are_named(self):
@@ -84,6 +84,20 @@ class Conform(unittest.TestCase):
         self.assertEqual(self.check(files=files)['readme-languages'][0], conform.NO)
         files['README.en.md'] = GOOD['README.en.md'] + 'How to build it: [Russian README](README.md#разработка).\n'
         self.assertEqual(self.check(files=files)['readme-languages'][0], conform.OK)
+
+    def test_failure_is_written_down_and_shown(self):
+        silent = 'Theme.Attach(this, "iris");'
+        self.assertIn('Crash.Watch', self.check(files={'src/App/App.cs': silent})['feedback-crash'][1])
+        self.assertIn('RescueWindow', self.check(files={'src/App/App.cs': silent + 'Crash.Watch(journal);'})['feedback-crash'][1])
+
+    def test_program_with_its_own_look_has_only_common_rules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in (GOOD | {'src/App/App.cs': ''}).items():
+                file = pathlib.Path(folder, name)
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text, 'utf-8')
+            rows = {name: state for name, state, *_ in conform.report(conform.Program(folder, common=True))[0]}
+        self.assertEqual((rows['garden-theme'], rows['feedback-crash'], rows['release-ci']), (conform.SKIP, conform.NO, conform.OK))
 
     def test_program_without_windows_has_only_common_rules(self):
         rows = self.check(files={'src/App/App.csproj': '<Project/>', 'src/App/App.cs': ''})

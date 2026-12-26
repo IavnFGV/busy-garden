@@ -1,5 +1,6 @@
 """Checks a program against style/rules.md and changes nothing in it: python -X utf8 scripts/conform.py <folder of the program>
 What a script cannot see is listed for a person or an agent, with the place to look at. --rules: the list is whole and agrees with this file.
+--common: the program keeps its own look ("common" in docs/family.json), only the rules for «все» are checked.
 Exit code: 0 - nothing is broken, 1 - something is, 2 - the check did not run."""
 import json, os, pathlib, re, subprocess, sys
 
@@ -21,7 +22,9 @@ def rules():
 
 
 class Program:
-    def __init__(self, folder):
+    def __init__(self, folder, common=False):
+        """common: a program that keeps its own look, only the rules for «все» are for it."""
+        self.common = common
         self.folder = pathlib.Path(folder).resolve()
         top = git(self.folder, 'rev-parse', '--show-toplevel')
         self.git = bool(top) and pathlib.Path(top).resolve() == self.folder
@@ -204,6 +207,12 @@ def feedback_key(p):
     return free(kept + [n for n, body in text.items() if keys.search(body)], 'похоже на ключ')
 
 
+def feedback_crash(p):
+    if not p.code: return LOOK, 'не .NET: проверить, что падение попадает в журнал и в отчёт'
+    if not p.find(r'\bCrash\.Watch\('): return NO, 'падение не записывается: нет Crash.Watch'
+    return need(not p.windows and ['окон нет'] or p.find(r'\bRescueWindow\b'), 'после падения человеку ничего не показано: нет RescueWindow')
+
+
 def settings_same(p):
     words = ['Тема и цвета', 'Язык', 'Как в Windows', 'Анимация', 'Вернуть как было'] + (['Запускать вместе с Windows'] if p.tray else [])
     gone = [w for w in words if not p.says(w)]
@@ -241,7 +250,7 @@ CHECKS = {
     'update-page': lambda p: need(p.garden and p.find(r'\bUpdatePage\b'), 'нет общей страницы UpdatePage'), 'update-daily': update_daily,
     'update-dot': lambda p: need(p.find(r'Moves\.(?:Set)?Dot\b|\bDot = '), 'точки новой версии нет'),
     'update-off': lambda p: need(p.find(r'\bDailyChosen = '), 'проверку нельзя выключить: UpdateSource.Daily'),
-    'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key,
+    'feedback-page': lambda p: need(p.garden and p.find(r'\bFeedbackPage\b'), 'нет общей страницы FeedbackPage'), 'feedback-key': feedback_key, 'feedback-crash': feedback_crash,
     'settings-same': settings_same,
     'settings-kept': lambda p: need(p.find('LocalApplicationData|LOCALAPPDATA'), 'не видно папки в %LOCALAPPDATA%'),
     'settings-reset': lambda p: need(p.says('Вернуть как было') and ['есть'], 'нет «Вернуть как было»'),
@@ -257,7 +266,8 @@ def exceptions(p):
 
 def report(p):
     told, rows = exceptions(p), []
-    fits = {'все': True, 'окна': p.windows, 'часы': p.windows and p.tray, 'сеть': p.net}
+    own = not p.common
+    fits = {'все': True, 'окна': own and p.windows, 'часы': own and p.windows and p.tray, 'сеть': own and p.net}
     for name, demand, whom, how in rules():
         if not fits[whom]: state, note = SKIP, f'правило для «{whom}»'
         elif name in CHECKS: state, note = CHECKS[name](p)
@@ -282,13 +292,13 @@ def agree():
 
 
 def main():
-    words = [w for w in sys.argv[1:] if w != '--rules']
+    words = [w for w in sys.argv[1:] if w not in ('--rules', '--common')]
     agree()
     if not words: return 0
     if not os.path.isdir(words[0]):
         print(f'нет папки {words[0]}', file=sys.stderr)
         return 2
-    p = Program(words[0])
+    p = Program(words[0], '--common' in sys.argv)
     rows, strange = report(p)
     version = git(GARDEN, 'describe', '--tags', '--always')
     print(f'# Проверка по правилам Делового сада\n\nПрограмма: {p.folder.name}, цветок: {russian(p) or "не выбран"}. Правила: {version}.')
