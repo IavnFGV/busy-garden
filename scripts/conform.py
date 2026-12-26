@@ -231,15 +231,20 @@ def update_flower(p):
 
 def update_install(p):
     scripts = {n: p.read(n) for n in p.files if n.endswith('.ps1') and not re.search(r'(^|/)[^/]*tests?[^/]*', n, re.I)}
-    seen = p.find(r'(?<![\w-])/SILENT\b', scripts)
+    setups = {n: p.read(n) for n in p.files if n.endswith('.iss')}
     old = '' if p.common else since(p, 'update-install')
     first = f'; {old}, до этого окно установщика не прятать' if old else ''
+    seen = p.find(r'(?<![\w-])/SILENT\b', scripts)
     if seen: return NO, f'при обновлении видно окно установщика, нужно /VERYSILENT: {some(seen)}{first}'
-    if not p.find(r'/VERYSILENT\b', scripts): return LOOK, 'чем запускается установщик при обновлении, не видно'
+    shared = p.find(r'busy-garden[\\/]installer[\\/]update\.ps1', scripts)
+    if not shared and not p.find(r'/VERYSILENT\b', scripts): return LOOK, 'чем запускается установщик при обновлении, не видно'
     if p.common: return LOOK, 'виден ли ход установки, пока программа закрыта'
+    if not shared: return NO, 'свой installer/update.ps1 вместо общего из сада' + first
+    if not p.find(r'progress\.iss', setups): return NO, 'установщик не говорит, сколько поставлено: installer/progress.iss из сада' + first
     own = p.find(r'\bInstalling = ')
-    if own: return LOOK, f'своя ли анимация установки, сделана ли она из цветка: {some(own)}'
-    return NO, 'нет своей анимации установки: UpdateSource.Installing' + first
+    if not own: return NO, 'нет своей анимации установки: UpdateSource.Installing' + first
+    if not p.find(r'\bReport = '): return NO, 'после неудачной установки не предложен отчёт: UpdateSource.Report' + first
+    return LOOK, f'своя ли анимация установки, сделана ли она из цветка: {some(own)}'
 
 
 def update_daily(p):

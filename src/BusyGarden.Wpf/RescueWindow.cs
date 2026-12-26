@@ -23,7 +23,7 @@ public sealed class RescueWindow : BusyGardenWindow
         (Title, Width, Height, MinWidth, MinHeight) = (name, 632, 632, 512, 572);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Sign = new FlowerSign();
-        Update.Connect(source);
+        Update.Connect(source with { Report = source.Report ?? Tell });
         Letter.Connect(feedback, journal);
 
         var words = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
@@ -52,6 +52,12 @@ public sealed class RescueWindow : BusyGardenWindow
     {
         (title.Text, about.Text) = (Speech.Text("garden.rescue.title"), Speech.Text("garden.rescue.about"));
         (ToUpdate.Content, ToLetter.Content) = (Speech.Text("garden.rescue.update"), Speech.Text("garden.sections.feedback"));
+    }
+
+    private void Tell(string message)
+    {
+        ToLetter.IsChecked = true;
+        Letter.Problem(message);
     }
 
     private void Choose()

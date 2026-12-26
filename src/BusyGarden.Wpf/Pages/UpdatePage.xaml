@@ -23,6 +23,7 @@
                 <Button x:Name="DownloadButton" Click="Update" Content="{w:Text garden.update.start}" Style="{DynamicResource Primary}" Padding="18,0" Margin="0,0,4,0"/>
                 <Button x:Name="ManualButton" Click="Manual" Content="{w:Text garden.update.browser}" Margin="0,4"/>
                 <Button x:Name="PageButton" Click="OpenRelease" Content="{w:Text garden.update.page}" Margin="0,4"/>
+                <Button x:Name="ReportButton" Click="Report" Content="{w:Text garden.update.report}" Margin="0,4" Visibility="Collapsed"/>
                 <Button x:Name="CancelButton" Click="Cancel" Content="{w:Text garden.update.cancel}" Margin="0,4"/>
             </WrapPanel>
             <TextBlock x:Name="HowText" Style="{DynamicResource NoteText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>

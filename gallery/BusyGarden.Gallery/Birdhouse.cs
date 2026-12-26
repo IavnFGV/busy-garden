@@ -38,16 +38,16 @@ internal static class Birdhouse
         canvas.Pop();
     }
 
-    /// <summary>An update is being installed: the house is put together from its boards, then everybody moves in. At the end all leave the way they came, the last one first, and it begins again.</summary>
-    /// <param name="moment">From 0 to 1, the whole round.</param>
-    internal static void Install(DrawingContext canvas, Rect box, (Color First, Color Second, Color Hero) house, bool dark, bool contrast, double moment)
+    /// <summary>An update is being installed: the house is put together from its boards, then everybody moves in. At 1 it is the birdhouse at rest.</summary>
+    /// <param name="share">How much is installed, from 0 to 1.</param>
+    internal static void Install(DrawingContext canvas, Rect box, (Color First, Color Second, Color Hero) house, bool dark, bool contrast, double share)
     {
         var scale = Min(box.Width, box.Height) / 100;
         var brushes = Brushes(new LinearGradientBrush(house.First, house.Second, new Point(5, 0), new Point(95, 0)) { MappingMode = BrushMappingMode.Absolute }, dark, contrast);
         canvas.PushTransform(new TranslateTransform(box.X + (box.Width - 100 * scale) / 2, box.Y + (box.Height - 100 * scale) / 2));
         canvas.PushTransform(new ScaleTransform(scale, scale));
         canvas.PushClip(new RectangleGeometry(new Rect(-50, -50, 200, 145.7))); // The flowers come out of the ground.
-        var wave = Sin(Tau * moment * 4);
+        var wave = (1 - share) * Sin(Tau * share * 3);
         Lines(canvas, [Straight(20, 94, 82, 94, 3.4), Straight(50, 75, 50, 93, 5.4)], brushes);
         Part(0, 0, -34, 0, Straight(33, 70, 67, 70, 5.4));
         Part(.06, -26, -14, -30, Straight(29, 44, 29, 66, 5.4));
@@ -57,17 +57,17 @@ internal static class Birdhouse
         Part(.32, 0, 0, 0, [.. Circle(50, 49, 10, 10, 3.4, Paint.House).Select(line => line with { Opacity = .6 })]);
         Part(.40, 0, 14, 0, [.. Flower(30, 80, 8, 8, 3.4, Paint.Petal, .2 * wave), Straight(30, 93, 30, 86, 3.4)]);
         Part(.44, 0, 14, 0, [.. Flower(72, 83, 7, 12, 2.2, Paint.Bird, -.2 * wave), Straight(72, 93, 72, 88, 3.4)]);
-        Part(.48, 28, -14, 0, [.. Bird(52, 49, .85)]);
-        Part(.54, 22, 18, 0, [.. Beetle(68, 24, .727)]);
-        Part(.58, -26, 10, 0, [.. Bee(20, 27 + 2 * wave, Sin(Tau * moment * 20))]);
+        Part(.48, 28, -14, 0, [.. Bird(51, 49, .8)]);
+        Part(.54, 22, 18, 0, [.. Beetle(53 + 27 * .32 + 3, 16 + 24 * .32 - 5, .727)]);
+        Part(.58, -26, 10, 0, [.. Bee(20, 28 + 2 * wave, wave)]);
         canvas.Pop();
         canvas.Pop();
         canvas.Pop();
 
-        // Comes from aside to its place, stays there and goes back.
+        // Comes from aside to its place and stays there.
         void Part(double from, double x, double y, double turn, params Line[] lines)
         {
-            var come = Smooth((moment - from) / .14) * (1 - Smooth((moment - .82 - (.58 - from) * .14) / .09));
+            var come = Smooth((share / 1.3 - from) / .18);
             if (come <= 0) return;
             canvas.PushOpacity(Min(1, come * 1.6));
             canvas.PushTransform(new TranslateTransform(x * (1 - come), y * (1 - come)));

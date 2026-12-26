@@ -1,11 +1,13 @@
+# One for all programs: they put this file into their "installer" folder, see docs/support.md.
+# Started by UpdateInstall. It waits until exactly that process has left, then runs the checked installer, which is not seen.
 # The window sends GO only after its last check for work in progress.
 $ErrorActionPreference = 'Stop'
-$file = $env:STENO_UPDATE_FILE
-$root = $env:STENO_UPDATE_ROOT
-$exe = Join-Path $root 'app\HandySteno.exe'
-$receipt = $env:STENO_UPDATE_RECEIPT
-$tag = $env:STENO_UPDATE_TAG
-$demo = $env:STENO_UPDATE_DEMO -eq '1'
+$file = $env:APP_UPDATE_FILE
+$root = $env:APP_UPDATE_ROOT
+$exe = $env:APP_UPDATE_PARENT_EXE
+$receipt = $env:APP_UPDATE_RECEIPT
+$tag = $env:APP_UPDATE_TAG
+$demo = $env:APP_UPDATE_DEMO -eq '1'
 $lease = $null
 $failure = 'Worker'
 $committed = $false
@@ -15,6 +17,8 @@ function Receipt($state) {
     [IO.File]::WriteAllLines("$receipt.new", [string[]]@($tag, $state, "$PID"))
     Move-Item -LiteralPath "$receipt.new" -Destination $receipt -Force
 }
+
+function Running { [bool](Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) }
 
 function Launch($path, $arguments) {
     $start = New-Object Diagnostics.ProcessStartInfo
@@ -26,8 +30,8 @@ function Launch($path, $arguments) {
 }
 
 try {
-    $parent = [Diagnostics.Process]::GetProcessById([int]$env:STENO_UPDATE_PARENT)
-    if ($parent.MainModule.FileName -ne $env:STENO_UPDATE_PARENT_EXE) { throw 'Parent' }
+    $parent = [Diagnostics.Process]::GetProcessById([int]$env:APP_UPDATE_PARENT)
+    if ($parent.MainModule.FileName -ne $env:APP_UPDATE_PARENT_EXE) { throw 'Parent' }
     $null = $parent.Handle
     $failure = 'VerifyBeforeLaunch'
     $lease = [IO.File]::Open($file, 'Open', 'Read', 'Read')
@@ -35,7 +39,7 @@ try {
     $digest = [Security.Cryptography.SHA256]::Create()
     try { $actual = [BitConverter]::ToString($digest.ComputeHash($lease)).Replace('-', '') }
     finally { $digest.Dispose() }
-    if ($actual -cne $env:STENO_UPDATE_HASH) {
+    if ($actual -cne $env:APP_UPDATE_HASH) {
         $lease.Dispose()
         $lease = $null
         Remove-Item -LiteralPath $file
@@ -55,14 +59,17 @@ try {
     if (-not $parent.WaitForExit(90000)) { throw 'Still running' }
     $parentExited = $true
     $failure = 'Launch'
-    $arguments = '/SILENT /SUPPRESSMSGBOXES /NORESTART /SP- /RELAUNCH=1 /DIR="' + $root + '"'
+    $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /RELAUNCH=1 /DIR="' + $root + '" ' + $env:APP_UPDATE_EXTRA
     if ($demo) { $arguments += ' /DEMO=1' }
     $setup = Launch $file $arguments
     $failure = 'Install'
     try {
         $setup.WaitForExit()
-        if ($setup.ExitCode -eq 7) { $failure = 'OtherCopy' }
+        $failure = if ($setup.ExitCode -eq 7) { 'OtherCopy' } else { "Install:$($setup.ExitCode)" }
         if ($setup.ExitCode -ne 0) { throw 'Setup' }
+        # Setup says 0 also when it has stumbled at its very end. Then nobody has opened the program, and nobody has taken the receipt.
+        for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $receipt) -and -not (Running); $i++) { Start-Sleep -Milliseconds 250 }
+        if ((Test-Path -LiteralPath $receipt) -and -not (Running)) { throw 'Not opened' }
     }
     finally { $setup.Dispose() }
     $lease.Dispose()
@@ -73,7 +80,7 @@ catch {
     if ($committed) {
         Receipt $failure
         if ($parentExited -and (Test-Path -LiteralPath $exe) -and
-            -not (Get-Process HandySteno -ErrorAction SilentlyContinue | Where-Object Path -eq $exe)) {
+            -not (Running)) {
             $again = Launch $exe $(if ($demo) { '--demo' } else { '' })
             $again.Dispose()
         }

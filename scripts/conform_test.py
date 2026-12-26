@@ -67,12 +67,16 @@ class Conform(unittest.TestCase):
         self.assertIn('src/App/B.cs:1', rows['look-button-stays'][1])
 
     def test_installer_is_not_seen_at_an_update(self):
-        def said(**files): return self.check(files={name.replace('__', '/').replace('_ps1', '.ps1').replace('_cs', '.cs'): text for name, text in files.items()})['update-install']
+        def said(**files): return self.check(files={name.replace('__', '/').replace('_ps1', '.ps1').replace('_cs', '.cs').replace('_iss', '.iss'): text for name, text in files.items()})['update-install']
         seen = said(installer__update_ps1="a\n$arguments = '/SILENT /SP-'")
         self.assertEqual((seen[0], 'installer/update.ps1:2' in seen[1]), (conform.NO, True))
-        quiet = "$arguments = '/VERYSILENT /SP-'"
-        self.assertIn('своей анимации', said(installer__update_ps1=quiet)[1])
-        own = said(installer__update_ps1=quiet, src__App__U_cs='Installing = new InstallMovie(lap, Draw)')
+        self.assertIn('общего', said(installer__update_ps1="$arguments = '/VERYSILENT /SP-'")[1])
+        files = {'package_ps1': 'Copy-Item busy-garden\\installer\\update.ps1 $payload'}
+        self.assertIn('progress.iss', said(**files)[1])
+        files['installer__a_iss'] = '#include "..\\busy-garden\\installer\\progress.iss"'
+        self.assertIn('своей анимации', said(**files)[1])
+        self.assertIn('отчёт', said(**files, src__App__U_cs='Installing = Movie()')[1])
+        own = said(**files, src__App__U_cs='Installing = Movie(), Report = words => letter.Problem(words)')
         self.assertEqual((own[0], 'src/App/U.cs:1' in own[1]), (conform.LOOK, True))
         self.assertEqual(said(installer__test_ps1="Run '/SILENT'")[0], conform.LOOK)  # A test of the installer is not an update.
 

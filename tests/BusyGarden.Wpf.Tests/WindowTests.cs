@@ -148,6 +148,18 @@ public class WindowTests
     });
 
     [Fact]
+    public async Task FailedInstallationOffersAReport() => await Ui.Run(async () =>
+    {
+        var (page, told) = (await Offered(), "");
+        page.Failed("Не вышло.");
+        Assert.Equal(("Не вышло.", false), (page.HowText.Text, page.ReportButton.Visibility == Visibility.Visible)); // Nobody would hear it.
+        page.Connect(new UpdateSource(App, new UpdateChecker(App, new Answer(Newer))) { Report = words => told = words });
+        Assert.Equal(Visibility.Visible, page.ReportButton.Visibility);
+        page.ReportButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Assert.Equal("Не вышло.", told);
+    });
+
+    [Fact]
     public async Task RehearsalGoesTheWholeWayAndBack() => await Ui.Run(async () =>
     {
         var (page, played, picture) = (await Offered(), 0, new Border());

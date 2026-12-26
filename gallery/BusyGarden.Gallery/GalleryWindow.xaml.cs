@@ -21,7 +21,7 @@ public partial class GalleryWindow : BusyGardenWindow
             Add(Languages, "Languages", own, new TextBlock { Text = own }, choice == Speech.Choice, () => { Speech.Choose(choice); Dispatcher.BeginInvoke(() => Retold?.Invoke()); });
 
         var daily = true;
-        UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)) { Daily = () => daily, DailyChosen = on => daily = on });
+        UpdateScreen.Connect(new UpdateSource(Invented.App, Invented.Checker(newer)) { Daily = () => daily, DailyChosen = on => daily = on, Report = words => { Section = 3; FeedbackScreen.Problem(words); } });
         // An example for the programs, and of the sign of this window itself.
         var house = new BirdhouseSign { Width = 96, Height = 96 };
         UpdateScreen.Rehearsal = Example.PlayAsync;
