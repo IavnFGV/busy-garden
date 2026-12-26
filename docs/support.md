@@ -29,6 +29,31 @@ var install = new UpdateInstall(app, journal, demo: false);
 
 Программа показывает результат `Feedback.Describe` перед отправкой, вызывает `SendAsync` только по нажатию пользователя и предлагает `Save`, если отправка недоступна. Формат ZIP, имена записей, JSON и протокол отправки сохранены.
 
+Что программа обязана писать в журнал – в [style/journal.md](../style/journal.md).
+
+## Если программа упала
+Раньше падение не оставляло следа: программа закрывалась, отчёт приходил пустым, а написать из неё было нельзя.
+
+- `Crash.Watch(journal, Crash.Restart)` – в самом начале `Main` или `OnStartup`, до настроек, служб и окон. Необработанная ошибка попадает в журнал: вид, код и места в коде, без её текста. Потом `Crash.Restart` запускает ту же программу с `--rescue`.
+- С `--rescue` программа не загружает ничего своего, показывает `RescueWindow` (см. [wpf.md](wpf.md#готовые-страницы)) и после него закрывается. Во второй раз `Restart` не передают, иначе падение пойдёт по кругу. Для `--demo` его тоже не передают.
+- `Feedback.Build` сам добавляет в отчёт записи Windows о падениях и зависаниях этой программы за 14 дней (журнал Application, `wevtutil`). Так видно и то, что программа записать не успела. Текста исключений, имён и путей в них нет. Одно падение, записанное обоими, входит один раз.
+- `DispatcherUnhandledException` программа обрабатывает сама и пишет в журнал через `Crash.Describe(ошибка)`.
+- Свой `Main`: до цикла сообщений у потока нет `SynchronizationContext`, и ответ на `await` приходит в чужой поток. Поставить `DispatcherSynchronizationContext` первым делом. На этом упал Limits Meter.
+
+```csharp
+var rescue = e.Args.Contains(Crash.Argument);
+Crash.Watch(journal, demo || rescue ? null : Crash.Restart);
+if (rescue)
+{
+    var window = new RescueWindow("Альфа", new UpdateSource(app, checker) { Download = download, Install = install }, feedback, "Личного в журнале нет.");
+    window.Closed += (_, _) => Shutdown();
+    window.Show();
+    return;
+}
+```
+
+Новое в этих файлах повторить в `src/AppSupport` Limits Meter: у него своя копия опоры.
+
 ## Когда проверять
 `UpdateSchedule` сам спрашивает GitHub о новом выпуске: через десять секунд после запуска и потом раз в сутки, пока программа работает. Компьютер спал – проверит, когда проснётся. Сеть не ответила – молчит и пробует через час. Скачивать и ставить он не умеет: это только по нажатию.
 
