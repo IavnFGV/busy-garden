@@ -6,7 +6,8 @@ import json, os, pathlib, re, subprocess, sys
 
 GARDEN = pathlib.Path(__file__).resolve().parent.parent
 OK, NO, LOOK, SKIP = 'да', 'нет', 'посмотреть', 'не касается'
-SAID, EXCUSED = 'ответ', 'исключение'  # SAID: the program answers «да», a script cannot see it.
+SAID, EXCUSED, WORK = 'ответ', 'исключение', 'в работе'  # SAID: the program answers «да», a script cannot see it. WORK: a ticket of the program leads it.
+TICKET = re.compile(r'([\w.-]+/[\w.-]+)#(\d+)')
 CYRILLIC = re.compile('[А-Яа-яЁё]')
 EMOJI = re.compile('[\U0001F300-\U0001FAFF\u2600-\u26FF\u2705\u274C\u2728]')
 
@@ -326,6 +327,7 @@ def report(p):
         if name in told and state in (NO, LOOK):
             word, why, when = told[name]
             if word == OK: state, note = (SAID, why) if state == LOOK else (NO, f'{note}; в ответах программы стоит «да»')
+            elif word == WORK: state, note = WORK, f'{why}. Сейчас: {"нарушено: " if state == NO else ""}{note}'
             elif allowed(why, when): state, note = word, f'{why} ({when})'
             else: note = f'{note}; исключение без причины или без слова автора'
         rows.append((name, state, note, demand))
@@ -349,8 +351,10 @@ def agree():
         assert whole == len(answers(name)), f'docs/answers/{name}.md: a rule is there twice or a row is not read'
         for rule, (word, why, when) in answers(name).items():
             assert rule in names, f'docs/answers/{name}.md: no rule {rule}'
-            assert word in (OK, EXCUSED, SKIP) and why, f'docs/answers/{name}.md: {rule} needs a known answer and where or why'
-            assert word == OK or allowed(why, when), f'docs/answers/{name}.md: {rule} needs the day the author allowed it'
+            assert word in (OK, EXCUSED, SKIP, WORK) and why, f'docs/answers/{name}.md: {rule} needs a known answer and where or why'
+            led = TICKET.match(why)
+            assert word != WORK or led and led[1].split('/')[1] in (name, 'busy-garden'), f'docs/answers/{name}.md: {rule} needs the main ticket, owner/{name}#1'
+            assert word in (OK, WORK) or allowed(why, when), f'docs/answers/{name}.md: {rule} needs the day the author allowed it'
 
 
 def main():
@@ -368,9 +372,9 @@ def main():
         if behind := git(p.folder, 'rev-list', '--count', 'HEAD..@{upstream}').strip('0'): print(f'\n**Копия отстаёт от GitHub на {behind} правок: сначала обновить её.**')
         if git(p.folder, 'status', '--porcelain', '--untracked-files=no'): print('\n**В копии есть незаписанные правки, проверены вместе с ними.**')
     if strange: print('\nВ docs/garden.md названы правила, которых нет: ' + ', '.join(strange))
-    count = {state: sum(row[1] == state for row in rows) for state in (NO, LOOK, SAID, EXCUSED, OK, SKIP)}
+    count = {state: sum(row[1] == state for row in rows) for state in (NO, WORK, LOOK, SAID, EXCUSED, OK, SKIP)}
     print('\n' + ', '.join(f'{state}: {n}' for state, n in count.items() if n))
-    for state in (NO, LOOK, SAID, EXCUSED, OK, SKIP):
+    for state in (NO, WORK, LOOK, SAID, EXCUSED, OK, SKIP):
         if part := [row for row in rows if row[1] == state]:
             print(f'\n## {state[0].upper() + state[1:]}\n\n| Правило | Что видно | Что требуется |\n| --- | --- | --- |')
             for name, _, note, demand in part: print(f'| `{name}` | {note.replace("|", "/") or "–"} | {demand} |')

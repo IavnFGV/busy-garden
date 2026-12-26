@@ -18,10 +18,10 @@ def one(rule, where='a.cs:1', verdict='broken', why='Так нельзя'): retu
 @mock.patch.object(patrol, 'FAMILY', FAMILY)
 class Patrol(unittest.TestCase):
     def test_ticket_is_only_about_what_no_open_ticket_tells(self):
-        now = {'some/poppy': seen({'net-told': 'нет: a.cs:1'}, [one('idle-cpu'), one('other', 'b.cs:3')], states={'net-told': 'нет', 'look-names': 'посмотреть', 'tray-open': 'да'}), 'some/flax': seen()}
+        now = {'some/poppy': seen({'net-told': 'нет: a.cs:1'}, [one('idle-cpu'), one('calm-still', 'b.cs:3')], states={'net-told': 'нет', 'look-names': 'посмотреть', 'tray-open': 'да'}), 'some/flax': seen()}
         count, body = patrol.ticket(now, set())
         self.assertEqual(count, 4)
-        for key in ('net-told no', 'idle-cpu no', 'other:b.cs no', 'look-names ask'): self.assertIn(f'<!-- item some/poppy {key} -->', body)
+        for key in ('net-told no', 'idle-cpu no', 'calm-still no', 'look-names ask'): self.assertIn(f'<!-- item some/poppy {key} -->', body)
         self.assertNotIn('Лён', body)
         known = {key for _, _, key in patrol.LINE.findall(body)}
         moved = now | {'some/poppy': now['some/poppy'] | {'broken': {'net-told': 'нет: a.cs:9'}}}
@@ -37,6 +37,37 @@ class Patrol(unittest.TestCase):
     def test_check_goes_before_the_answer(self):
         got = seen({'net-told': 'нет'}, [one('idle-cpu')], states={'net-told': 'нет', 'idle-cpu': 'ответ', 'tray-open': 'ответ', 'look-names': 'посмотреть'})
         self.assertEqual([patrol.standing(got, name) for name in ('net-told', 'idle-cpu', 'tray-open', 'look-names', 'no-such')], ['**нет**', '**нет**', 'да', 'нет ответа', 'не проверено'])
+
+    def test_main_ticket_keeps_the_round_silent_until_it_is_closed(self):
+        work = lambda name, sees: (name, patrol.conform.WORK, f'some/poppy#9. Сейчас: {sees}', 'Надо')
+        rows = [work('feedback-crash', 'нарушено: нет Crash.Watch'), work('journal-run', 'код')]
+        def after(said, reader=None, old=None):
+            with mock.patch.object(patrol.conform, 'report', return_value=(rows, [])), mock.patch.object(patrol.conform, 'Program'), mock.patch.object(patrol.conform, 'git', return_value='abc'):
+                return patrol.look('.', old or {}, reader, state_of=mock.Mock(side_effect=said) if isinstance(said, Exception) else lambda _: said)
+        old = {'read': {'commit': 'abc', 'marks': {}, 'found': [one('journal-run')]}}
+        for said in ('open', RuntimeError('нет сети')):
+            got = after(said, None, old)
+            self.assertEqual(patrol.standing(got, 'journal-run'), 'в работе some/poppy#9')
+            self.assertEqual(patrol.open_items('some/poppy', got), {})
+        self.assertEqual(got['unknown'], ['some/poppy#9'])
+        got = after('completed')
+        self.assertIn('some/poppy#9 закрыт, а проблема осталась: нет Crash.Watch', got['broken']['feedback-crash'])
+        self.assertEqual(patrol.standing(got, 'journal-run'), 'тикет закрыт, сверить')
+        self.assertEqual(patrol.standing(after('completed', lambda *_, **__: []), 'journal-run'), 'да')
+        got = after('completed', lambda *_, **__: [one('journal-run')])
+        self.assertEqual(patrol.standing(got, 'journal-run'), '**нет**')
+        self.assertIn('а проблема осталась', patrol.open_items('some/poppy', got)['some/poppy journal-run no'])
+        self.assertEqual(set(after('not_planned')['broken']), {'feedback-crash', 'journal-run'})
+
+    def test_unsure_is_only_on_the_page(self):
+        got = seen({}, [one('idle-cpu', verdict='unsure')])
+        self.assertEqual(patrol.open_items('some/poppy', got), {})
+        self.assertIn('Не уверен', patrol.page({'some/poppy': got, 'some/flax': seen()}, '', ''))
+
+    def test_model_knows_what_is_expected_and_what_is_in_work(self):
+        said = patrol.task('.', [('journal-run', patrol.conform.WORK, 'some/poppy#9. Сейчас: код', 'Надо')], [])
+        self.assertIn('Улучшений не придумывать', said)
+        self.assertIn('- journal-run: some/poppy#9', said)
 
     def test_round_writes_tickets_and_the_page(self):
         now = {'some/poppy': seen({'net-told': 'нет'}), 'some/flax': seen()}

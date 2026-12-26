@@ -109,11 +109,13 @@ class Conform(unittest.TestCase):
         self.assertEqual(self.strange, ['no-such-rule'])
 
     def test_answer_does_not_hide_what_the_script_sees(self):
-        said = {'tray-open': ('да', 'App.cs', ''), 'tray-menu': ('да', 'App.cs:5', ''), 'tray-close': ('не касается', 'Окна нет', '24.12.2026'), 'tray-flight': ('исключение', 'Так', '')}
+        said = {'tray-open': ('да', 'App.cs', ''), 'tray-menu': ('да', 'App.cs:5', ''), 'tray-close': ('не касается', 'Окна нет', '24.12.2026'), 'tray-flight': ('исключение', 'Так', ''), 'update-daily': ('в работе', 'some/iris#3', '')}
         with mock.patch.object(conform, 'answers', return_value=said):
             rows = self.check(files={'src/App/App.cs': 'Theme.Attach(this, "iris"); new TrayIcon(a, b);'})
         self.assertEqual(rows['tray-open'][0], conform.NO)
         self.assertIn('стоит «да»', rows['tray-open'][1])
+        self.assertEqual(rows['update-daily'][0], conform.WORK)
+        self.assertTrue(rows['update-daily'][1].startswith('some/iris#3. Сейчас: нарушено: '))
         self.assertEqual(rows['tray-menu'], (conform.SAID, 'App.cs:5'))
         self.assertEqual(rows['tray-close'], (conform.SKIP, 'Окна нет (24.12.2026)'))
         self.assertIn('без слова автора', rows['tray-flight'][1])
