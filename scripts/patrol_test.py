@@ -70,6 +70,14 @@ class Patrol(unittest.TestCase):
         self.assertEqual(patrol.standing(got, 'journal-run'), '**нет**')
         self.assertIn('проверка не согласна', got['status']['journal-run'])
 
+    def test_part_of_an_exception_may_be_in_work(self):
+        rows = [('look-window', patrol.conform.EXCUSED, 'Окно звонка (24.12.2026)', 'Надо')]
+        said = {'look-window': {'word': 'в работе', 'main': 'some/poppy#9', 'why': ''}}
+        after, status, *_ = patrol.followed(rows, said, lambda _: True)
+        self.assertEqual((after[0][1], status), (patrol.conform.WORK, {'look-window': 'в работе, some/poppy#9'}))
+        after, status, claimed, _ = patrol.followed(rows, said, lambda _: False)
+        self.assertEqual((after, status, claimed), (rows, {}, []))  # Done: only the exception is left.
+
     def test_reply_is_read(self):
         text = '/ответ some/poppy net-told, idle-cpu: в работе some/poppy#9\nслова\n/ответ some/poppy tray-open: исключение 24.12.2026. Значка нет'
         text = text.replace('idle-cpu', 'net-only')
