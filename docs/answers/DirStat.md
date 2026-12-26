@@ -6,6 +6,8 @@
 | --- | --- | --- | --- |
 | `name-places` | да | Имя с делом в установщике, `busy-sunflower.iss`, и у часов, `Phrases.Tip` | – |
 | `name-font` | да | Имя пишет общая `AboutPage`, `SettingsWindow.cs:351` | – |
+| `readme-languages` | да | Разделы те же, меняются вместе | – |
+| `readme-fresh` | да | Снимки сделаны `--shot` из версии 2.0.0, диски выдуманные | – |
 | `look-window` | да | Карта – большое окно, `MapWindow.cs:56`, настройки – `BusyGardenWindow` | – |
 | `look-screens` | да | Все экраны, обе темы, оба языка, две ширины: `--shot`, DirStat#5 | – |
 | `look-one-button` | да | На карте главная одна, «Проверить диск» | – |
@@ -24,6 +26,7 @@
 | `journal-bench` | да | Раздел «Повторить сбой» в `docs/how-it-works.md` | – |
 | `settings-same` | да | `SettingsWindow.cs:205` | – |
 | `settings-broken` | да | `AppSettings.cs:40`, пороги – `MonitorConfig.Load` | – |
+| `calm-processor` | да | 0,3 % одного ядра за минуту, проверка установщика в DirStat#5 | – |
 | `calm-still` | да | Кадры только при чтении диска, это проверяет `AppTests`. Раз в пять секунд программа спрашивает свободное место | – |
 | `net-told` | да | `about.network` в «О программе» и README | – |
 | `net-only` | да | Своих обращений нет, только общие обновление и отзывы | – |
