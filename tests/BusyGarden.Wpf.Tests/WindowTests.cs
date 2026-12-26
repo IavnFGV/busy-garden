@@ -96,6 +96,18 @@ public class WindowTests
     });
 
     [Fact]
+    public async Task RescueHasBothWaysOut() => await Ui.Run(async () =>
+    {
+        var window = Ui.Hidden(new RescueWindow("Образец", new UpdateSource(App, new UpdateChecker(App, new Answer("[]"))), new Feedback(App, new Journal(App), new Answer("")), "Личного в журнале нет."));
+        await Ui.Settle();
+        Assert.Equal("Доступных выпусков пока нет", window.Update.StateText.Text); // It has looked by itself.
+        Assert.Equal((true, false), (window.Update.IsVisible, window.Letter.IsVisible));
+        window.ToLetter.IsChecked = true;
+        Assert.Equal((false, true), (window.Update.IsVisible, window.Letter.IsVisible));
+        window.Close();
+    });
+
+    [Fact]
     public async Task FailedCheckSaysSo() => await Ui.Run(async () =>
     {
         var page = new UpdatePage();

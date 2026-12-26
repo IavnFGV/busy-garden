@@ -162,7 +162,7 @@ public sealed class SupportTests : IDisposable
         {
             (sent, body) = (request, request.Content!.ReadAsByteArrayAsync().Result);
             return new(HttpStatusCode.Created);
-        }));
+        })) { Failures = _ => [] };
         var report = feedback.Build(true, "  Не работает  ", " ");
         await feedback.SendAsync(report);
         Assert.Equal($"Bearer {Key}", sent!.Headers.Authorization!.ToString());
@@ -328,7 +328,7 @@ public sealed class SupportTests : IDisposable
         Assert.NotNull(root);
         var library = Path.Combine(root.FullName, "src", "BusyGarden.Support");
         var files = Directory.GetFiles(library, "*.cs");
-        Assert.Equal(7, files.Length);
+        Assert.Equal(8, files.Length);
         foreach (var file in files)
         {
             var source = File.ReadAllText(file);

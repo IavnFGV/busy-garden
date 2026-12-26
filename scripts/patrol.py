@@ -78,8 +78,8 @@ def read(folder, rows, before, declined=()):
     return judged(answer, folder)
 
 
-def look(folder, old, reader=None, declined=()):
-    p = conform.Program(folder)
+def look(folder, old, reader=None, declined=(), common=False):
+    p = conform.Program(folder, common)
     rows, strange = conform.report(p)
     commit = conform.git(folder, 'rev-parse', '--short', 'HEAD')
     seen = {'commit': commit, 'broken': {name: note for name, state, note, _ in rows if state == conform.NO},
@@ -164,7 +164,7 @@ def around(old, reader):
             place = pathlib.Path(folder, repo.split('/')[1])
             try:
                 run('git', 'clone', '-q', '--filter=blob:none', f'https://github.com/{repo}', str(place))
-                seen[repo] = look(place, old.get(repo, {}), reader, one.get('declined', []))
+                seen[repo] = look(place, old.get(repo, {}), reader, one.get('declined', []), one.get('common', False))
             except Exception as error: seen[repo] = old.get(repo, {}) | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
     return seen
 
