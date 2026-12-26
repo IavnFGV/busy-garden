@@ -232,13 +232,14 @@ def update_flower(p):
 def update_install(p):
     scripts = {n: p.read(n) for n in p.files if n.endswith('.ps1') and not re.search(r'(^|/)[^/]*tests?[^/]*', n, re.I)}
     seen = p.find(r'(?<![\w-])/SILENT\b', scripts)
-    if seen: return NO, f'при обновлении видно окно установщика, нужно /VERYSILENT: {some(seen)}'
+    old = '' if p.common else since(p, 'update-install')
+    first = f'; {old}, до этого окно установщика не прятать' if old else ''
+    if seen: return NO, f'при обновлении видно окно установщика, нужно /VERYSILENT: {some(seen)}{first}'
     if not p.find(r'/VERYSILENT\b', scripts): return LOOK, 'чем запускается установщик при обновлении, не видно'
     if p.common: return LOOK, 'виден ли ход установки, пока программа закрыта'
     own = p.find(r'\bInstalling = ')
     if own: return LOOK, f'своя ли анимация установки, сделана ли она из цветка: {some(own)}'
-    old = since(p, 'update-install')
-    return NO, 'нет своей анимации установки: UpdateSource.Installing' + (f'; {old}' if old else '')
+    return NO, 'нет своей анимации установки: UpdateSource.Installing' + first
 
 
 def update_daily(p):
