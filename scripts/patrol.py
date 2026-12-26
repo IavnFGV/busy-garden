@@ -71,11 +71,12 @@ def task(folder, rows, before, declined=(), only=None, new=()):
 
 
 def judged(answer, folder):
-    """Only what names a known rule and a file that is there: a model may invent both."""
+    """Only what names a known rule and a file that is there: a model may invent both. What is dropped is told in the log."""
     blocks = re.findall(r'```json\s*(.*?)```', answer, re.S)
     if not blocks: raise ValueError('в ответе нет списка')
     names, kept = {name for name, *_ in conform.rules()}, []
-    for one in json.loads(blocks[-1]):
+    given = json.loads(blocks[-1])
+    for one in given:
         rule, verdict, where, why = (str(one.get(key, '')).strip() for key in ('rule', 'verdict', 'where', 'why'))
         place = re.fullmatch(r'([^:]+?)(?::(\d+)(?:-\d+)?)?', where.replace('\\', '/'))
         if verdict not in ('broken', 'fixed', 'unsure', 'script-wrong') or rule not in names or not why or not place: continue
@@ -83,6 +84,8 @@ def judged(answer, folder):
         if not file.is_relative_to(pathlib.Path(folder).resolve()) or not file.is_file(): continue
         if place[2] and int(place[2]) > len(file.read_text('utf-8', errors='replace').splitlines()): continue
         kept.append({'rule': rule, 'verdict': verdict, 'where': where.replace('\\', '/'), 'why': why[:400]} | ({'whose': 'garden'} if one.get('whose') == 'garden' else {}))
+    for one in given:
+        if not any(one.get('rule') == good['rule'] and one.get('verdict') == good['verdict'] for good in kept): print('Not taken:', json.dumps(one, ensure_ascii=False)[:300], file=sys.stderr)
     return kept
 
 
@@ -98,11 +101,22 @@ def merged(old, said):
     return [one for one in old if one['verdict'] == 'broken' and one['rule'] not in told] + [one for one in said if one['verdict'] != 'fixed']
 
 
-def answered(rows, marks, new, said):
-    """«Сделано» needs a plain answer. Without one the rule stays unread, so it is asked again the next time."""
+def silent(rows, new, said):
+    """«Сделано» needs a plain answer: the claims that have not got one."""
     told = {one['rule'] for one in said if one['verdict'] in ('fixed', 'broken')}
-    for name, state, note, _ in rows:
-        if state == conform.SAID and note.startswith(DONE) and name in new and name not in told: marks.pop(name, None)
+    return [name for name, state, note, _ in rows if state == conform.SAID and note.startswith(DONE) and name in new and name not in told]
+
+
+def answers(folder, rows, old, reader, declined, marks, fresh, **how):
+    """Among many rules a model forgets some, so the claims without an answer are asked about once more, alone.
+    Without an answer again the rule stays unread and waits for the next round."""
+    said = [one for one in reader(folder, rows, old, declined, **how) if one['rule'] in marks]
+    if left := silent(rows, fresh, said):
+        pathlib.Path(folder, DIFF).unlink(missing_ok=True)
+        try: said = [one for one in said if one['rule'] not in left] + [one for one in reader(folder, rows, [one for one in old if one['rule'] in left], declined, only=left) if one['rule'] in left]
+        except Exception as error: print(f'Asked again without an answer: {error}'[:300], file=sys.stderr)  # The first answer is good all the same.
+    for name in silent(rows, fresh, said): marks.pop(name, None)
+    return said
 
 
 def mark(row):
@@ -119,20 +133,16 @@ def reading(folder, commit, rows, before, reader, declined):
         kept = [one for one in found if one['rule'] in marks and one['rule'] not in new]
         if new:
             old = [one for one in found if one['rule'] in new]
-            said = [one for one in reader(folder, rows, old, declined, only=new) if one['rule'] in new]
-            kept += merged(old, said)
-            answered(rows, marks, new, said)
+            kept += merged(old, [one for one in answers(folder, rows, old, reader, declined, marks, new, only=new) if one['rule'] in new])
         return {'commit': commit, 'marks': marks, 'found': kept}
     diff = ''
     if was is not None and conform.git(folder, 'cat-file', '-t', before['commit']) == 'commit': diff = conform.git(folder, 'diff', before['commit'], commit)
     file = pathlib.Path(folder, DIFF)
     if 0 < len(diff) < 200_000: file.write_text(diff, 'utf-8')  # A bigger one is as good as reading everything anew.
     old = [one for one in found if one['rule'] in marks]
-    try: said = [one for one in reader(folder, rows, old, declined, new=new if diff else ()) if one['rule'] in marks]
+    try: said = answers(folder, rows, old, reader, declined, marks, new, new=new if diff else ())
     finally: file.unlink(missing_ok=True)
-    found = merged(old, said)
-    answered(rows, marks, new, said)
-    return {'commit': commit, 'marks': marks, 'found': found}
+    return {'commit': commit, 'marks': marks, 'found': merged(old, said)}
 
 
 def led(name):
@@ -206,7 +216,7 @@ def look(folder, old, reader=None, declined=(), common=False, said=None, state_o
     seen['waits'] = [name for name in claimed if was.get(name) != mark(next(row for row in rows if row[0] == name))]
     refused = {one['rule'] for one in doubts(seen)}
     for name in claimed:
-        if name in refused or name in seen['waits']: status[name] = f'сделано, {said[name]["main"]}, ' + ('но проверка не согласна' if name in refused else 'ждёт проверки')
+        if name in refused or name in seen['waits']: status[name] = f'сделано, {said[name]["main"]}, ' + ('ждёт проверки' if name in seen['waits'] else 'но проверка не согласна')
     return seen
 
 

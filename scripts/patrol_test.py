@@ -94,6 +94,27 @@ class Patrol(unittest.TestCase):
             patrol.note('5', '/ответ чепуха')
         self.assertEqual(did[-1][0], 'comment')
 
+    def test_claim_without_an_answer_is_asked_about_again(self):
+        rows, asked = [('journal-run', patrol.conform.LOOK, 'код', 'Надо')], []
+        before = {'read': {'commit': 'old', 'marks': {'journal-run': 'other'}, 'found': [one('journal-run')]}}
+        def after(*answers):
+            asked.clear()
+            def reader(*_, only=None, **__):
+                asked.append(only)
+                if isinstance(got := answers[len(asked) - 1], Exception): raise got
+                return got
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(patrol.conform, 'report', return_value=(rows, [])), mock.patch.object(patrol.conform, 'Program'), mock.patch.object(patrol.conform, 'git', return_value='abc'):
+                return patrol.look(folder, before, reader, said={'journal-run': {'word': 'сделано', 'main': 'some/poppy#9', 'why': 'a.cs:1'}})
+        self.assertEqual(patrol.standing(after([], [one('journal-run', verdict='fixed')]), 'journal-run'), 'да')
+        self.assertEqual(asked, [None, ['journal-run']])
+        self.assertIn('не согласна', after([one('journal-run')])['status']['journal-run'])
+        self.assertEqual(asked, [None])  # A plain answer is enough.
+        for again in ([], RuntimeError('no allowance')):  # Not mended, but not refused either.
+            got = after([], again)
+            self.assertIn('ждёт проверки', got['status']['journal-run'])
+            self.assertEqual(patrol.standing(got, 'journal-run'), '**нет**')
+            self.assertNotIn('journal-run', got['read']['marks'])
+
     def test_silence_of_the_model_mends_nothing(self):
         old = [one('look-window'), one('icons-common'), one('net-told'), one('idle-cpu', verdict='unsure')]
         now = patrol.merged(old, [one('icons-common', verdict='fixed'), one('net-told', 'b.cs:2'), one('journal-run')])
