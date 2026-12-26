@@ -64,6 +64,7 @@
   "garden.update.download-name": "Download of the update",
   "garden.update.downloaded": "{0} downloaded",
   "garden.update.downloading": "Downloading the update",
+  "garden.update.installing": "Installing the update",
   "garden.update.installed": "Installed: {0}",
   "garden.update.later": "Update after the work",
   "garden.update.latest": "You have the latest version",

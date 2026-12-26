@@ -12,8 +12,10 @@ namespace BusyGarden.Support;
 public sealed class UpdateInstall(AppInfo app, Journal journal, bool demo)
 {
     private readonly string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(app.InstallRoot ?? throw new ArgumentException("InstallRoot is required", nameof(app))));
-    private string Exe => Path.Combine(root, "app", app.ExeName);
-    private string Receipt
+    /// <summary>The program itself, for the one who waits until it opens again.</summary>
+    public string Exe => Path.Combine(root, "app", app.ExeName);
+    /// <summary>Lies there from ArmAsync until the program has opened again and called TakeResult: a tag, a state and the process that installs.</summary>
+    public string Receipt
     {
         get
         {
@@ -165,6 +167,9 @@ public sealed class UpdateInstall(AppInfo app, Journal journal, bool demo)
 
     private static async Task<string?> Reply(Process process) =>
         await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(60));
+
+    /// <summary>Whether the window of the installation was shown. The update does not depend on it.</summary>
+    public void WindowShown(string? error) => Log("update_window", error);
 
     private void Log(string operation, string? error) => journal.Add(new JournalEvent(Guid.NewGuid().ToString(),
         error == null ? "succeeded" : "failed", operation, error == null ? null : new EventError(error, null, null)));

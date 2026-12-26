@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\Tongue.cs" />
     <EmbeddedResource Include="texts\*.json" LogicalName="texts/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="install-window.ps1" LogicalName="install-window.ps1" />
     <ProjectReference Include="..\BusyGarden.Motion\BusyGarden.Motion.csproj" />
     <ProjectReference Include="..\BusyGarden.Support\BusyGarden.Support.csproj" />
     <!-- The licence goes with the fonts, it is one for both: inside the library and beside the program. -->

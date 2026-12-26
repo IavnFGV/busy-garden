@@ -64,6 +64,7 @@
   "garden.update.download-name": "Скачивание обновления",
   "garden.update.downloaded": "Скачано {0}",
   "garden.update.downloading": "Скачиваем обновление",
+  "garden.update.installing": "Ставим обновление",
   "garden.update.installed": "Установлена {0}",
   "garden.update.later": "Обновить после работы",
   "garden.update.latest": "У вас последняя версия",

@@ -25,6 +25,9 @@ public sealed record UpdateSource(AppInfo App, UpdateChecker Checker)
     /// <summary>Saves everything and ends the program. The installer waits for it.</summary>
     public Func<Task> Close { get; init; } = () => { Application.Current.Shutdown(); return Task.CompletedTask; };
 
+    /// <summary>What is shown while the program is closed for the installation: rule update-install. Without it the flower stands still.</summary>
+    public InstallMovie? Installing { get; init; }
+
     /// <summary>Whether the program looks for updates by itself, see UpdateSchedule. Without it the page has no such choice.</summary>
     public Func<bool>? Daily { get; init; }
     public Action<bool> DailyChosen { get; init; } = _ => { };
@@ -347,9 +350,11 @@ public partial class UpdatePage : UserControl
         (installing, deferred, problem) = (true, false, null);
         Draw();
         var locked = false;
+        var opening = WindowAsync(installer); // Both start PowerShell, it takes seconds: side by side.
         try
         {
             using var prepared = await installer.PrepareAsync(verified);
+            var window = await opening;
             try
             {
                 if (stopped) return;
@@ -366,6 +371,7 @@ public partial class UpdatePage : UserControl
                     return;
                 }
                 installer.Commit(prepared);
+                await ShowAsync(window, installer);
                 await source.Close();
             }
             finally
@@ -382,9 +388,32 @@ public partial class UpdatePage : UserControl
         }
         finally
         {
+            (await opening)?.Dispose();
             installing = false;
             if (!stopped) WorkChanged();
         }
+    }
+
+    /// <summary>Null when it cannot be made: the update is more important than its picture.</summary>
+    private async Task<InstallWindow?> WindowAsync(UpdateInstall installer)
+    {
+        try { return await InstallWindow.PrepareAsync(this, source!.Installing, Path.Combine(source.App.DataFolder, "updates", "window"), installer.Receipt, installer.Exe); }
+        catch (Exception error)
+        {
+            installer.WindowShown(error.GetType().Name);
+            return null;
+        }
+    }
+
+    private static async Task ShowAsync(InstallWindow? window, UpdateInstall installer)
+    {
+        if (window == null) return;
+        try
+        {
+            await window.ShowAsync();
+            installer.WindowShown(null);
+        }
+        catch (Exception error) { installer.WindowShown(error.GetType().Name); }
     }
 
     private void Cancel(object sender, RoutedEventArgs e)
