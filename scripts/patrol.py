@@ -70,6 +70,16 @@ def task(folder, rows, before, declined=(), only=None, new=()):
 [{{"rule": "имя правила", "verdict": "broken, fixed, unsure или script-wrong", "whose": "program или garden", "where": "путь/файл:строка", "why": "одно-два простых предложения по-русски: что сейчас и что нужно"}}]'''
 
 
+def placed(where, folder):
+    """The first place that is there: one answer may name several. None: none is."""
+    for part in re.split(r'[,;]\s*', where.replace('\\', '/').replace('`', '')):
+        place = re.fullmatch(r'([^:]+?)(?::(\d+)(?:-\d+)?)?', part.strip())
+        if not place: continue
+        file = (pathlib.Path(folder) / place[1]).resolve()
+        if not file.is_relative_to(pathlib.Path(folder).resolve()) or not file.is_file(): continue
+        if not place[2] or int(place[2]) <= len(file.read_text('utf-8', errors='replace').splitlines()): return part.strip()
+
+
 def judged(answer, folder):
     """Only what names a known rule and a file that is there: a model may invent both. What is dropped is told in the log."""
     blocks = re.findall(r'```json\s*(.*?)```', answer, re.S)
@@ -78,12 +88,8 @@ def judged(answer, folder):
     given = json.loads(blocks[-1])
     for one in given:
         rule, verdict, where, why = (str(one.get(key, '')).strip() for key in ('rule', 'verdict', 'where', 'why'))
-        place = re.fullmatch(r'([^:]+?)(?::(\d+)(?:-\d+)?)?', where.replace('\\', '/'))
-        if verdict not in ('broken', 'fixed', 'unsure', 'script-wrong') or rule not in names or not why or not place: continue
-        file = (pathlib.Path(folder) / place[1]).resolve()
-        if not file.is_relative_to(pathlib.Path(folder).resolve()) or not file.is_file(): continue
-        if place[2] and int(place[2]) > len(file.read_text('utf-8', errors='replace').splitlines()): continue
-        kept.append({'rule': rule, 'verdict': verdict, 'where': where.replace('\\', '/'), 'why': why[:400]} | ({'whose': 'garden'} if one.get('whose') == 'garden' else {}))
+        if verdict not in ('broken', 'fixed', 'unsure', 'script-wrong') or rule not in names or not why or not (place := placed(where, folder)): continue
+        kept.append({'rule': rule, 'verdict': verdict, 'where': place, 'why': why[:400]} | ({'whose': 'garden'} if one.get('whose') == 'garden' else {}))
     for one in given:
         if not any(one.get('rule') == good['rule'] and one.get('verdict') == good['verdict'] for good in kept): print('Not taken:', json.dumps(one, ensure_ascii=False)[:300], file=sys.stderr)
     return kept

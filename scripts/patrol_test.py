@@ -155,6 +155,8 @@ class Patrol(unittest.TestCase):
             pathlib.Path(folder, 'a.cs').write_text('1\n2\n', 'utf-8')
             said = [one('net-told', 'a.cs:2'), one('net-told', 'a.cs:3'), one('net-told', 'no.cs:1'), one('no-rule'), one('net-told', '../x'), one('net-told', verdict='fine')]
             self.assertEqual(patrol.judged('Вот.\n```json\n' + json.dumps(said) + '\n```', folder), said[:1])
+            many = [one('net-told', 'no.cs:1, `a.cs:1-2`; b.cs', 'fixed')]  # What is mended is often seen in several files.
+            self.assertEqual([got['where'] for got in patrol.judged('```json\n' + json.dumps(many) + '\n```', folder)], ['a.cs:1-2'])
             with self.assertRaises(ValueError): patrol.judged('Не знаю', folder)
 
     def test_model_is_told_what_was_declined(self):
