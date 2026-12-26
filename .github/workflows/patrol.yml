@@ -5,6 +5,9 @@ on:
     - cron: '17 5 * * 1' # Mondays. GitHub turns a schedule off after 60 days without commits here.
   release:
     types: [published]
+  push: # A new requirement or a new answer is seen at once.
+    branches: [main]
+    paths: [style/rules.md, docs/answers/**, docs/family.json, scripts/conform.py, scripts/patrol.py]
   workflow_dispatch:
 
 concurrency:
