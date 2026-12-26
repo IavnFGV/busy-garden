@@ -11,7 +11,6 @@
 | `look-access` | да | Клавиатура и контраст не ниже 4,59 проверены в pocket-iris#15 | – |
 | `words-languages` | да | По-русски в коде только имена состояний, слово на картинке и название языка | – |
 | `words-danger` | да | «Вернуть исходную», `TablePage.cs` | – |
-| `motion-off` | да | `App.cs:43` | – |
 | `icons-common` | да | `MainWindow.cs:123`, `TextWindow.cs:31` | – |
 | `tray-menu` | да | `App.cs:155` | – |
 | `tray-close` | да | `HideOnClose`, `MainWindow.cs:29`; второй запуск зовёт первый, `Program.cs:17` | – |

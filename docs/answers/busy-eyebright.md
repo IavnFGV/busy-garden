@@ -7,7 +7,6 @@
 | `name-font` | да | Имя пишет общая `AboutPage`, `SettingsWindow.cs:287` | – |
 | `look-window` | да | Настройки – `BusyGardenWindow`, большое окно доски – `WindowFrame.Follow`, `BoardWindow.cs:34` | – |
 | `words-languages` | да | По-русски в коде только название языка, `SettingsWindow.cs:154` | – |
-| `motion-off` | да | `App.cs:45` | – |
 | `icons-common` | да | `SettingsWindow.cs:99`, `BoardWindow.cs:40` | – |
 | `tray-menu` | да | `App.cs:227` | – |
 | `tray-flight` | да | `App.cs:271`, `BoardWindow.cs:121` | – |

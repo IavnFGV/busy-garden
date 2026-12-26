@@ -42,6 +42,8 @@
   "garden.picture.unreadable": "Could not read the picture.",
   "garden.picture.wrong-type": "Only PNG, JPEG and WebP pictures will do.",
   "garden.rescue.about": "The cause is written down on this computer. A new version may already have it fixed. If not, write to the developer: the record of the failure goes into the message, and you see it before sending.",
+  "garden.rescue.hung": "The program is running but does not respond",
+  "garden.rescue.hung-about": "To open it again, end it in Task Manager and start it once more. If this repeats, a new version may already have it fixed. If not, write to the developer.",
   "garden.rescue.title": "The program closed because of an error",
   "garden.rescue.update": "Update",
   "garden.sections.feedback": "Write to the developer",

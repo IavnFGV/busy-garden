@@ -143,6 +143,23 @@ class Conform(unittest.TestCase):
         self.assertIn('Crash.Watch', self.check(files={'src/App/App.cs': silent})['feedback-crash'][1])
         self.assertIn('RescueWindow', self.check(files={'src/App/App.cs': silent + 'Crash.Watch(journal);'})['feedback-crash'][1])
 
+    def test_second_start_waits_for_the_first(self):
+        one = 'using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "a", out var first);\nif (!first) { show.Set(); return 0; }'
+        self.assertEqual(self.check()['feedback-hung'][0], conform.LOOK)
+        self.assertEqual(self.check(files={'src/App/P.cs': one})['feedback-hung'], (conform.NO, 'вторая копия не ждёт ответа первой: src/App/P.cs:1'))
+        self.assertEqual(self.check(files={'src/App/P.cs': one + 'Rescue(hung: true);'})['feedback-hung'][0], conform.LOOK)
+
+    def test_page_is_not_white_before_it_loads(self):
+        page = {'src/App/V.cs': 'view = new WebView2();'}
+        self.assertEqual(self.check(files=page)['look-no-flash'][0], conform.NO)
+        self.assertEqual(self.check(files={'src/App/V.cs': page['src/App/V.cs'] + 'view.DefaultBackgroundColor = color;'})['look-no-flash'][0], conform.LOOK)
+
+    def test_cost_is_measured(self):
+        self.assertIn('нет docs/cost.md', self.check()['calm-cost'][1])
+        rest = '| Когда | Что | Предел | Замер | Почему |\n| --- | --- | --- | --- | --- |\n| Покой | диск | 10 МБ/ч | 0 МБ/ч | |\n| Обычная работа | диск | 200 МБ/ч | | |\n'
+        self.assertEqual(self.check(files={'docs/cost.md': rest})['calm-cost'], (conform.NO, 'в docs/cost.md нет замера: Обычная работа'))
+        self.assertEqual(self.check(files={'docs/cost.md': rest.replace('| | |', '| 90 МБ/ч | |')})['calm-cost'][0], conform.LOOK)
+
     def test_program_with_its_own_look_has_only_common_rules(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (GOOD | {'src/App/App.cs': ''}).items():

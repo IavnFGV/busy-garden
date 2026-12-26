@@ -95,6 +95,17 @@ public class WindowTests
         }
     });
 
+    [Theory]
+    [InlineData(false, "Программа закрылась из-за ошибки")]
+    [InlineData(true, "Программа уже запущена, но не отвечает")]
+    public async Task RescueSaysWhatHasHappened(bool hung, string words) => await Ui.Run(async () =>
+    {
+        var window = Ui.Hidden(new RescueWindow("Образец", new UpdateSource(App, new UpdateChecker(App, new Answer("[]"))), new Feedback(App, new Journal(App), new Answer("")), "Личного в журнале нет.", hung));
+        await Ui.Settle();
+        Assert.Equal(words, window.Heading.Text);
+        window.Close();
+    });
+
     [Fact]
     public async Task RescueHasBothWaysOut() => await Ui.Run(async () =>
     {
