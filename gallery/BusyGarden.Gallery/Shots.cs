@@ -103,6 +103,14 @@ internal sealed class Shots(Theme theme, string folder, string? part = null)
         await Settle();
         Save(window, $"feedback-filled-{name}");
         window.CloseForGood();
+
+        var rescue = new RescueWindow("Витрина", new UpdateSource(Invented.App, Invented.Checker(true)), Invented.Feedback(), "Личного в журнале нет.")
+            { Left = Outside, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+        if (small) (rescue.Width, rescue.Height) = (rescue.MinWidth, rescue.MinHeight);
+        rescue.Show();
+        await Settle();
+        Save(rescue, $"rescue-{name}");
+        rescue.CloseForGood();
     }
 
     private async Task Menus(string name)

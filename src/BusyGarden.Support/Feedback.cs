@@ -26,11 +26,15 @@ public sealed class Feedback
     private readonly HttpClient http;
     private readonly Uri? address;
     private readonly string? key;
+    // Asked once: a new failure of this program would end it.
+    private readonly Lazy<IReadOnlyList<JournalEvent>> windows;
 
     public Feedback(AppInfo app, Journal journal, HttpMessageHandler? handler = null)
     {
         (this.app, this.journal) = (app, journal);
         http = Support.Http(app, handler, TimeSpan.FromMinutes(2));
+        // What the user starts may be only a launcher of what has failed. dotnet.exe runs programs of others too.
+        windows = new(() => [.. new[] { app.ExeName, Path.GetFileName(Environment.ProcessPath) }.OfType<string>().Where(name => !name.Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(Failures)]);
         try
         {
             var settings = app.ReportSettings;
@@ -45,6 +49,9 @@ public sealed class Feedback
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
                                           or KeyNotFoundException or InvalidOperationException or UriFormatException or ArgumentNullException) { }
     }
+
+    /// <summary>What Windows has written down about a program; replaced in tests.</summary>
+    internal Func<string, IReadOnlyList<JournalEvent>> Failures { get; init; } = Crash.FromWindows;
 
     public bool CanSend => address != null;
 
@@ -83,7 +90,7 @@ public sealed class Feedback
         using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
         {
             Write("report-hub/envelope.json", JsonSerializer.Serialize(envelope, Readable));
-            Write("report-hub/events.jsonl", journal.Read());
+            Write("report-hub/events.jsonl", Crash.Join(journal.Read(), windows.Value));
             for (var i = 0; i < pictures.Count; i++)
             {
                 // Already compressed.
