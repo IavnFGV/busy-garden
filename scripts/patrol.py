@@ -1,6 +1,7 @@
 """Goes round the programs of docs/family.json: conform.py checks what a script can, then Copilot reads the code and judges the rest.
 python -X utf8 scripts/patrol.py                 only prints, without Copilot
 python -X utf8 scripts/patrol.py --look <file>   looks, with Copilot when it is installed, and keeps what is seen in the file
+python -X utf8 scripts/patrol.py --note <number> shows a new reply in the reports at once, looks at nothing. Needs gh
 python -X utf8 scripts/patrol.py --tell <file>   writes the page of answers, ticks what is mended in the tickets of the rounds and opens one ticket for what is new. Needs gh
 Programs are only read. Looking and telling are apart: who reads the code cannot write to GitHub.
 Exit code: 0 - all were looked at, 2 - some were not."""
@@ -13,7 +14,9 @@ TITLE, LABEL, ROUND = 'Требования и ответы программ', '
 FAMILY = json.loads((conform.GARDEN / 'docs/family.json').read_text('utf-8'))
 CREDITS = 30  # At most for one program; Copilot takes no smaller limit. The monthly allowance belongs to the author.
 DIFF = '.garden-diff.patch'
-BROKEN, DONE = 'нарушено: ', ' закрыт: сделано'
+DONE = 'сделано'
+REPLY = re.compile(r'^/ответ (\S+/\S+) ([a-z, -]+): (в работе|сделано|исключение|не касается)[ ,.]*(.*?)\r?$', re.M)
+STATUS = '<br>**Статус:** '
 BLOB = 'https://github.com/IavnFGV/busy-garden/blob/main/'
 
 
@@ -53,8 +56,8 @@ def task(folder, rows, before, declined=(), only=None, new=()):
 Уже в работе, молчи об этом:
 {chr(10).join(f'- {name}: {note}' for name, state, note, _ in rows if state == conform.WORK) or '- ничего'}
 
-Главный тикет закрыт как сделанный. Проверь по коду и ответь про каждое: "fixed" или "broken". Промолчал – спросим снова:
-{chr(10).join(f'- {name}: {note}' for name, state, note, _ in rows if state == conform.SAID and note.endswith(DONE)) or '- ничего'}
+Программа говорит, что сделала это. Проверь по коду и ответь про каждое: "fixed" или "broken". Промолчал – спросим снова:
+{chr(10).join(f'- {name}: {note}' for name, state, note, _ in rows if state == conform.SAID and note.startswith(DONE)) or '- ничего'}
 
 В прошлый раз ты нашёл:
 {known}
@@ -96,10 +99,10 @@ def merged(old, said):
 
 
 def answered(rows, marks, new, said):
-    """A closed ticket needs a plain answer. Without one the rule stays unread, so it is asked again the next time."""
+    """«Сделано» needs a plain answer. Without one the rule stays unread, so it is asked again the next time."""
     told = {one['rule'] for one in said if one['verdict'] in ('fixed', 'broken')}
     for name, state, note, _ in rows:
-        if state == conform.SAID and note.endswith(DONE) and name in new and name not in told: marks.pop(name, None)
+        if state == conform.SAID and note.startswith(DONE) and name in new and name not in told: marks.pop(name, None)
 
 
 def mark(row):
@@ -133,59 +136,90 @@ def reading(folder, commit, rows, before, reader, declined):
 
 
 def led(name):
-    """How the main ticket of a problem stands: open, completed, not_planned or duplicate."""
+    """Is the main ticket of a problem open."""
     repo, number = conform.TICKET.match(name).groups()
-    got = json.loads(run('gh', 'api', f'repos/{repo}/issues/{number}'))
-    return 'open' if got['state'] == 'open' else got.get('state_reason') or 'completed'
+    return json.loads(run('gh', 'api', f'repos/{repo}/issues/{number}'))['state'] == 'open'
 
 
-def followed(rows, state_of):
-    """What is in work stays silent while its main ticket is open. A closed one is a claim, and the check has the last word. Also: what is claimed."""
-    known, after, claimed, unknown = {}, [], [], []
+def understood(text):
+    """What the replies of one comment say, and the lines that are not clear."""
+    said, names = {}, {name for name, *_ in conform.rules()}
+    good = 0
+    for repo, rules, word, rest in REPLY.findall(text):
+        rules = [name.strip() for name in rules.split(',')]
+        main = conform.TICKET.match(rest)
+        day = re.match(r'(\d{2}\.\d{2}\.\d{4})[ ,.]*(.*)', rest)
+        if word in (conform.WORK, DONE): fits = main and main[1] in (repo, 'IavnFGV/busy-garden')
+        else: fits = day and day[2]
+        if not fits or set(rules) - names or repo not in {one['repo'] for one in FAMILY}: continue
+        good += 1
+        for name in rules:
+            said[f'{repo} {name}'] = {'word': word, 'main': main[0], 'why': rest[main.end():].strip(' .,')} if word in (conform.WORK, DONE) else {'word': word, 'why': f'{day[2]} ({day[1]})'}
+    return said, len(re.findall(r'^/ответ\b', text, re.M)) - good
+
+
+def replies():
+    """What the programs have written in the reports, open and closed; the last word counts. The repository is open to all: only the owner is heard."""
+    found = json.loads(run('gh', 'issue', 'list', '--repo', 'IavnFGV/busy-garden', '--label', ROUND, '--state', 'all', '--json', 'comments', '--limit', '200'))
+    said = {}
+    for one in sorted((one for report in found for one in report['comments'] if one['authorAssociation'] == 'OWNER'), key=lambda one: one['createdAt']):
+        said |= understood(one['body'])[0]
+    return said
+
+
+def followed(rows, said, state_of):
+    """What is in work stays silent. «Сделано» is only a claim: the check decides, and where it cannot see, the author does.
+    Also: the words for the report and what Copilot has to confirm."""
+    after, status, claimed, unknown, known = [], {}, [], set(), {}
+    whole = {name: how for name, _, _, how in conform.rules()}
     for name, state, note, demand in rows:
-        if state == conform.WORK:
-            main, sees = conform.TICKET.match(note)[0], note.split('. Сейчас: ', 1)[1]
-            if main not in known:
-                try: known[main] = state_of(main)
-                except Exception: known[main] = None
-            if known[main] is None: unknown.append(main)
-            elif known[main] in ('not_planned', 'duplicate'):
-                state, note = conform.NO, f'{main} закрыт без работы, а в ответах причины нет: записать её или главный тикет; {sees}'
-            elif known[main] != 'open':
-                broken = sees.startswith(BROKEN)
-                state, note = (conform.NO, f'{main} закрыт, а проблема осталась: {sees[len(BROKEN):]}') if broken else (conform.SAID, main + DONE)
-                if not broken: claimed.append(name)
+        reply = said.get(name)
+        if reply and state in (conform.NO, conform.LOOK, conform.SAID):
+            word, main = reply['word'], reply.get('main')
+            if word == conform.WORK:
+                if main not in known:
+                    try: known[main] = state_of(main)
+                    except Exception: known[main] = True; unknown.add(main)
+                state, status[name] = conform.WORK, f'в работе, {main}' if known[main] else f'{main} закрыт, а итога здесь нет'
+            elif word != DONE: state, note = word, reply['why']
+            elif state == conform.NO: status[name] = f'сделано, {main}, но проверка не согласна'
+            elif 'код' in whole[name] or name in conform.CHECKS:
+                state, note = conform.SAID, f'{DONE}, {main}. {reply["why"]}'
+                claimed.append(name)
+            elif state != conform.SAID: state, status[name] = conform.WORK, f'сделано, {main}; по коду не проверить, решает автор'
         after.append((name, state, note, demand))
-    return after, claimed, sorted(set(unknown))
+    return after, status, claimed, sorted(unknown)
 
 
-def look(folder, old, reader=None, declined=(), common=False, state_of=led):
+def look(folder, old, reader=None, declined=(), common=False, said=None, state_of=led):
     rows, strange = conform.report(conform.Program(folder, common))
-    rows, claimed, unknown = followed(rows, state_of)
+    rows, status, claimed, unknown = followed(rows, said or {}, state_of)
     commit = conform.git(folder, 'rev-parse', '--short', 'HEAD')
     seen = {'commit': commit, 'states': {name: state for name, state, *_ in rows}, 'broken': {name: note for name, state, note, _ in rows if state == conform.NO},
-            'excused': {name: note for name, state, note, _ in rows if state == conform.EXCUSED}, 'strange': strange, 'unknown': unknown, 'claimed': claimed, 'read': old.get('read'),
-            'work': {name: conform.TICKET.match(note)[0] for name, state, note, _ in rows if state == conform.WORK}}
+            'excused': {name: note for name, state, note, _ in rows if state == conform.EXCUSED}, 'strange': strange, 'unknown': unknown, 'read': old.get('read'),
+            'work': [name for name, state, *_ in rows if state == conform.WORK], 'status': status}
     if reader:
         try: seen['read'] = reading(folder, commit, rows, old.get('read') or {}, reader, declined)
         except Exception as error: seen['unread'] = f'{type(error).__name__}: {error}'[:300]
     # A claim that Copilot has not read yet is not a «да».
-    told = {name for name, *_ in asked(rows)}
     was = (seen['read'] or {}).get('marks') or {}
-    seen['waits'] = [name for name in claimed if name in told and was.get(name) != mark(next(row for row in rows if row[0] == name))]
+    seen['waits'] = [name for name in claimed if was.get(name) != mark(next(row for row in rows if row[0] == name))]
+    refused = {one['rule'] for one in doubts(seen)}
+    for name in claimed:
+        if name in refused or name in seen['waits']: status[name] = f'сделано, {said[name]["main"]}, ' + ('но проверка не согласна' if name in refused else 'ждёт проверки')
     return seen
 
 
-def doubts(got): return [one for one in (got.get('read') or {}).get('found', []) if one['verdict'] == 'broken' and one['rule'] not in got.get('work', {})]
+def doubts(got): return [one for one in (got.get('read') or {}).get('found', []) if one['verdict'] == 'broken' and one['rule'] not in (got.get('work') or ())]
 
 
 def standing(got, rule):
     """One word for the page. What the check sees goes before what the program says."""
     state = got.get('states', {}).get(rule)
     if state is None: return 'не проверено'
-    if rule in got.get('work', {}): return f'в работе {got["work"][rule]}'
+    if rule in (got.get('work') or ()): return got['status'][rule]
     if state == conform.NO or any(one['rule'] == rule for one in doubts(got)): return '**нет**'
-    if rule in got.get('waits', []): return 'тикет закрыт, сверить'
+    if rule in (got.get('waits') or ()): return got['status'][rule]
     return {conform.LOOK: 'нет ответа', conform.SAID: 'да', conform.EXCUSED: 'исключение', conform.SKIP: '–'}.get(state, state)
 
 
@@ -196,7 +230,6 @@ def open_items(repo, got):
     for one in doubts(got):
         key = f'{repo} {one["rule"]} no'
         items[key] = f'{items[key]}<br>Copilot: {cell(one["where"])}: {cell(one["why"])}' if key in items else said(one)[2:] + ' (Copilot)'
-        if one['rule'] in got.get('claimed', []): items[key] += '<br>Тикет закрыт, а проблема осталась.'
     for name in got.get('states', {}):
         if standing(got, name) == 'нет ответа': items[f'{repo} {name} ask'] = f'Нет ответа: `{name}`'
     return items
@@ -224,18 +257,41 @@ def ticket(seen, known):
         lines += ['', f'## {one["name"]}', f'[{one["repo"]}](https://github.com/{one["repo"]}), `{seen[one["repo"]]["commit"]}`', '', *(f'- [ ] {words} <!-- item {key} -->' for key, words in new.items() if key.endswith(' no'))]
         ask = [f'- [ ] {words} <!-- item {key} -->' for key, words in new.items() if key.endswith(' ask')]
         if ask: lines += ['', f'<details><summary>Нет ответа: {len(ask)}</summary>', '', *ask, '', '</details>']
-    head = f'Прогон завершён, нового: {count}. Каждой проблеме – главный тикет в программе, ссылка на него – в `docs/answers`. Порядок – [requirements.md]({BLOB}docs/requirements.md). Галочку ставит следующий прогон: у пункта есть главный тикет или ответ, либо он исправлен.'
+    head = f'Прогон завершён, нового: {count}. Программа отвечает комментарием здесь, форма и порядок – [requirements.md]({BLOB}docs/requirements.md#отчёт). Статус и галочки ставит скрипт, руками не править. Галочка – проверка согласна: исправлено или исключение принято.'
     return count, '\n'.join([head, *lines]) + '\n' if count else ''
 
 
+def lined(box, words, key, status):
+    words = words.split(STATUS)[0].split(' <!-- item ')[0]
+    return f'- [{box}] {words}{STATUS + cell(status) if status else ""} <!-- item {key} -->'
+
+
 def ticked(body, seen):
-    """The same ticket with what is mended now. A program that was not looked at keeps its lines."""
+    """The same report as it stands now: a tick is only for what is accepted. A program that was not looked at keeps its lines."""
     looked = {repo: open_items(repo, got) for repo, got in seen.items() if 'failed' not in got}
     def line(found):
-        repo = found[3].split()[0]
-        done = found[1] != ' ' if repo not in looked else found[3] not in looked[repo]
-        return f'- [{"x" if done else " "}] {found[2]}'
+        repo, rule, _ = found[3].split()
+        if repo not in looked: return found[0]
+        got = seen[repo]
+        waits = rule in (got.get('work') or ()) or rule in (got.get('waits') or ())
+        done = found[1] != ' ' if waits else found[3] not in looked[repo]
+        return lined('x' if done else ' ', found[2], found[3], '' if done else (got.get('status') or {}).get(rule))
     return LINE.sub(line, body)
+
+
+def note(number, comment):
+    """A new reply is seen in the reports at once, before any check."""
+    said, unclear = understood(comment)
+    if unclear: run('gh', 'issue', 'comment', number, '--body', f'Не понял строк: {unclear}. Форма – [requirements.md]({BLOB}docs/requirements.md#отчёт). Проверить имена требований, ссылку на главный тикет, день и причину исключения.')
+    if not said: return False
+    def line(found):
+        reply = said.get(' '.join(found[3].split()[:2]))
+        if not reply or found[1] != ' ': return found[0]
+        return lined(' ', found[2], found[3], f'в работе, {reply["main"]}' if reply['word'] == conform.WORK else f'{reply["word"]}{", " + reply["main"] if "main" in reply else ""}, ждёт проверки')
+    for one in json.loads(run('gh', 'issue', 'list', '--label', ROUND, '--state', 'open', '--json', 'number,body', '--limit', '200')):
+        body = LINE.sub(line, one['body'])
+        if body != one['body']: run('gh', 'issue', 'edit', str(one['number']), '--body-file', '-', text=body)
+    return any(reply['word'] != conform.WORK for reply in said.values())
 
 
 def matrix(seen):
@@ -247,7 +303,7 @@ def matrix(seen):
 def page(seen, when, version):
     lines = [f'Проверено {when} по правилам Делового сада {version}. Эту страницу ведёт `scripts/patrol.py`, руками не править.', '',
              f'Что значит каждое требование – [style/rules.md]({BLOB}style/rules.md). Ответы программ – [docs/answers]({BLOB}docs/answers), порядок – [requirements.md]({BLOB}docs/requirements.md). Новое приходит отдельным тикетом с меткой `{ROUND}`.', '',
-             '**нет** – проверка видит нарушение, что бы ни говорила программа. «нет ответа» – проверка сама увидеть не может, а программа не сказала. «–» – требование не для неё. «в работе» – проблему ведёт главный тикет в программе, прогон о ней молчит, пока он открыт.', *matrix(seen)]
+             '**нет** – проверка видит нарушение, что бы ни говорила программа. «нет ответа» – проверка сама увидеть не может, а программа не сказала. «–» – требование не для неё. «в работе» – проблему ведёт главный тикет в программе, прогон о ней молчит.', *matrix(seen)]
     for one in FAMILY:
         got = seen[one['repo']]
         lines += ['', f'## {one["name"]}', '']
@@ -268,7 +324,7 @@ def page(seen, when, version):
         if got.get('unread'): lines += ['', f'В этот раз Copilot код не прочитал: {cell(got["unread"])}']
         if got['excused']: lines += ['', 'Объяснено:', *(f'- `{name}`: {cell(note)}' for name, note in got['excused'].items())]
         if got['strange']: lines += ['', 'В `docs/garden.md` программы названы правила, которых нет: ' + cell(', '.join(got['strange']))]
-    state = json.dumps({repo: {key: got.get(key) for key in ('commit', 'states', 'broken', 'excused', 'strange', 'read', 'work', 'waits', 'claimed')} for repo, got in seen.items() if 'broken' in got}, ensure_ascii=False)
+    state = json.dumps({repo: {key: got.get(key) for key in ('commit', 'states', 'broken', 'excused', 'strange', 'read', 'work', 'waits', 'status')} for repo, got in seen.items() if 'broken' in got}, ensure_ascii=False)
     return '\n'.join(lines) + f'\n\n<!-- state {state.replace("--", "- -")} -->\n'
 
 
@@ -278,14 +334,15 @@ def issue():
 
 
 def around(old, reader):
-    seen = {}
+    seen, said = {}, replies()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         for one in FAMILY:
             repo = one['repo']
             place = pathlib.Path(folder, repo.split('/')[1])
             try:
                 run('git', 'clone', '-q', '--filter=blob:none', f'https://github.com/{repo}', str(place))
-                seen[repo] = look(place, old.get(repo, {}), reader, one.get('declined', []), one.get('common', False))
+                seen[repo] = look(place, old.get(repo, {}), reader, one.get('declined', []), one.get('common', False),
+                                  {key.split()[1]: reply for key, reply in said.items() if key.split()[0] == repo})
             except Exception as error: seen[repo] = old.get(repo, {}) | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
     return seen
 
@@ -300,7 +357,7 @@ def tell(seen):
         known |= {key for box, _, key in boxes if box == ' '}
         if body != one['body']: run('gh', 'issue', 'edit', number, '--body-file', '-', text=body)
         if boxes and all(box != ' ' for box, *_ in boxes):
-            run('gh', 'issue', 'close', number, '--comment', 'Прогон проверил: у всего из этого тикета есть главный тикет или ответ, либо оно исправлено.')
+            run('gh', 'issue', 'close', number, '--comment', 'Прогон проверил: всё из этого отчёта исправлено или принято как исключение.')
             closed.append(number)
     count, body = ticket(seen, known)
     if count:
@@ -320,6 +377,9 @@ def tell(seen):
 def main():
     conform.agree()
     mode, file = sys.argv[1:] if len(sys.argv) == 3 else (None, None)
+    if mode == '--note':
+        print('look' if note(file, os.environ['REPLY']) else 'noted')
+        return 0
     if mode == '--tell':
         seen = json.loads(pathlib.Path(file).read_text('utf-8'))
         print(tell(seen))

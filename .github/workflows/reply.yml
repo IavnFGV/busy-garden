@@ -1,0 +1,32 @@
+name: Reply
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: reply-${{ github.event.comment.id }}
+
+jobs:
+  note: # The repository is open: only the owner is heard.
+    if: github.event.comment.author_association == 'OWNER' && contains(github.event.comment.body, '/ответ') && contains(github.event.issue.labels.*.name, 'прогон')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: write # Starts the round when something is said to be done.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - run: |
+          said=$(python3 -X utf8 -B scripts/patrol.py --note "$NUMBER")
+          echo "$said"
+          if [ "$said" = look ]; then gh workflow run patrol.yml --ref main; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          REPLY: ${{ github.event.comment.body }}
