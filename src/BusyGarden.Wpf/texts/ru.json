@@ -7,6 +7,7 @@
   "garden.choice.problem": "Проблема",
   "garden.feedback.again": "Написать ещё",
   "garden.feedback.attach": "Прикрепить скриншот",
+  "garden.feedback.paste": "или Ctrl+V",
   "garden.feedback.attach-about": "До пяти картинок PNG, JPEG или WebP. Снимок из буфера вставляется по Ctrl+V",
   "garden.feedback.back": "Вернуться",
   "garden.feedback.check-private": "Проверьте, что на скриншоте нет личного: его увидит разработчик.",

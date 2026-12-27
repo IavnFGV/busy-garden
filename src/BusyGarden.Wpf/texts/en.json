@@ -7,6 +7,7 @@
   "garden.choice.problem": "Problem",
   "garden.feedback.again": "Write another",
   "garden.feedback.attach": "Attach a screenshot",
+  "garden.feedback.paste": "or Ctrl+V",
   "garden.feedback.attach-about": "Up to five PNG, JPEG or WebP pictures. Ctrl+V pastes one from the clipboard",
   "garden.feedback.back": "Back",
   "garden.feedback.check-private": "Check that the screenshot shows nothing private: the developer will see it.",

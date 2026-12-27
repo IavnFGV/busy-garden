@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BusyGarden.Support;
@@ -58,6 +59,38 @@ public class ScreenshotTests
         }
         finally { File.Delete(file); }
     });
+
+    [Fact]
+    public Task PictureIsPastedWhereverTheKeyboardIs() => Ui.Run(async () =>
+    {
+        var app = new AppInfo("sample", "example/sample", "Sample", Path.GetTempPath(), new BuildVersion(1, 0, 0, 5), null);
+        var picture = Encode(new PngBitmapEncoder(), BitmapFrame.Create(BitmapSource.Create(4, 4, 96, 96, PixelFormats.Bgr32, null, new byte[64], 16)));
+        var page = new FeedbackPage { Offered = () => true, Taken = () => [() => Screenshot.FromBytes(picture)] };
+        page.Connect(new Feedback(app, new Journal(app)), "");
+        var (other, sections) = (new TextBox(), new ListBox());
+        var window = Ui.Hidden(new BusyGardenWindow { Width = 700, Height = 600, Content = new StackPanel { Children = { sections, other, page } } });
+        await Ui.Settle();
+
+        Assert.True(page.PasteHere(sections) && page.PasteHere(null));
+        Assert.True(ApplicationCommands.Paste.CanExecute(null, page.MessageBox)); // The same as the menu of the field.
+        ApplicationCommands.Paste.Execute(null, page.MessageBox);
+        Assert.Equal((3, ""), (page.PictureList.Children.Count, page.MessageBox.Text));
+        Assert.False(page.PasteHere(other)); // Another field of the window takes its own.
+        page.Offered = () => false; // Only text there: it goes into the field as always.
+        Assert.False(page.PasteHere(page.MessageBox));
+        page.Offered = () => true;
+        page.Visibility = Visibility.Collapsed;
+        Assert.False(page.PasteHere(sections));
+        Assert.Equal(3, page.PictureList.Children.Count);
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(Key.V, ModifierKeys.Control, true)]
+    [InlineData(Key.Insert, ModifierKeys.Shift, true)]
+    [InlineData(Key.V, ModifierKeys.Control | ModifierKeys.Shift, false)]
+    [InlineData(Key.V, ModifierKeys.None, false)]
+    public void PasteHasTwoKeys(Key key, ModifierKeys with, bool paste) => Assert.Equal(paste, FeedbackPage.IsPaste(key, with));
 
     private static byte[] Noise()
     {
