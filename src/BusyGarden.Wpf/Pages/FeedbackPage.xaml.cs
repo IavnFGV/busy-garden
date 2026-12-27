@@ -24,6 +24,10 @@ public partial class FeedbackPage : UserControl
     public FeedbackPage()
     {
         InitializeComponent();
+        // Ctrl+V, Shift+Insert and the menu of a field are the same command: a field alone takes only text.
+        CommandManager.AddPreviewCanExecuteHandler(this, (_, e) => { if (Pastes(e.Command)) (e.CanExecute, e.Handled) = (true, true); });
+        CommandManager.AddPreviewExecutedHandler(this, (_, e) => { if (Pastes(e.Command)) { e.Handled = true; Paste(); } });
+        IsVisibleChanged += (_, _) => Listen(IsVisible ? Window.GetWindow(this) : null);
         Texts.Follow(this, Draw);
     }
 
@@ -99,13 +103,39 @@ public partial class FeedbackPage : UserControl
     /// <summary>Pictures from files, as if the user had picked them: a program may offer one it has made itself.</summary>
     public void Attach(IEnumerable<string> paths) => Add([.. paths.Select(path => (Func<Screenshot>)(() => Screenshot.FromFile(path)))]);
 
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    private Window? listened;
+    internal Func<bool> Offered = Screenshot.InClipboard; // Tests leave the clipboard of the user alone.
+    internal Func<IReadOnlyList<Func<Screenshot>>> Taken = Screenshot.FromClipboard;
+
+    /// <summary>While the page is seen, a picture may be pasted wherever the keyboard is: after a click on a section it is not in the form.</summary>
+    private void Listen(Window? window)
     {
-        base.OnPreviewKeyDown(e);
-        var paste = e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control || e.Key == Key.Insert && Keyboard.Modifiers == ModifierKeys.Shift;
-        if (!paste || !Form.IsVisible || !Form.IsEnabled || !Screenshot.InClipboard()) return;
-        e.Handled = true;
-        try { Add(Screenshot.FromClipboard()); }
+        if (listened != null) listened.PreviewKeyDown -= PasteFromWindow;
+        listened = window;
+        if (listened != null) listened.PreviewKeyDown += PasteFromWindow;
+    }
+
+    private void PasteFromWindow(object sender, KeyEventArgs e)
+    {
+        if (IsPaste(e.Key, Keyboard.Modifiers) && PasteHere(Keyboard.FocusedElement)) e.Handled = true;
+    }
+
+    internal static bool IsPaste(Key key, ModifierKeys with) => key == Key.V && with == ModifierKeys.Control || key == Key.Insert && with == ModifierKeys.Shift;
+
+    /// <summary>False when the key belongs to somebody else: another field of the window, or there is no picture to paste.</summary>
+    internal bool PasteHere(object? focused)
+    {
+        if (focused is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox && !IsAncestorOf((DependencyObject)focused)) return false;
+        if (!Pastes(ApplicationCommands.Paste)) return false;
+        Paste();
+        return true;
+    }
+
+    private bool Pastes(ICommand command) => command == ApplicationCommands.Paste && Form.IsVisible && Form.IsEnabled && Offered();
+
+    private void Paste()
+    {
+        try { Add(Taken()); }
         catch (ScreenshotException error) { Tell(error.Message); }
     }
 

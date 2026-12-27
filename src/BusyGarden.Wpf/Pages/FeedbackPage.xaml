@@ -62,6 +62,7 @@
                             <Button x:Name="AttachButton" Click="Attach" Style="{DynamicResource Quiet}" Content="{w:Text garden.feedback.attach}"
                                     ToolTip="{w:Text garden.feedback.attach-about}"
                                     ToolTipService.ShowOnDisabled="True"/>
+                            <TextBlock Text="{w:Text garden.feedback.paste}" Style="{DynamicResource NoteText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <Button x:Name="PreviewButton" Click="TogglePreview" Style="{DynamicResource Quiet}"/>
                         </WrapPanel>
                         <StackPanel x:Name="Details">
