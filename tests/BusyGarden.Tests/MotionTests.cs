@@ -370,6 +370,37 @@ public sealed class MotionTests
     }
 
     [Fact]
+    public void ProgramBringsItsOwnTimes()
+    {
+        const string table = """{"code":"XX","states":["дома","идёт"],"transitions":[{"id":"XX-1","from":"дома","to":"идёт","cause":"W","event":"x","timing":"plough"},{"id":"XX-2","from":"идёт","to":"дома","cause":"S","event":"motion.end","timing":"flight"}]}""";
+        Assert.Throws<InvalidDataException>(() => MotionHeroDefinition.Parse(table));
+        var hero = MotionHeroDefinition.Parse(table, ["plough"]);
+        Assert.Equal("XX", Assert.Single(MotionHeroDefinition.ParseAll($"[{table}]", ["plough"])).Key);
+        var policy = new RayMotion { User = true, System = true };
+        var motion = new HeroMotion(hero, "дома", policy, name => name == "plough" ? 7 : throw new KeyNotFoundException(name));
+        Assert.True(motion.Dispatch("W", "x", 10));
+        Assert.Equal(("plough", 17), (motion.Timing, motion.LastEnd));
+        Assert.Equal(1, motion.Advance(17));
+        Assert.Equal(17 + Timings.Get("flight").Seconds, motion.LastEnd); // A common name is the common time.
+        Assert.Throws<KeyNotFoundException>(() => new HeroMotion(hero, "дома", policy).Dispatch("W", "x", 0));
+    }
+
+    [Fact]
+    public void ReconcilePutsAStateWithoutATransition()
+    {
+        const string table = """{"code":"XX","states":["дома","идёт"],"transitions":[{"id":"XX-1","from":"дома","to":"идёт","cause":"W","event":"x","timing":"flight"},{"id":"XX-2","from":"идёт","to":"дома","cause":"S","event":"motion.end","timing":null}]}""";
+        var motion = new HeroMotion(MotionHeroDefinition.Parse(table), "дома", new RayMotion { User = true, System = true }) { Position = 3 };
+        motion.Take(1, 5);
+        motion.Reconcile("идёт", 8);
+        Assert.Equal(("идёт", null, 8d, 0d, 3d), (motion.State, motion.TransitionId, motion.Entered, motion.Duration, motion.Position));
+        motion.Reconcile("дома", 9, "flight");
+        Assert.Equal(9 + Timings.Get("flight").Seconds, motion.LastEnd);
+        Assert.Throws<ArgumentException>(() => motion.Reconcile("нет", 10));
+        Assert.Throws<KeyNotFoundException>(() => motion.Reconcile("идёт", 10, "нет"));
+        Assert.Equal(("дома", 9d), (motion.State, motion.Entered)); // What is wrong changes nothing.
+    }
+
+    [Fact]
     public void DurationsComeFromData()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
