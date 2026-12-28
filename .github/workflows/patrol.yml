@@ -25,7 +25,7 @@ concurrency:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 100 # More than the worst case, see TOGETHER in patrol.py: a job that is cut off tells nothing at all.
     permissions:
       contents: read
       issues: read

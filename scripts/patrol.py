@@ -6,14 +6,22 @@ python -X utf8 scripts/patrol.py --tell <file>   writes the page of answers, tic
 python -X utf8 scripts/patrol.py --lay <file>    makes tickets in the programs of what is new in the reports. Needs gh with a key that may only write tickets
 Programs are only read. Looking and telling are apart: who reads the code cannot write to GitHub, and who writes tickets reads no code.
 Exit code: 0 - all were looked at, 2 - some were not."""
-import datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import concurrent.futures, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import conform
 
 TITLE, LABEL, ROUND = 'Требования и ответы программ', 'patrol', 'прогон'
 FAMILY = json.loads((conform.GARDEN / 'docs/family.json').read_text('utf-8'))
-SPENT = []  # What Copilot has cost in this run.
+TOGETHER = 3  # Programs looked at side by side. The worst is three questions of 15 minutes each, so six programs take an hour and a half: the time of the job in patrol.yml.
+
+
+class Costs(threading.local):
+    """What Copilot has cost for the program this thread looks at."""
+    def __init__(self): self.all = []
+
+
+SPENT = Costs()
 CREDITS = 30  # At most for one program; Copilot takes no smaller limit. The monthly allowance belongs to the author.
 DIFF, TICKETS = '.garden-diff.patch', '.garden-tickets.md'
 DONE = 'сделано'
@@ -26,7 +34,7 @@ def run(*words, text=None, **more):
     done = subprocess.run(words, input=text, capture_output=True, text=True, encoding='utf-8', errors='replace', **more)
     if words[0] == 'copilot':
         print(done.stderr.strip()[-400:], file=sys.stderr)
-        SPENT.extend(float(cost) for cost in re.findall(r'AI Credits\s+([\d.]+)', done.stderr))
+        SPENT.all.extend(float(cost) for cost in re.findall(r'AI Credits\s+([\d.]+)', done.stderr))
     if done.returncode: raise RuntimeError(f'{" ".join(words[:2])}: {(done.stderr or done.stdout).strip()[-300:]}')
     return done.stdout.strip()
 
@@ -251,10 +259,18 @@ def followed(rows, said, state_of):
     return after, status, claimed, sorted(unknown)
 
 
+def without(read, declined):
+    """What a person has declined is forgotten: otherwise the silence of the reader would keep it for ever. Found anew, it is told anew."""
+    place = lambda one: (one['rule'], re.sub(r':\d.*$', '', one['where']))
+    no = {place(one) for one in declined}
+    return read and read | {'found': [one for one in read.get('found', []) if place(one) not in no]}
+
+
 def look(folder, old, reader=None, declined=(), common=False, said=None, state_of=led):
     rows, strange = conform.report(conform.Program(folder, common))
     rows, status, claimed, unknown = followed(rows, said or {}, state_of)
     commit = conform.git(folder, 'rev-parse', '--short', 'HEAD')
+    old = old | {'read': without(old.get('read'), declined)}
     seen = {'commit': commit, 'states': {name: state for name, state, *_ in rows}, 'broken': {name: note for name, state, note, _ in rows if state == conform.NO},
             'excused': {name: note for name, state, note, _ in rows if state == conform.EXCUSED}, 'strange': strange, 'unknown': unknown, 'read': old.get('read'),
             'work': [name for name, state, *_ in rows if state == conform.WORK], 'status': status}
@@ -402,25 +418,27 @@ def spent(seen, month):
     return sum(got['spent'][1] for got in seen.values() if (got.get('spent') or [''])[0] == month)
 
 
-def around(old, reader):
-    seen, said, month = {}, replies(), when_month()
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        for one in FAMILY:
-            repo = one['repo']
-            place = pathlib.Path(folder, repo.split('/')[1])
-            before = old.get(repo, {})
-            SPENT.clear()
-            try:
-                run('git', 'clone', '-q', '--filter=blob:none', f'https://github.com/{repo}', str(place))
-                seen[repo] = look(place, before, reader, one.get('declined', []), one.get('common', False),
-                                  {key.split()[1]: reply for key, reply in said.items() if key.split()[0] == repo})
-                if reader:
-                    items = {key.split()[1]: words for key, words in open_items(repo, seen[repo]).items() if key.split()[1] not in seen[repo]['status']}
-                    try: seen[repo]['covers'] = covered(place, repo, items, opened(repo))
-                    except Exception as error: print(f'{repo}: tickets are not compared: {error}'[:300], file=sys.stderr)  # Then nothing new is made there.
-            except Exception as error: seen[repo] = before | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
-            seen[repo]['spent'] = [month, round(spent({repo: before}, month) + sum(SPENT), 2)]
+def visit(one, folder, before, reader, said, month):
+    repo = one['repo']
+    place = pathlib.Path(folder, repo.split('/')[1])
+    SPENT.all.clear()
+    try:
+        run('git', 'clone', '-q', '--filter=blob:none', f'https://github.com/{repo}', str(place))
+        seen = look(place, before, reader, one.get('declined', []), one.get('common', False),
+                    {key.split()[1]: reply for key, reply in said.items() if key.split()[0] == repo})
+        if reader:
+            items = {key.split()[1]: words for key, words in open_items(repo, seen).items() if key.split()[1] not in seen['status']}
+            try: seen['covers'] = covered(place, repo, items, opened(repo))
+            except Exception as error: print(f'{repo}: tickets are not compared: {error}'[:300], file=sys.stderr)  # Then nothing new is made there.
+    except Exception as error: seen = before | {'failed': f'{type(error).__name__}: {error}'}  # One program does not stop the round.
+    seen['spent'] = [month, round(spent({repo: before}, month) + sum(SPENT.all), 2)]
     return seen
+
+
+def around(old, reader):
+    said, month = replies(), when_month()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder, concurrent.futures.ThreadPoolExecutor(TOGETHER) as hands:
+        return dict(zip([one['repo'] for one in FAMILY], hands.map(lambda one: visit(one, folder, old.get(one['repo'], {}), reader, said, month), FAMILY)))
 
 
 def tell(seen):
@@ -518,7 +536,7 @@ def safe(repos):
 def lay(seen):
     """Tickets and comments, nothing else: the key of this step cannot do more."""
     reports = [(one['number'], one['body']) for one in json.loads(run('gh', 'issue', 'list', '--repo', GARDEN_REPO, '--label', ROUND, '--state', 'open', '--json', 'number,body', '--limit', '200'))]
-    told, family = [], {one['repo'] for one in FAMILY}
+    told, family, answered = [], {one['repo'] for one in FAMILY}, {}
     for repo, rules in fresh(reports, seen).items():
         if repo not in family: continue
         common = {rule: one for rule, one in rules.items() if 'Чинить в саду.' in one[0]}
@@ -537,8 +555,10 @@ def lay(seen):
             text = errand(repo, f'{place}#{number}', about, part)
             run('gh', 'issue', *(('comment', str(number)) if there else ('edit', str(number))), '--repo', place, '--body-file', '-', text='Прогон нашёл ещё.\n\n' + text if there else text)
             last = str(max(number for *_, number in part.values()))
-            run('gh', 'issue', 'comment', last, '--repo', GARDEN_REPO, '--body', f'/ответ {repo} {", ".join(part)}: в работе {place}#{number}')
+            answered.setdefault(last, []).append(f'/ответ {repo} {", ".join(part)}: в работе {place}#{number}')
             told.append(f'{place}#{number}')
+    # One comment for a report: every comment starts a job that writes the report anew, and side by side they lose each other's words.
+    for last, lines in answered.items(): run('gh', 'issue', 'comment', last, '--repo', GARDEN_REPO, '--body', '\n'.join(lines))
     return 'задачи: ' + ', '.join(told) if told else 'раскладывать нечего'
 
 

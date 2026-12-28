@@ -106,8 +106,8 @@ class Patrol(unittest.TestCase):
         self.assertEqual({words[:2] for words, _ in did}, {('gh', 'issue')})
         self.assertLessEqual({words[2] for words, _ in did}, {'list', 'create', 'edit', 'comment'})
         said = [words[-1] for words, _ in did if words[2] == 'comment' and words[3] == '5']
-        self.assertEqual(said, ['/ответ some/poppy journal-run, journal-work: в работе some/poppy#4', '/ответ some/poppy net-told: в работе some/poppy#9'])  # Not the answered one, not a mistake of the script, not what was not read.
-        self.assertEqual([patrol.understood(line)[1] for line in said], [0, 0])
+        self.assertEqual(said, ['/ответ some/poppy journal-run, journal-work: в работе some/poppy#4\n/ответ some/poppy net-told: в работе some/poppy#9'])  # In one comment. Not the answered one, not a mistake of the script, not what was not read.
+        self.assertEqual([patrol.understood(line)[1] for line in said], [0])
         text = next(text for words, text in did if words[2] == 'edit')
         self.assertIn('/ответ some/poppy net-told: сделано some/poppy#9', text)
 
@@ -124,7 +124,7 @@ class Patrol(unittest.TestCase):
             with mock.patch.object(patrol, 'run', run): told = patrol.lay({'some/poppy': now['some/poppy'] | {'covers': covers}})
             return told, sum(words[2] == 'create' for words in did), [words[-1] for words in did if words[2] == 'comment' and words[3] == '5']
         told, made, said = after({'net-told': 3, 'look-names': 77})  # 77 is closed or invented.
-        self.assertEqual((made, said), (1, [f'/ответ some/poppy {rule}: в работе some/poppy#{n}' for rule, n in (('idle-cpu', 2), ('net-told', 3), ('look-names', 9))]))
+        self.assertEqual((made, said), (1, ['\n'.join(f'/ответ some/poppy {rule}: в работе some/poppy#{n}' for rule, n in (('idle-cpu', 2), ('net-told', 3), ('look-names', 9)))]))
         told, made, said = after(None)  # Nobody has compared: only what a ticket names.
         self.assertEqual((made, len(said), 'не сверено' in told), (0, 1, True))
 
@@ -224,7 +224,7 @@ class Patrol(unittest.TestCase):
     def test_page_counts_what_the_month_has_cost(self):
         month = patrol.when_month()
         def look(place, old, reader, *_):
-            patrol.SPENT.append(3.5)
+            patrol.SPENT.all.append(3.5)
             return seen()
         old = {one['repo']: seen(spent=was) for one, was in zip(FAMILY, ([month, 37], ['2000-01', 99]))}
         with mock.patch.object(patrol, 'look', look), mock.patch.object(patrol, 'run'), mock.patch.object(patrol, 'replies', return_value={}): got = patrol.around(old, 'reader')
@@ -248,6 +248,13 @@ class Patrol(unittest.TestCase):
             for no in program.get('declined', []):
                 self.assertIn(no['rule'], {name for name, *_ in patrol.conform.rules()})
                 self.assertTrue(no['where'] and no['why'])
+
+    def test_what_was_declined_is_not_remembered(self):
+        with tempfile.TemporaryDirectory() as folder:
+            old = {'read': {'commit': 'x', 'marks': {}, 'found': [one('words-danger', 'src/a.xaml:6'), one('words-danger', 'src/b.xaml:6'), one('net-told', 'src/a.xaml')]}}
+            got = patrol.look(folder, old, None, [one('words-danger', 'src/a.xaml')])  # Even when nobody reads the code.
+            self.assertEqual([(kept['rule'], kept['where']) for kept in got['read']['found']], [('words-danger', 'src/b.xaml:6'), ('net-told', 'src/a.xaml')])
+            self.assertIsNone(patrol.look(folder, {}, None, [one('words-danger')])['read'])
 
     def test_only_the_new_is_read(self):
         git = lambda *words: patrol.run('git', '-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@t', *words)
