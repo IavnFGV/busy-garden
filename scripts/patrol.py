@@ -259,10 +259,18 @@ def followed(rows, said, state_of):
     return after, status, claimed, sorted(unknown)
 
 
+def without(read, declined):
+    """What a person has declined is forgotten: otherwise the silence of the reader would keep it for ever. Found anew, it is told anew."""
+    place = lambda one: (one['rule'], re.sub(r':\d.*$', '', one['where']))
+    no = {place(one) for one in declined}
+    return read and read | {'found': [one for one in read.get('found', []) if place(one) not in no]}
+
+
 def look(folder, old, reader=None, declined=(), common=False, said=None, state_of=led):
     rows, strange = conform.report(conform.Program(folder, common))
     rows, status, claimed, unknown = followed(rows, said or {}, state_of)
     commit = conform.git(folder, 'rev-parse', '--short', 'HEAD')
+    old = old | {'read': without(old.get('read'), declined)}
     seen = {'commit': commit, 'states': {name: state for name, state, *_ in rows}, 'broken': {name: note for name, state, note, _ in rows if state == conform.NO},
             'excused': {name: note for name, state, note, _ in rows if state == conform.EXCUSED}, 'strange': strange, 'unknown': unknown, 'read': old.get('read'),
             'work': [name for name, state, *_ in rows if state == conform.WORK], 'status': status}
@@ -528,7 +536,7 @@ def safe(repos):
 def lay(seen):
     """Tickets and comments, nothing else: the key of this step cannot do more."""
     reports = [(one['number'], one['body']) for one in json.loads(run('gh', 'issue', 'list', '--repo', GARDEN_REPO, '--label', ROUND, '--state', 'open', '--json', 'number,body', '--limit', '200'))]
-    told, family = [], {one['repo'] for one in FAMILY}
+    told, family, answered = [], {one['repo'] for one in FAMILY}, {}
     for repo, rules in fresh(reports, seen).items():
         if repo not in family: continue
         common = {rule: one for rule, one in rules.items() if 'Чинить в саду.' in one[0]}
@@ -547,8 +555,10 @@ def lay(seen):
             text = errand(repo, f'{place}#{number}', about, part)
             run('gh', 'issue', *(('comment', str(number)) if there else ('edit', str(number))), '--repo', place, '--body-file', '-', text='Прогон нашёл ещё.\n\n' + text if there else text)
             last = str(max(number for *_, number in part.values()))
-            run('gh', 'issue', 'comment', last, '--repo', GARDEN_REPO, '--body', f'/ответ {repo} {", ".join(part)}: в работе {place}#{number}')
+            answered.setdefault(last, []).append(f'/ответ {repo} {", ".join(part)}: в работе {place}#{number}')
             told.append(f'{place}#{number}')
+    # One comment for a report: every comment starts a job that writes the report anew, and side by side they lose each other's words.
+    for last, lines in answered.items(): run('gh', 'issue', 'comment', last, '--repo', GARDEN_REPO, '--body', '\n'.join(lines))
     return 'задачи: ' + ', '.join(told) if told else 'раскладывать нечего'
 
 

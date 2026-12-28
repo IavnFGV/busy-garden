@@ -7,7 +7,9 @@
   { "name": "Физалис", "repo": "IavnFGV/LockBlock", "task": 3, "declined": [
     { "rule": "words-languages", "where": "src/LockBlock/MainWindow.cs", "why": "«Русский» и English в выборе языка всегда на своём языке, так сказано в правиле. Проверено 24.12.2026" } ] },
   { "name": "Очанка", "repo": "IavnFGV/busy-eyebright", "task": 3 },
-  { "name": "Подсолнух", "repo": "IavnFGV/DirStat", "task": 6 },
+  { "name": "Подсолнух", "repo": "IavnFGV/DirStat", "task": 6, "declined": [
+    { "rule": "journal-work", "where": "src/BusySunflower/RunLog.cs", "why": "Повтор с тем же итогом и без заметной задержки не пишется намеренно, так велит style/journal.md: «Повторы не писать подряд». Проверено 28.12.2026" } ] },
   { "name": "Limits Meter", "repo": "IavnFGV/limits-meter", "common": true, "declined": [
-    { "rule": "words-danger", "where": "src/LimitsMeter.App/AccountRow.xaml", "why": "Кнопка «Убрать» переспрашивает и прямо говорит, что удалится вход, а аккаунт и история останутся: AccountsPage.xaml.cs, Remove. Проверено 26.12.2026" } ] }
+    { "rule": "words-danger", "where": "src/LimitsMeter.App/AccountRow.xaml", "why": "Кнопка «Убрать» переспрашивает и прямо говорит, что удалится вход, а аккаунт и история останутся: AccountsPage.xaml.cs, Remove. Проверено 26.12.2026" },
+    { "rule": "feedback-journal", "where": "src/AppSupport/SetupStory.cs", "why": "Это журнал установщика после неудачного обновления, правило его прямо разрешает. Пути, имя человека и компьютера из него убраны: SetupStory.Of. Проверено 28.12.2026" } ] }
 ]
