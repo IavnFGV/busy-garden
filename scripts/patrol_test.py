@@ -224,7 +224,7 @@ class Patrol(unittest.TestCase):
     def test_page_counts_what_the_month_has_cost(self):
         month = patrol.when_month()
         def look(place, old, reader, *_):
-            patrol.SPENT.append(3.5)
+            patrol.SPENT.all.append(3.5)
             return seen()
         old = {one['repo']: seen(spent=was) for one, was in zip(FAMILY, ([month, 37], ['2000-01', 99]))}
         with mock.patch.object(patrol, 'look', look), mock.patch.object(patrol, 'run'), mock.patch.object(patrol, 'replies', return_value={}): got = patrol.around(old, 'reader')
